@@ -17,6 +17,7 @@ import profile_lock as lock
 import profile_batch_apply
 import profile_metadata_journal as mj
 import profile_metadata_lock as ml
+import profile_metadata_transaction as mt
 import profile_journal as pj
 import gh_stage
 from catalog_index import CatalogError, REPO, LEGACY_REPO, REPO_ID
@@ -1151,6 +1152,244 @@ class MigrationTests(unittest.TestCase):
         budget.read = 128 * 1024 * 1024
         with self.assertRaisesRegex(CatalogError, "PROFILE_BUDGET"):
             mj._reverse_batch_snapshot(root, report, {"alpha", "beta"}, budget)
+
+
+    def coupled_fixture(self):
+        report, before, incoming, desired, forward, reverse = self.complete_reverse_lock_fixture()
+        profile, stage, backup, logs = (self.current / "skills", self.incoming / "skills",
+                                        self.root / "file-backup", self.root / "coupled-journals")
+        backup.mkdir()
+        logs.mkdir()
+        for record in report["records"]:
+            name = record["id"]
+            (profile / name).rename(backup / name)
+            (stage / name).rename(profile / name)
+            for direction in ("forward", "reverse", "cancel"):
+                (logs / name / direction).mkdir(parents=True)
+            for i in range(4):
+                self.write_metadata_phase(logs / name / "forward", report, record, "FORWARD", i)
+        return profile, stage, backup, logs, forward, reverse, report, before, incoming, desired
+
+    def observe_coupled(self, fixture):
+        profile, stage, backup, logs, forward, reverse, report, before, incoming, _ = fixture
+        return mt.observe_reverse_batch(profile, stage, backup, logs, self.current,
+                                        forward, reverse, m.canonical(report),
+                                        report["plan_sha256"], before, incoming)
+
+    def prepare_coupled_lock(self, fixture):
+        _, _, _, _, _, reverse, _, before, _, desired = fixture
+        (reverse[0] / lock.NAME).write_bytes(before)
+        (reverse[2] / "lock-change.json").write_bytes(lock.change_receipt(desired, before))
+
+    def restore_coupled_skill(self, fixture, record):
+        profile, stage, backup, logs, *_ = fixture
+        report = fixture[6]
+        name = record["id"]
+        root = logs / name / "reverse"
+        self.write_metadata_phase(root, report, record, "REVERSE", 0)
+        (profile / name).rename(stage / name)
+        self.write_metadata_phase(root, report, record, "REVERSE", 1)
+        (backup / name).rename(profile / name)
+        for i in (2, 3):
+            self.write_metadata_phase(root, report, record, "REVERSE", i)
+
+    def test_coupled_reverse_actual_full_sequence(self):
+        fixture = self.coupled_fixture()
+        profile, stage, backup, logs, forward, reverse, report, before, incoming, desired = fixture
+        got = self.observe_coupled(fixture)
+        self.assertEqual(got["lock_phase"], "PREPARE")
+        self.assertFalse(got["observed_files_complete"])
+        self.prepare_coupled_lock(fixture)
+        self.assertEqual(self.observe_coupled(fixture)["lock_phase"], "PREPARED")
+        self.restore_coupled_skill(fixture, report["records"][0])
+        self.assertFalse(self.observe_coupled(fixture)["observed_files_complete"])
+        self.restore_coupled_skill(fixture, report["records"][1])
+        self.assertTrue(self.observe_coupled(fixture)["observed_files_complete"])
+        (self.current / lock.NAME).rename(reverse[1] / lock.NAME)
+        self.assertEqual(self.observe_coupled(fixture)["lock_phase"], "MOVED")
+        (reverse[0] / lock.NAME).rename(self.current / lock.NAME)
+        got = self.observe_coupled(fixture)
+        self.assertEqual(got["lock_phase"], "APPLIED")
+        self.assertTrue(got["observed_files_complete"])
+        self.assertEqual(got["file_recovery"], "NOT_VERIFIED")
+        self.assertFalse(got["apply_authorized"])
+        self.assertNotIn(str(self.root), json.dumps(got))
+        self.assertNotIn("unchanged-fixture", json.dumps(got))
+        self.assertEqual((self.current / lock.NAME).read_bytes(), before)
+        self.assertEqual((forward[1] / lock.NAME).read_bytes(), before)
+        self.assertEqual((reverse[1] / lock.NAME).read_bytes(), desired)
+
+    def test_coupled_reverse_rejects_early_file_or_lock_move(self):
+        fixture = self.coupled_fixture()
+        report, reverse = fixture[6], fixture[5]
+        self.restore_coupled_skill(fixture, report["records"][0])
+        with self.assertRaisesRegex(CatalogError, "METADATA_REVERSE_BATCH_LOCK_NOT_PREPARED"):
+            self.observe_coupled(fixture)
+        self.prepare_coupled_lock(fixture)
+        (self.current / lock.NAME).rename(reverse[1] / lock.NAME)
+        with self.assertRaisesRegex(CatalogError, "METADATA_REVERSE_BATCH_FILES_INCOMPLETE"):
+            self.observe_coupled(fixture)
+
+    def test_coupled_reverse_requires_empty_cancel_and_explicit_leaves(self):
+        fixture = self.coupled_fixture()
+        logs, report = fixture[3], fixture[6]
+        record = report["records"][0]
+        root = logs / record["id"] / "cancel"
+        self.write_metadata_phase(root, report, record, "CANCEL", 0)
+        with self.assertRaisesRegex(CatalogError, "METADATA_BATCH_JOURNAL_CANCEL"):
+            self.observe_coupled(fixture)
+        (root / pj.FILES[0]).unlink()
+        root.rmdir()
+        with self.assertRaisesRegex(CatalogError, "METADATA_BATCH_JOURNAL_ENTRIES"):
+            self.observe_coupled(fixture)
+
+    def test_coupled_reverse_refuses_changed_file_after_journal_and_file_scan(self):
+        fixture = self.coupled_fixture()
+        target = fixture[0] / "alpha" / "SKILL.md"
+        original = mt._reverse_lock_snapshot
+        def changed(*args, **kwargs):
+            result = original(*args, **kwargs)
+            data = target.read_bytes()
+            target.write_bytes(data)
+            info = target.stat()
+            os.utime(target, ns=(info.st_atime_ns, info.st_mtime_ns + 2_000_000_000))
+            return result
+        with mock.patch.object(mt, "_reverse_lock_snapshot", side_effect=changed):
+            with self.assertRaisesRegex(CatalogError, "METADATA_COUPLED_CHANGED"):
+                self.observe_coupled(fixture)
+
+    def test_coupled_reverse_refuses_changed_forward_receipt(self):
+        fixture = self.coupled_fixture()
+        (fixture[4][2] / "lock-change.json").write_bytes(b"wrong")
+        with self.assertRaisesRegex(CatalogError, "METADATA_LOCK_FORWARD_EVIDENCE"):
+            self.observe_coupled(fixture)
+
+    def test_coupled_reverse_refuses_extra_selected_content_before_snapshot(self):
+        fixture = self.coupled_fixture()
+        (fixture[0] / "alpha" / "private-fixture").write_bytes(b"fixture")
+        with self.assertRaisesRegex(CatalogError, "RECOVERY_INVENTORY_CHANGED"):
+            self.observe_coupled(fixture)
+
+    def test_coupled_reverse_wrong_profile_relation_and_overlapping_root(self):
+        fixture = self.coupled_fixture()
+        with self.assertRaisesRegex(CatalogError, "METADATA_COUPLED_PROFILE_ROOT"):
+            self.observe_coupled((fixture[1], fixture[0], *fixture[2:]))
+        with self.assertRaisesRegex(CatalogError, "PROFILE_OVERLAPPING_ROOTS"):
+            self.observe_coupled((fixture[0], fixture[2], *fixture[2:]))
+
+    def test_coupled_reverse_refuses_wrong_expected_plan_digest(self):
+        fixture = self.coupled_fixture()
+        profile, stage, backup, logs, forward, reverse, report, before, incoming, _ = fixture
+        with self.assertRaisesRegex(CatalogError, "METADATA_JOURNAL_PLAN"):
+            mt.observe_reverse_batch(profile, stage, backup, logs, self.current,
+                                     forward, reverse, m.canonical(report), "f" * 64,
+                                     before, incoming)
+
+
+    def test_coupled_reverse_rechecks_directory_entries_after_lock_scan(self):
+        fixture = self.coupled_fixture()
+        target = fixture[0] / "alpha" / "new-fixture"
+        original = mt._reverse_lock_snapshot
+        def changed(*args, **kwargs):
+            result = original(*args, **kwargs)
+            target.write_bytes(b"fixture")
+            return result
+        with mock.patch.object(mt, "_reverse_lock_snapshot", side_effect=changed):
+            with self.assertRaisesRegex(CatalogError, "METADATA_COUPLED_CHANGED"):
+                self.observe_coupled(fixture)
+
+    def test_coupled_reverse_rechecks_forward_journal_after_lock_scan(self):
+        fixture = self.coupled_fixture()
+        target = fixture[3] / "alpha" / "forward" / pj.FILES[0]
+        original = mt._reverse_lock_snapshot
+        def changed(*args, **kwargs):
+            result = original(*args, **kwargs)
+            data = target.read_bytes()
+            target.write_bytes(data)
+            info = target.stat()
+            os.utime(target, ns=(info.st_atime_ns, info.st_mtime_ns + 2_000_000_000))
+            return result
+        with mock.patch.object(mt, "_reverse_lock_snapshot", side_effect=changed):
+            with self.assertRaisesRegex(CatalogError, "METADATA_COUPLED_CHANGED"):
+                self.observe_coupled(fixture)
+
+    def test_coupled_reverse_checks_scope_before_root_access(self):
+        fixture = self.coupled_fixture()
+        profile, stage, backup, logs, forward, reverse, report, before, incoming, _ = fixture
+        changed = json.loads(m.canonical(report))
+        changed["records"][0]["replacement_file_paths"].append("../fixture")
+        changed["plan_sha256"] = m.fingerprint({k: v for k, v in changed.items()
+                                               if k != "plan_sha256"})
+        with mock.patch.object(mt, "ordinary_root", wraps=mt.ordinary_root) as root:
+            with self.assertRaisesRegex(CatalogError, "RECOVERY_EXPECTED_FILES"):
+                mt.observe_reverse_batch(profile, stage, backup, logs, self.current,
+                                         forward, reverse, m.canonical(changed),
+                                         changed["plan_sha256"], before, incoming)
+            root.assert_not_called()
+
+
+    def test_coupled_reverse_observes_interrupted_file_renames(self):
+        fixture = self.coupled_fixture()
+        profile, stage, backup, logs, _, _, report, *_ = fixture
+        self.prepare_coupled_lock(fixture)
+        record = report["records"][0]
+        name = record["id"]
+        root = logs / name / "reverse"
+
+        def state():
+            rows = self.observe_coupled(fixture)["file_observations"]
+            return next(row["state"] for row in rows if row["id"] == name)
+
+        self.write_metadata_phase(root, report, record, "REVERSE", 0)
+        self.assertEqual(state(), "ROLLBACK_NOT_STARTED")
+        (profile / name).rename(stage / name)
+        self.assertEqual(state(), "DISPLACED_NEW_RETAINED")
+        self.write_metadata_phase(root, report, record, "REVERSE", 1)
+        self.assertEqual(state(), "DISPLACED_NEW_RETAINED")
+        (backup / name).rename(profile / name)
+        self.assertEqual(state(), "OLD_RESTORED_NEW_RETAINED")
+        self.write_metadata_phase(root, report, record, "REVERSE", 2)
+        self.assertEqual(state(), "OLD_RESTORED_NEW_RETAINED")
+        self.assertFalse(self.observe_coupled(fixture)["observed_files_complete"])
+
+    def test_coupled_reverse_blocks_two_unrecorded_file_moves(self):
+        fixture = self.coupled_fixture()
+        profile, stage, backup, logs, _, _, report, *_ = fixture
+        self.prepare_coupled_lock(fixture)
+        record = report["records"][0]
+        name = record["id"]
+        self.write_metadata_phase(logs / name / "reverse", report, record, "REVERSE", 0)
+        (profile / name).rename(stage / name)
+        (backup / name).rename(profile / name)
+        with self.assertRaisesRegex(CatalogError, "METADATA_REVERSE_BATCH_FILE_LAYOUT"):
+            self.observe_coupled(fixture)
+
+    def test_coupled_reverse_rejects_cross_component_observed_identity_alias(self):
+        fixture = self.coupled_fixture()
+        original = mt._reverse_lock_snapshot
+        def alias(*args, **kwargs):
+            snapshots, receipt, data, roots, entries = original(*args, **kwargs)
+            # A simulated filesystem identity collision, not a real bind mount.
+            shared = mt.identity(mt.metadata(fixture[0] / "alpha" / "SKILL.md"))
+            entries = (shared, *entries[1:])
+            return snapshots, receipt, data, roots, entries
+        with mock.patch.object(mt, "_reverse_lock_snapshot", side_effect=alias):
+            with self.assertRaisesRegex(CatalogError, "METADATA_COUPLED_OBJECT_ALIAS"):
+                self.observe_coupled(fixture)
+
+    def test_coupled_reverse_rechecks_lock_entry_after_file_recheck(self):
+        fixture = self.coupled_fixture()
+        target = fixture[4][1] / lock.NAME
+        original = mt._recheck_files
+        def changed(*args, **kwargs):
+            original(*args, **kwargs)
+            data = target.read_bytes()
+            target.write_bytes(data)
+            info = target.stat()
+            os.utime(target, ns=(info.st_atime_ns, info.st_mtime_ns + 2_000_000_000))
+        with mock.patch.object(mt, "_recheck_files", side_effect=changed):
+            with self.assertRaisesRegex(CatalogError, "METADATA_COUPLED_CHANGED"):
+                self.observe_coupled(fixture)
 
 
 if __name__ == "__main__":
