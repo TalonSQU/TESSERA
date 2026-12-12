@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.34 — Added full migration and rollback fixture cycle
+
+- Added a disposable round trip: 16 forward and 16 reverse operations on two same-version copies, independent oracle for every boundary, exact journal/lockfile/object identities and a drift negative control. Two new methods, full acceptance separate. Refined historical upgrade using eight actual Git trees and gh 2.106.1 risks from source and advisory. RU/EN, pins, ZIP and release intent retained; no production apply. #159.
+
 ## 0.1.33 — Coupled observation and reverse recovery tests
 
 - Linked complete journal, file and lockfile observation to one next step. Added a test-only dispatcher, process interruption and partial-record scenarios, cooperative exclusion and bounded marker acquisition after exit. 16 new methods, full acceptance separate. Dependent sequence stops at first failure. Defined P04–P07 exit criteria and updated RU/EN research register. Production apply, profile isolation and power-loss remain unverified; pins, ZIP and release intent retained. #159.
