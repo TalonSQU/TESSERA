@@ -13,8 +13,9 @@ import stat
 import sys
 
 from catalog_index import CatalogError, NAME, REPO, decode, require, version
-from profile_plan import (Budget, aliases, disjoint, identity, inventory, metadata,
-                          ordinary_root, read_file, recheck_tree, snapshot)
+from profile_plan import (Budget, MAX_ENTRIES, aliases, disjoint, identity, inventory,
+                          metadata, ordinary_root, read_file, recheck_tree, snapshot,
+                          valid_name)
 
 DIGEST = re.compile(r"[0-9a-f]{64}\Z")
 PHASES = {"PREPARED", "OLD_MOVED", "NEW_MOVED", "VERIFIED"}
@@ -78,46 +79,103 @@ def classify_layout(operation, phase, layout):
     return state if phase in allowed else "AMBIGUOUS"
 
 
-def inspect(profile, stage, backup, raw, *, budget=None):
-    record = journal(raw)
+def _expected_shape(files):
+    """Derive exact regular-file and directory scope from a public file list.
+
+    The caller must independently verify provenance. No path is opened from
+    the list; it is compared to bounded inventory before any content reads.
+    Empty/unexpected directories, aliases and unlisted files fail closed.
+    """
+    require(isinstance(files, list) and 2 <= len(files) < MAX_ENTRIES
+            and all(isinstance(name, str) and 0 < len(name) <= 1024
+                    and all(valid_name(part) for part in name.split("/"))
+                    for name in files), "RECOVERY_EXPECTED_FILES")
+    require(len(set(files)) == len(files) and {"VERSION", "SKILL.md"} <= set(files),
+            "RECOVERY_EXPECTED_FILES")
+    result = {"": stat.S_IFDIR}
+    for name in files:
+        require(name not in result, "RECOVERY_EXPECTED_FILES")
+        result[name] = stat.S_IFREG
+        parts = name.split("/")
+        for i in range(1, len(parts)):
+            parent = "/".join(parts[:i])
+            require(result.get(parent, stat.S_IFDIR) == stat.S_IFDIR,
+                    "RECOVERY_EXPECTED_FILES")
+            result[parent] = stat.S_IFDIR
+            require(len(result) <= MAX_ENTRIES, "RECOVERY_EXPECTED_FILES")
+    require(len(result) <= MAX_ENTRIES and len({name.casefold() for name in result}) == len(result),
+            "RECOVERY_EXPECTED_FILES")
+    return result
+
+
+def _observe_layout(profile, stage, backup, name, budget, *, expected_files=None):
+    """Private read-only filesystem observation shared by recovery models.
+
+    Return snapshots, root identities and entry identities for comparison
+    across observations. No phase/authorization is inferred. If a public
+    file list is supplied, inventory all three positions before reading any
+    skill bytes. Without it retain the ordinary journal's legacy behavior.
+    This is not an atomic snapshot, a lock or proof of root ownership.
+    """
+    require(isinstance(name, str) and len(name) <= 64 and NAME.fullmatch(name),
+            "RECOVERY_ID")
+    expected = None if expected_files is None else _expected_shape(expected_files)
+    if expected is not None:
+        require(valid_name(name), "RECOVERY_ID")
     roots = [ordinary_root(p) for p in (profile, stage, backup)]
     disjoint(roots)
-    budget = Budget() if budget is None else budget
-    identities = [identity(metadata(p)) for p in roots]
-    require(len({metadata(p).st_dev for p in roots}) == 1, "RECOVERY_CROSS_DEVICE")
-    name = record["id"]
+    identities = tuple(identity(metadata(p)) for p in roots)
+    require(len({info[0] for info in identities}) == 1, "RECOVERY_CROSS_DEVICE")
     require(not any(aliases(p, {name}, budget) for p in roots), "RECOVERY_ALIAS")
-    observed, absent, layout = [], [], []
-    for root in roots:
+    observed = []
+    for root, root_identity in zip(roots, identities):
+        budget.check()
         path = root / name
         try:
             metadata(path)
         except FileNotFoundError:
-            absent.append(path)
-            layout.append("ABSENT")
+            observed.append((path, None))
             continue
         rows = inventory(path, budget)
+        require(rows[""].st_dev == root_identity[0], "RECOVERY_CROSS_DEVICE_TARGET")
+        if expected is not None:
+            require({key: stat.S_IFMT(info.st_mode) for key, info in rows.items()} == expected,
+                    "RECOVERY_INVENTORY_CHANGED")
         observed.append((path, rows))
-        current = snapshot(path, rows, budget)
-        if current == (record["new_version"], record["new_sha256"]):
-            layout.append("NEW")
-        elif current == (record["old_version"], record["old_sha256"]):
-            layout.append("OLD")
-        else:
-            layout.append("OTHER")
+    snapshots, entries = [], []
+    for path, rows in observed:
+        if rows is None:
+            snapshots.append(None)
+            entries.append(None)
+            continue
+        snapshots.append(snapshot(path, rows, budget))
+        entries.append(tuple((key, identity(info)) for key, info in sorted(rows.items())))
     for root in roots:
         ordinary_root(root)
-    require([identity(metadata(p)) for p in roots] == identities
+    require(tuple(identity(metadata(p)) for p in roots) == identities
             and not any(aliases(p, {name}, budget) for p in roots), "RECOVERY_ROOT_CHANGED")
     for path, rows in observed:
-        recheck_tree(path, rows, budget)
-    for path in absent:
-        budget.check()
-        try:
-            metadata(path)
-        except FileNotFoundError:
-            continue
-        raise CatalogError("RECOVERY_TARGET_APPEARED")
+        if rows is not None:
+            recheck_tree(path, rows, budget)
+        else:
+            budget.check()
+            try:
+                metadata(path)
+            except FileNotFoundError:
+                continue
+            raise CatalogError("RECOVERY_TARGET_APPEARED")
+    return tuple(snapshots), identities, tuple(entries)
+
+
+def inspect(profile, stage, backup, raw, *, budget=None):
+    record = journal(raw)
+    budget = Budget() if budget is None else budget
+    name = record["id"]
+    snapshots, _, _ = _observe_layout(profile, stage, backup, name, budget)
+    layout = ["ABSENT" if current is None else
+              "NEW" if current == (record["new_version"], record["new_sha256"]) else
+              "OLD" if current == (record["old_version"], record["old_sha256"]) else
+              "OTHER" for current in snapshots]
     state = classify_layout(record["operation"], record["phase"], layout)
     return {"status": "OBSERVATION_ONLY" if state != "AMBIGUOUS" else "BLOCKED",
             "id": name, "phase": record["phase"], "layout": dict(zip(
