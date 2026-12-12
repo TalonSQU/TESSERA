@@ -1680,13 +1680,16 @@ class MigrationTests(unittest.TestCase):
                          ("MOVE_ORIGINAL_LOCK_TO_CURRENT", None),
                          ("NO_FURTHER_ACTION_OBSERVED", None)])
         for index, (step, name) in enumerate(sequence):
-            with self.subTest(step=step, name=name):
-                result = self.execute_fixture_boundary(fixture, step, name)
-                next_expected = sequence[min(index + 1, len(sequence) - 1)]
-                self.assertEqual((result["next_step"], result["id"]), next_expected)
-                self.assertFalse(result["apply_authorized"])
-                for path, raw in preserved.items():
-                    self.assertEqual(path.read_bytes(), raw)
+            # One dependent sequence: stop on the first failure, including a
+            # postcheck after an already successful mutation. subTest would
+            # continue execution after a failed assertion.
+            result = self.execute_fixture_boundary(fixture, step, name)
+            next_expected = sequence[min(index + 1, len(sequence) - 1)]
+            self.assertEqual((result["next_step"], result["id"]), next_expected,
+                             msg=(step, name))
+            self.assertFalse(result["apply_authorized"], msg=(step, name))
+            for path, raw in preserved.items():
+                self.assertEqual(path.read_bytes(), raw, msg=(step, name))
         self.assertEqual((self.current / lock.NAME).read_bytes(), before)
         self.assertEqual((reverse[1] / lock.NAME).read_bytes(), desired)
         self.assertTrue(result["observed_files_complete"])
