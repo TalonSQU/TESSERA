@@ -27,19 +27,21 @@ def _expected(report, record, direction):
             "old_sha256": old_bytes, "new_sha256": new_bytes}
 
 
-def _history(root, expected, *, budget=None):
-    def parse(raw):
-        obj = decode(raw, MAX_JOURNAL)
-        require(isinstance(obj, dict), "METADATA_JOURNAL_RECORD")
-        phase = obj.get("phase")
-        require(isinstance(phase, str) and phase in PHASES, "METADATA_JOURNAL_PHASE")
-        record = {**expected, "phase": phase}
-        # Byte comparison also rejects extra fields, boolean integer aliases,
-        # noncanonical JSON, and a direction/plan/skill/digest substitution.
-        require(raw == canonical(record), "METADATA_JOURNAL_RECORD")
-        return record
+def _parse_record(raw, expected):
+    obj = decode(raw, MAX_JOURNAL)
+    require(isinstance(obj, dict), "METADATA_JOURNAL_RECORD")
+    phase = obj.get("phase")
+    require(isinstance(phase, str) and phase in PHASES, "METADATA_JOURNAL_PHASE")
+    record = {**expected, "phase": phase}
+    # Byte comparison also rejects extra fields, boolean integer aliases,
+    # noncanonical JSON, and a direction/plan/skill/digest substitution.
+    require(raw == canonical(record), "METADATA_JOURNAL_RECORD")
+    return record
 
-    return _scan(root, parse, canonical, lambda _: DIRECTIONS[expected["direction"]], budget=budget)
+
+def _history(root, expected, *, budget=None):
+    return _scan(root, lambda raw: _parse_record(raw, expected), canonical,
+                 lambda _: DIRECTIONS[expected["direction"]], budget=budget)
 
 
 def observe(forward_root, plan_raw, expected_plan_sha256, skill, before, incoming,

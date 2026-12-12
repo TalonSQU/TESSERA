@@ -95,6 +95,18 @@ def append(root: pathlib.Path, record: dict):
     require(record["phase"] == PHASES[index], "JOURNAL_PHASE_ORDER")
     if history:
         require({**record, "phase": "PREPARED"} == history[0], "JOURNAL_RECORD_CHANGED")
+    _write_exclusive(root, index, raw)
+    require(scan(root) == history + [record], "JOURNAL_POSTCHECK")
+    return {"phase": record["phase"], "file_fsync": "COMPLETED",
+            "directory_durability": "NOT_VERIFIED", "exclusive_access": "NOT_VERIFIED",
+            "apply_authorized": False}
+
+
+def _write_exclusive(root, index, raw):
+    """Shared create-exclusive and file flush; never remove a failed write."""
+    require(type(index) is int and 0 <= index < len(FILES)
+            and type(raw) is bytes and 0 < len(raw) <= MAX_JOURNAL,
+            "JOURNAL_WRITE_INPUT")
     path = root / FILES[index]
     flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
     fd = os.open(path, flags, 0o600)
@@ -105,7 +117,44 @@ def append(root: pathlib.Path, record: dict):
             os.fsync(stream.fileno())
     finally:
         os.close(fd)
-    require(scan(root) == history + [record], "JOURNAL_POSTCHECK")
+
+
+def _append_checked(root, record, observation, steps, observe, parse_record, encode_record, budget):
+    """Private checked phase append, exercised only by disposable metadata tests.
+
+    Caller must independently control the roots and validate the transaction,
+    direction, phase, record contract, and observation. This function cannot
+    establish any of these authorities. No retry, repair or deletion.
+    """
+    budget.check()
+    root = ordinary_root(root)
+    history, root_identity, entries = observation
+    require(len(history) < len(steps), "JOURNAL_COMPLETE")
+    index = steps[len(history)]
+    require(record["phase"] == PHASES[index], "JOURNAL_PHASE_ORDER")
+    if history:
+        require({**record, "phase": "PREPARED"} == history[0],
+                "JOURNAL_RECORD_CHANGED")
+    raw = encode_record(record)
+    require(type(raw) is bytes and 0 < len(raw) <= MAX_JOURNAL,
+            "JOURNAL_WRITE_INPUT")
+    parsed = parse_record(raw)
+    require(parsed == record and raw == encode_record(parsed), "JOURNAL_NONCANONICAL")
+    require(observe(root) == observation
+            and identity(metadata(ordinary_root(root))) == root_identity,
+            "JOURNAL_CHANGED_BEFORE_APPEND")
+    budget.check()
+    _write_exclusive(root, index, raw)
+    # A failure here can follow a successful write. Preserve evidence and
+    # propagate it; do not retry an uncertain operation.
+    updated, updated_root, updated_entries = observe(root)
+    require(updated == history + [record]
+            and updated_root[:2] == root_identity[:2]
+            and updated_entries[:-1] == entries
+            and len(updated_entries) == len(entries) + 1
+            and updated_entries[-1][0] == FILES[index],
+            "JOURNAL_POSTCHECK")
+    budget.check()
     return {"phase": record["phase"], "file_fsync": "COMPLETED",
             "directory_durability": "NOT_VERIFIED", "exclusive_access": "NOT_VERIFIED",
             "apply_authorized": False}

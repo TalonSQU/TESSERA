@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.32 — Added checked journal phase writing
+
+- Extracted create-exclusive write with flush/fsync and added private checked append for same-version rollback metadata. Validates canonical record before file creation, exact phase and observation, then rechecks history and identities after writing. Eight new methods; isolated pilot 17/17 (9 existing + 8 new) with partially extracted dependencies, full CI separate. No automatic retry, deletion or apply authority. RU/EN, pins, ZIP and release intent retained. #159.
+
 ## 0.1.31 — Added single-step reverse recovery planning
 
 - Added a pure model selecting one next same-version rollback boundary. Uses the exact plan and existing phase model, prefers an active incomplete operation, refuses multiple active skills, and never proposes lock moves for NOOP. Five new methods; isolated pilot with substituted dependencies 7/7, full CI separate. RU/EN. No writes, automatic retries or apply authority. Pins, ZIP and release intent retained. #159.
