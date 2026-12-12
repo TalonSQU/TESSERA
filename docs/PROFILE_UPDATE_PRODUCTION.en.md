@@ -219,3 +219,18 @@ A native Windows scenario in `tests/test_profile_metadata_crash_fixture.py` reus
 See [research register](RESEARCH_REGISTER.en.md), 2026-12-12, #159/#176. Windows may delay releasing a byte lock after process exit; only after verified exit the test worker permits bounded acquisition probes up to 5 seconds (maximum 0.1 s between probes), not mutation retry. Live contender refuses immediately, a new operation reobserves under lock. Deadline refusal blocks the test. Native acceptance awaits CI. Linux directory fsync and Windows native handle/ownership are separate fixtures after P04, not power-loss proof. No RmShutdown or owner-profile ACL changes; production BLOCKED.
 
 Four deterministic tests separate marker acquisition logic from native acceptance: immediate live-contender refusal, delayed acquisition with one dispatcher, no late probe after deadline, and no retry after uncertain dispatch. Five seconds is a conservative test policy, not a Windows guarantee; syscall execution time is not promised. Candidate tests NOT_RUN at authoring.
+
+## UP02 critical path — 2026-12-12
+
+One logically complete objective rather than separate CI for each unaccepted draft. Integrate only the coupled next-step observation, test-only dispatcher and its recovery/exclusion checks in the next candidate. Eight related draft commits consolidated after journal writer integration; Linux directory-sync and Windows handle experiments retained separately. The dependent 16-operation sequence stops at first failure without subTest continuation. Assign VERSION only after exact previous main CI/tag.
+
+| Milestone | Sufficient evidence | Status before CI |
+|---|---|---|
+| P04-R1: observation and reverse dispatcher | 5 new observer + 4 dispatcher methods, exact Linux/Windows CI; 16 mutations and terminal observation | REVIEW |
+| P04-R2: recovery/exclusion | 4 probe methods, 2 process-kill methods (16 completed-operation and 4 partial-record cases), 1 native Windows method (normal/forced exit); no replay of uncertain mutation, preserve forward evidence and neighbors | REVIEW |
+| P04-F: forward same-version transition | In separate disposable fixture start with old trees, real independently staged incoming bytes and original lock; execute forward journal and lock through VERIFIED, then accepted reverse; manually constructed completed-forward fixture is not a real forward executor | READY after R1/R2 |
+| P05: bounded isolation and authority | Native Windows tests, proof of ordinary roots/exact identities, agreed maintenance window, local active-writer control and independent write authority. Cooperative marker is not whole-profile exclusion. | WAIT_DEPENDENCY |
+| P06: actual local acceptance | Fresh read-only inventory/provenance of all four selected copies, exact approved plan, verified backup and disposable rollback on target platform. Without owner machine access WAIT_OWNER, never fabricated PASS. | WAIT_OWNER |
+| P07: client acceptance | Codex discovers expected versions/paths, explicit invocation and separate outcome/process checks. If update not detected, WAITING_RESTART and agreed restart, no forced termination. | WAIT_DEPENDENCY |
+
+Power-loss testing, storage-specific durability and hostile ancestor races remain separate; do not claim guarantees or add experiments without a specific risk/criterion. Preserve production gates. Native gh remains preview; no blanket force/unpin, exact pins and independently verified bytes only. Do not enable production CLI --apply before P04-F/P05 and independent authorization. Primary references and decisions in RESEARCH_REGISTER, 2026-12-12.
