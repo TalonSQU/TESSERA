@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.28 — Added recovery file layout observation
+
+- Extracted a shared read-only profile/stage/backup snapshot with versions, SHA-256, absence and root/entry identities. Strict expected file lists are checked at all three positions before content reads; refuses unexpected files, directories, aliases, links, overlapping roots, different devices and drift. Preserves ordinary inspect output format and phase table. Nine new test methods, bilingual documentation; full CI separate. Journal/lockfile coupling, authenticity, exclusivity, atomicity, durability and Desktop remain NOT_VERIFIED; apply blocked. Pins, ZIP and release intent retained. #159.
+
 ## 0.1.27 — Added migration journal observation
 
 - Prepared a separate read-only observer for same-version migration journals: exact canonical plan digest, ID, version, old and new SHA-256, FORWARD/REVERSE/CANCEL directions, sequence and two complete observations with entry identities. Reuses the ordinary journal scanner without changing its public contract. 11 new test methods; isolated pilot of two exact modules with substituted dependencies 17/17, full CI separate. RU/EN. Journal authenticity, ownership, actual file/lockfile recovery, atomicity, durability and Desktop remain NOT_VERIFIED; apply blocked. Pins, ZIP and release intent retained. #159.
