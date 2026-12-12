@@ -55,14 +55,20 @@ def classify_failure(*, status, evidence, observed_at, now, read_only,
             deadline = max(observed_at, reset)
         if retry_after is not None:
             deadline = max(deadline or observed_at, observed_at + retry_after)
+        elif secondary_reported:
+            # Independent explicit secondary evidence: honor its minimum too.
+            deadline = max(deadline or observed_at, observed_at + 60)
     elif status in RATE_STATUS and secondary_reported:
         classification = "SECONDARY_REPORTED"
         deadline = observed_at + (retry_after if retry_after is not None else 60)
-    elif status == 429 or (status == 403 and retry_after is not None):
+    elif status == 429:
         classification = "RATE_UNSPECIFIED"
         deadline = observed_at + (retry_after if retry_after is not None else 60)
     elif status == 403:
         classification = "RATE_OR_ACCESS_UNKNOWN"
+        # A wait header is timing evidence, not proof of the cause of 403.
+        if retry_after is not None:
+            deadline = observed_at + retry_after
     elif status == 503 and retry_after is not None:
         classification = "SERVICE_UNAVAILABLE"
         deadline = observed_at + retry_after
