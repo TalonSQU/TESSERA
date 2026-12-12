@@ -9,6 +9,7 @@ from catalog_index import require
 import profile_lock as lock
 from profile_metadata_journal import _reverse_batch_snapshot, _exact_names
 from profile_metadata_lock import _reverse_lock_snapshot, _root_paths, _entry, RECEIPT
+from profile_metadata_steps import _step_result
 from profile_migration import _same_version_lock_contract, _reverse_batch_result
 from profile_plan import Budget, aliases, identity, inventory, metadata, ordinary_root
 from profile_recovery import _expected_shape, _observe_layout, digest
@@ -120,6 +121,34 @@ def observe_reverse_batch(profile, stage, backup, logs, current, forward_roots,
     explicit, with profile directly at current/skills. No local paths, raw
     lock bytes or private file contents are returned.
     """
+    result, _ = _observe_reverse_batch(profile, stage, backup, logs, current,
+                                       forward_roots, reverse_roots, plan_raw,
+                                       expected_plan_sha256, before, incoming)
+    return result
+
+
+def observe_next_reverse_step(profile, stage, backup, logs, current, forward_roots,
+                              reverse_roots, plan_raw, expected_plan_sha256, before, incoming):
+    """Derive one advisory step from fresh actual observations, never a command.
+
+    The same full-batch observer checks all components; callers cannot supply
+    arbitrary phase labels. No writes, authorization or exclusive ownership.
+    """
+    observed, receipt_present = _observe_reverse_batch(
+        profile, stage, backup, logs, current, forward_roots, reverse_roots,
+        plan_raw, expected_plan_sha256, before, incoming)
+    step = _step_result(observed, receipt_present)
+    return {**step, "status": "METADATA_REVERSE_STEP_OBSERVED",
+            "evidence": "READ_ONLY_CONSISTENCY_NOT_AUTHORITY",
+            "observed_files_complete": observed["observed_files_complete"],
+            "observed_lock_sha256": observed["observed_lock_sha256"],
+            "reverse_receipt_sha256": observed["reverse_receipt_sha256"],
+            "bytes_read": observed["bytes_read"]}
+
+
+def _observe_reverse_batch(profile, stage, backup, logs, current, forward_roots,
+                           reverse_roots, plan_raw, expected_plan_sha256, before, incoming):
+    """Internal shared observation; retain only a private receipt-presence bit."""
     digest(expected_plan_sha256)
     report, names, desired = _same_version_lock_contract(plan_raw, before, incoming)
     require(report["plan_sha256"] == expected_plan_sha256, "METADATA_JOURNAL_PLAN")
@@ -174,11 +203,12 @@ def observe_reverse_batch(profile, stage, backup, logs, current, forward_roots,
                               "snapshots": evidence[0]}
     result = _reverse_batch_result(report, names, before, desired, snapshots,
                                    receipt, observations)
-    return {**result, "status": "METADATA_REVERSE_BATCH_OBSERVED",
+    observed = {**result, "status": "METADATA_REVERSE_BATCH_OBSERVED",
             "evidence": "READ_ONLY_CONSISTENCY_NOT_AUTHORITY",
             "forward_lock_evidence": "OBSERVED_CONSISTENT",
             "forward_journal_preservation": "OBSERVED_CONSISTENT_NOT_AUTHENTICATED",
             "observed_files_complete": result["supplied_files_complete"],
             "forward_receipt_sha256": lock.dig(data[3]),
             "observed_lock_sha256": [lock.dig(raw) for raw in snapshots],
-            "bytes_read": budget.read}
+                "bytes_read": budget.read}
+    return observed, receipt is not None
