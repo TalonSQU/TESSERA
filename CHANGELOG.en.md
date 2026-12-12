@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.31 — Added single-step reverse recovery planning
+
+- Added a pure model selecting one next same-version rollback boundary. Uses the exact plan and existing phase model, prefers an active incomplete operation, refuses multiple active skills, and never proposes lock moves for NOOP. Five new methods; isolated pilot with substituted dependencies 7/7, full CI separate. RU/EN. No writes, automatic retries or apply authority. Pins, ZIP and release intent retained. #159.
+
 ## 0.1.30 — Added coupled reverse migration observation
 
 - Coupled the exact journal set, files and lockfile using two complete passes, shared budget, repeated inventory, identity checks and refusal of shared observed objects at distinct paths. Reuses the existing phase model. 15 new integration methods; isolated pilot 14/14 with substituted dependencies, full CI separate. RU/EN. Apply blocked; authenticity, ownership, exclusivity, durability and Desktop remain NOT_VERIFIED. Pins, ZIP and release intent retained. #159.
