@@ -18,6 +18,7 @@ import profile_batch_apply
 import profile_metadata_journal as mj
 import profile_metadata_lock as ml
 import profile_metadata_transaction as mt
+import profile_metadata_steps as ms
 import profile_journal as pj
 import gh_stage
 from catalog_index import CatalogError, REPO, LEGACY_REPO, REPO_ID
@@ -1390,6 +1391,122 @@ class MigrationTests(unittest.TestCase):
         with mock.patch.object(mt, "_recheck_files", side_effect=changed):
             with self.assertRaisesRegex(CatalogError, "METADATA_COUPLED_CHANGED"):
                 self.observe_coupled(fixture)
+
+
+    def reverse_step_observations(self, report, boundaries):
+        result = {}
+        for record in report["records"]:
+            name = record["id"]
+            v = record["installed"]["version"]
+            old = (v, record["old_proof"]["stage_sha256"])
+            new = (v, record["new_proof"]["stage_sha256"])
+            phase, snapshots = {
+                "START": (None, (new, None, old)),
+                "PREPARED": ("PREPARED", (new, None, old)),
+                "FIRST_MOVE": ("PREPARED", (None, new, old)),
+                "OLD_MOVED": ("OLD_MOVED", (None, new, old)),
+                "SECOND_MOVE": ("OLD_MOVED", (old, new, None)),
+                "NEW_MOVED": ("NEW_MOVED", (old, new, None)),
+                "DONE": ("VERIFIED", (old, new, None)),
+            }[boundaries[name]]
+            result[name] = {"forward_phase": "VERIFIED", "reverse_phase": phase,
+                            "snapshots": snapshots}
+        return result
+
+    def test_reverse_step_all_file_boundaries(self):
+        report, before, incoming, desired = self.same_version_lock_inputs()
+        receipt = lock.change_receipt(desired, before)
+        expected = {
+            "START": "RECORD_REVERSE_PREPARED",
+            "PREPARED": "MOVE_NEW_TO_STAGE",
+            "FIRST_MOVE": "RECORD_REVERSE_OLD_MOVED",
+            "OLD_MOVED": "MOVE_OLD_TO_PROFILE",
+            "SECOND_MOVE": "RECORD_REVERSE_NEW_MOVED",
+            "NEW_MOVED": "RECORD_REVERSE_VERIFIED",
+            "DONE": "RECORD_REVERSE_PREPARED",
+        }
+        for boundary, step in expected.items():
+            with self.subTest(boundary=boundary):
+                observations = self.reverse_step_observations(
+                    report, {"alpha": boundary, "beta": "START"})
+                result = ms.plan_next_reverse_step(
+                    m.canonical(report), report["plan_sha256"], before, incoming,
+                    (desired, before, None), receipt, observations)
+                self.assertEqual(result["next_step"], step)
+                self.assertEqual(result["id"], "beta" if boundary == "DONE" else "alpha")
+                self.assertFalse(result["apply_authorized"])
+                self.assertFalse(result["write_action_performed"])
+                self.assertFalse(result["automatic_retry"])
+                self.assertTrue(result["requires_fresh_observation"])
+                self.assertTrue(result["requires_independent_authority"])
+
+    def test_reverse_step_all_lock_boundaries(self):
+        report, before, incoming, desired = self.same_version_lock_inputs()
+        receipt = lock.change_receipt(desired, before)
+        start = self.reverse_step_observations(report, {"alpha": "START", "beta": "START"})
+        done = self.reverse_step_observations(report, {"alpha": "DONE", "beta": "DONE"})
+        cases = [
+            ((desired, None, None), None, start, "RECORD_REVERSE_LOCK_INTENT"),
+            ((desired, None, None), receipt, start, "STAGE_ORIGINAL_LOCK"),
+            ((desired, before, None), receipt, done, "MOVE_CURRENT_LOCK_TO_REVERSE_BACKUP"),
+            ((None, before, desired), receipt, done, "MOVE_ORIGINAL_LOCK_TO_CURRENT"),
+            ((before, None, desired), receipt, done, "NO_FURTHER_ACTION_OBSERVED"),
+        ]
+        for snapshots, proof, rows, step in cases:
+            with self.subTest(step=step):
+                result = ms.plan_next_reverse_step(m.canonical(report), report["plan_sha256"],
+                    before, incoming, snapshots, proof, rows)
+                self.assertEqual(result["next_step"], step)
+                self.assertIsNone(result["id"])
+                self.assertEqual(result["file_recovery"], "NOT_VERIFIED")
+                self.assertFalse(result["apply_authorized"])
+                self.assertNotIn("unchanged-fixture", json.dumps(result))
+
+    def test_reverse_step_prioritizes_active_and_refuses_multiple_active(self):
+        report, before, incoming, desired = self.same_version_lock_inputs()
+        receipt = lock.change_receipt(desired, before)
+        def plan(boundaries):
+            return ms.plan_next_reverse_step(m.canonical(report), report["plan_sha256"],
+                before, incoming, (desired, before, None), receipt,
+                self.reverse_step_observations(report, boundaries))
+        result = plan({"alpha": "START", "beta": "FIRST_MOVE"})
+        self.assertEqual((result["id"], result["next_step"]),
+                         ("beta", "RECORD_REVERSE_OLD_MOVED"))
+        with self.assertRaisesRegex(CatalogError, "METADATA_STEP_MULTIPLE_ACTIVE"):
+            plan({"alpha": "PREPARED", "beta": "NEW_MOVED"})
+
+    def test_reverse_step_refuses_wrong_digest_and_inconsistent_phase(self):
+        report, before, incoming, desired = self.same_version_lock_inputs()
+        receipt = lock.change_receipt(desired, before)
+        rows = self.reverse_step_observations(report, {"alpha": "FIRST_MOVE", "beta": "START"})
+        raw = m.canonical(report)
+        with self.assertRaisesRegex(CatalogError, "METADATA_JOURNAL_PLAN"):
+            ms.plan_next_reverse_step(raw, "f" * 64, before, incoming,
+                (desired, before, None), receipt, rows)
+        with self.assertRaisesRegex(CatalogError, "METADATA_REVERSE_BATCH_LOCK_NOT_PREPARED"):
+            ms.plan_next_reverse_step(raw, report["plan_sha256"], before, incoming,
+                (desired, None, None), None, rows)
+        with self.assertRaisesRegex(CatalogError, "METADATA_REVERSE_BATCH_FILES_INCOMPLETE"):
+            ms.plan_next_reverse_step(raw, report["plan_sha256"], before, incoming,
+                (None, before, desired), receipt, rows)
+        with self.assertRaisesRegex(CatalogError, "METADATA_REVERSE_BATCH_SELECTION"):
+            ms.plan_next_reverse_step(raw, report["plan_sha256"], before, incoming,
+                (desired, before, None), receipt, {"alpha": rows["alpha"]})
+
+    def test_reverse_step_noop_never_plans_lock_move(self):
+        report, before, incoming, _ = self.same_version_lock_inputs()
+        # Explicit synthetic contract seam for exact byte-equal lock state.
+        # This is not a proof of a historical NOOP migration on a real profile.
+        with mock.patch.object(ms, "_same_version_lock_contract",
+                               return_value=(report, {"alpha", "beta"}, before)):
+            for boundary, expected in (("START", "RECORD_REVERSE_PREPARED"),
+                                       ("DONE", "NO_FURTHER_ACTION_OBSERVED")):
+                rows = self.reverse_step_observations(report, {"alpha": boundary, "beta": boundary})
+                result = ms.plan_next_reverse_step(m.canonical(report), report["plan_sha256"],
+                    before, incoming, (before, None, None), None, rows)
+                self.assertEqual(result["lock_phase"], "NOOP")
+                self.assertEqual(result["next_step"], expected)
+                self.assertFalse(result["apply_authorized"])
 
 
 if __name__ == "__main__":
