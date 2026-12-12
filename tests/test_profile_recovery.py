@@ -1,9 +1,11 @@
 """UP02.03: recovery observations on disposable same-volume fixtures."""
 import json
+import os
 import pathlib
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "tools"))
 import profile_plan as p
@@ -97,6 +99,100 @@ class RecoveryTests(unittest.TestCase):
         (extra / "marker").write_bytes(b"unrelated")
         self.assertEqual(self.inspect()["state"], "NOT_STARTED")
         self.assertEqual((extra / "marker").read_bytes(), b"unrelated")
+
+
+    def observe_layout(self, files=None):
+        return r._observe_layout(self.profile, self.stage, self.backup, "alpha",
+                                 p.Budget(), expected_files=files)
+
+    def test_exact_layout_returns_snapshots_and_identities(self):
+        files = ["SKILL.md", "VERSION"]
+        first = self.observe_layout(files)
+        self.assertEqual(first[0], (("0.0.1", self.record["old_sha256"]),
+                                    ("0.0.2", self.record["new_sha256"]), None))
+        self.assertEqual(first, self.observe_layout(files))
+        self.assertEqual(len(first[1]), 3)
+        self.assertEqual([name for name, _ in first[2][0]], ["", "SKILL.md", "VERSION"])
+        self.assertIsNone(first[2][2])
+        self.assertTrue(self.old.exists() and self.new.exists() and not self.saved.exists())
+
+    def test_unexpected_content_in_any_position_blocks_before_snapshot(self):
+        (self.new / "private-fixture").write_bytes(b"fixture")
+        with mock.patch.object(r, "snapshot", wraps=r.snapshot) as read:
+            with self.assertRaisesRegex(p.CatalogError, "RECOVERY_INVENTORY_CHANGED"):
+                self.observe_layout(["VERSION", "SKILL.md"])
+            read.assert_not_called()
+
+    def test_unexpected_empty_directory_blocks_before_snapshot(self):
+        (self.new / "extra").mkdir()
+        with mock.patch.object(r, "snapshot", wraps=r.snapshot) as read:
+            with self.assertRaisesRegex(p.CatalogError, "RECOVERY_INVENTORY_CHANGED"):
+                self.observe_layout(["VERSION", "SKILL.md"])
+            read.assert_not_called()
+
+    def test_invalid_expected_file_scope_refused(self):
+        for files in ([], ["VERSION", "SKILL.md", "../outside"],
+                      ["VERSION", "SKILL.md", "skill.md"],
+                      ["VERSION", "SKILL.md", "SKILL.md"],
+                      ["VERSION", "SKILL.md", "folder", "folder/file"]):
+            with self.subTest(files=files), self.assertRaisesRegex(
+                    p.CatalogError, "RECOVERY_EXPECTED_FILES"):
+                self.observe_layout(files)
+
+    def test_same_bytes_but_changed_identity_observed(self):
+        files = ["VERSION", "SKILL.md"]
+        first = self.observe_layout(files)
+        path = self.old / "SKILL.md"
+        data = path.read_bytes()
+        path.write_bytes(data)
+        info = path.stat()
+        os.utime(path, ns=(info.st_atime_ns, info.st_mtime_ns + 2_000_000_000))
+        second = self.observe_layout(files)
+        self.assertEqual(first[0], second[0])
+        self.assertNotEqual(first[2], second[2])
+
+    def test_absence_transition_reflected_without_writes(self):
+        files = ["VERSION", "SKILL.md"]
+        first = self.observe_layout(files)
+        self.old.rename(self.saved)
+        second = self.observe_layout(files)
+        self.assertEqual(second[0], (None, first[0][1], first[0][0]))
+        self.assertTrue(self.saved.exists() and self.new.exists() and not self.old.exists())
+
+
+    def test_exact_nested_scope_and_case_collision(self):
+        for root in (self.old, self.new):
+            folder = root / "references"
+            folder.mkdir()
+            (folder / "example.md").write_bytes(b"fixture")
+        files = ["VERSION", "SKILL.md", "references/example.md"]
+        first = self.observe_layout(files)
+        self.assertEqual(first, self.observe_layout(files))
+        self.assertIn("references/example.md", [name for name, _ in first[2][0]])
+        with self.assertRaisesRegex(p.CatalogError, "RECOVERY_EXPECTED_FILES"):
+            self.observe_layout(files + ["References/another.md"])
+
+    def test_cross_device_skill_root_refused_before_snapshot(self):
+        real_inventory = r.inventory
+        def foreign(path, budget):
+            rows = real_inventory(path, budget)
+            if path == self.new:
+                rows[""] = mock.Mock(wraps=rows[""])
+                rows[""].st_dev = self.stage.stat().st_dev + 1
+            return rows
+
+        with mock.patch.object(r, "inventory", side_effect=foreign), \
+                mock.patch.object(r, "snapshot", wraps=r.snapshot) as read:
+            with self.assertRaisesRegex(p.CatalogError, "RECOVERY_CROSS_DEVICE_TARGET"):
+                self.observe_layout(["VERSION", "SKILL.md"])
+            read.assert_not_called()
+
+    def test_strict_scope_refuses_reserved_skill_name_before_io(self):
+        with mock.patch.object(r, "ordinary_root", wraps=r.ordinary_root) as root:
+            with self.assertRaisesRegex(p.CatalogError, "RECOVERY_ID"):
+                r._observe_layout(self.profile, self.stage, self.backup, "con",
+                                  p.Budget(), expected_files=["VERSION", "SKILL.md"])
+            root.assert_not_called()
 
 
 if __name__ == "__main__":
