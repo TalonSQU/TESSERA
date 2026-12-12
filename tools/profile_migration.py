@@ -165,6 +165,13 @@ def model_same_version_reverse_batch(plan_raw, before, incoming, lock_snapshots,
     is modeled. No journal scanning, filesystem observation or authority.
     """
     report, names, desired = _same_version_lock_contract(plan_raw, before, incoming)
+    return _reverse_batch_result(report, names, before, desired, lock_snapshots,
+                                 lock_receipt, file_observations)
+
+
+def _reverse_batch_result(report, names, before, desired, lock_snapshots,
+                          lock_receipt, file_observations):
+    """Shared phase model; callers must validate the detached plan contract."""
     result = _lock_recovery_result(report, names, before, desired,
                                    lock_snapshots, lock_receipt)
     require(isinstance(file_observations, dict) and set(file_observations) == names,
