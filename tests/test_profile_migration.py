@@ -16,6 +16,7 @@ import tessera as cli
 import profile_lock as lock
 import profile_batch_apply
 import profile_metadata_journal as mj
+import profile_metadata_lock as ml
 import profile_journal as pj
 import gh_stage
 from catalog_index import CatalogError, REPO, LEGACY_REPO, REPO_ID
@@ -860,6 +861,296 @@ class MigrationTests(unittest.TestCase):
                 mj.observe(f, m.canonical(report), report["plan_sha256"],
                            "alpha", before, incoming)
         self.assertEqual(p.read_bytes(), raw)
+
+
+    def complete_reverse_journal_fixture(self):
+        report, before, incoming, _ = self.same_version_lock_inputs()
+        root = self.root / "batch-journals"
+        root.mkdir()
+        for record in report["records"]:
+            parent = root / record["id"]
+            parent.mkdir()
+            for direction in ("FORWARD", "REVERSE", "CANCEL"):
+                (parent / direction.lower()).mkdir()
+            for i in range(4):
+                self.write_metadata_phase(parent / "forward", report, record, "FORWARD", i)
+        return root, report, before, incoming
+
+    def observe_reverse_journals(self, fixture):
+        root, report, before, incoming = fixture
+        return mj.observe_reverse_batch(root, m.canonical(report), report["plan_sha256"],
+                                        before, incoming)
+
+    def test_complete_reverse_journals_require_all_selected_skills_and_explicit_empty_cancel(self):
+        fixture = self.complete_reverse_journal_fixture()
+        root, report, _, _ = fixture
+        record = next(row for row in report["records"] if row["id"] == "alpha")
+        for i in range(2):
+            self.write_metadata_phase(root / "alpha" / "reverse", report, record, "REVERSE", i)
+        saved = {p: p.read_bytes() for p in root.rglob("*.json")}
+        result = self.observe_reverse_journals(fixture)
+        self.assertEqual(result["status"], "METADATA_REVERSE_BATCH_JOURNALS_OBSERVED")
+        self.assertEqual(result["selected_count"], 2)
+        self.assertEqual([row["reverse_phase"] for row in result["journals"]], ["OLD_MOVED", None])
+        self.assertTrue(all(row["record_counts"]["CANCEL"] == 0 for row in result["journals"]))
+        self.assertFalse(result["apply_authorized"])
+        self.assertEqual(result["file_recovery"], "NOT_VERIFIED")
+        self.assertEqual(saved, {p: p.read_bytes() for p in root.rglob("*.json")})
+
+    def test_complete_reverse_journals_missing_root_blocks_before_any_reads(self):
+        fixture = self.complete_reverse_journal_fixture()
+        root = fixture[0]
+        (root / "beta" / "cancel").rmdir()
+        with mock.patch.object(mj, "_history", wraps=mj._history) as read:
+            with self.assertRaisesRegex(CatalogError, "METADATA_BATCH_JOURNAL_ENTRIES"):
+                self.observe_reverse_journals(fixture)
+            read.assert_not_called()
+
+    def test_complete_reverse_journals_unselected_and_case_alias_block(self):
+        fixture = self.complete_reverse_journal_fixture()
+        root = fixture[0]
+        (root / "extra").mkdir()
+        with self.assertRaisesRegex(CatalogError, "METADATA_BATCH_JOURNAL_ENTRIES"):
+            self.observe_reverse_journals(fixture)
+        (root / "extra").rmdir()
+        (root / "beta").rename(root / "temporary")
+        (root / "temporary").rename(root / "BETA")
+        with self.assertRaisesRegex(CatalogError, "METADATA_BATCH_JOURNAL_ENTRIES"):
+            self.observe_reverse_journals(fixture)
+
+    def test_complete_reverse_journals_unfinished_forward_or_cancel_blocks(self):
+        fixture = self.complete_reverse_journal_fixture()
+        root, report, _, _ = fixture
+        record = next(row for row in report["records"] if row["id"] == "beta")
+        (root / "beta" / "forward" / pj.FILES[3]).unlink()
+        with self.assertRaisesRegex(CatalogError, "METADATA_BATCH_JOURNAL_FORWARD"):
+            self.observe_reverse_journals(fixture)
+        self.write_metadata_phase(root / "beta" / "forward", report, record, "FORWARD", 3)
+        self.write_metadata_phase(root / "beta" / "cancel", report, record, "CANCEL", 0)
+        with self.assertRaisesRegex(CatalogError, "METADATA_BATCH_JOURNAL_CANCEL"):
+            self.observe_reverse_journals(fixture)
+
+    def test_complete_reverse_journals_cross_skill_substitution_blocks(self):
+        fixture = self.complete_reverse_journal_fixture()
+        root = fixture[0]
+        (root / "beta" / "forward" / pj.FILES[0]).write_bytes(
+            (root / "alpha" / "forward" / pj.FILES[0]).read_bytes())
+        with self.assertRaisesRegex(CatalogError, "METADATA_JOURNAL_RECORD"):
+            self.observe_reverse_journals(fixture)
+
+    def test_complete_reverse_journals_observed_reverse_change_blocks(self):
+        fixture = self.complete_reverse_journal_fixture()
+        root, report, _, _ = fixture
+        record = next(row for row in report["records"] if row["id"] == "beta")
+        original = mj._reverse_batch_snapshot
+        calls = 0
+
+        def changed(*args):
+            nonlocal calls
+            calls += 1
+            if calls == 2:
+                self.write_metadata_phase(root / "beta" / "reverse", report, record, "REVERSE", 0)
+            return original(*args)
+
+        with mock.patch.object(mj, "_reverse_batch_snapshot", side_effect=changed):
+            with self.assertRaisesRegex(CatalogError, "METADATA_BATCH_JOURNAL_CHANGED"):
+                self.observe_reverse_journals(fixture)
+
+    def test_complete_reverse_journals_reject_linked_directory_before_reads(self):
+        fixture = self.complete_reverse_journal_fixture()
+        root = fixture[0]
+        leaf = root / "beta" / "reverse"
+        leaf.rmdir()
+        try:
+            leaf.symlink_to(root / "alpha" / "reverse", target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest("directory symlinks unavailable on fixture filesystem")
+        with mock.patch.object(mj, "_history", wraps=mj._history) as read:
+            with self.assertRaisesRegex(CatalogError, "PROFILE_LINK_OR_IDENTITY"):
+                self.observe_reverse_journals(fixture)
+            read.assert_not_called()
+
+
+    def complete_reverse_lock_fixture(self):
+        report, before, incoming, desired = self.same_version_lock_inputs()
+        forward = tuple(self.root / ("forward-lock-" + role) for role in ("stage", "backup", "journal"))
+        reverse = tuple(self.root / ("reverse-lock-" + role) for role in ("stage", "backup", "journal"))
+        for path in forward + reverse:
+            path.mkdir()
+        (self.current / lock.NAME).write_bytes(desired)
+        (forward[1] / lock.NAME).write_bytes(before)
+        (forward[2] / "lock-change.json").write_bytes(lock.change_receipt(before, desired))
+        return report, before, incoming, desired, forward, reverse
+
+    def observe_reverse_lock(self, fixture):
+        report, before, incoming, _, forward, reverse = fixture
+        return ml.observe_reverse_lock(self.current, forward, reverse, m.canonical(report),
+                                       report["plan_sha256"], before, incoming)
+
+    def test_reverse_lock_observer_actual_phase_transitions(self):
+        fixture = self.complete_reverse_lock_fixture()
+        _, before, _, desired, forward, reverse = fixture
+        first = self.observe_reverse_lock(fixture)
+        self.assertEqual(first["lock_phase"], "PREPARE")
+        self.assertEqual(first["forward_lock_evidence"], "OBSERVED_CONSISTENT")
+        self.assertFalse(first["apply_authorized"])
+        self.assertEqual(first["file_recovery"], "NOT_VERIFIED")
+        (reverse[2] / "lock-change.json").write_bytes(lock.change_receipt(desired, before))
+        (reverse[0] / lock.NAME).write_bytes(before)
+        self.assertEqual(self.observe_reverse_lock(fixture)["lock_phase"], "PREPARED")
+        (self.current / lock.NAME).rename(reverse[1] / lock.NAME)
+        self.assertEqual(self.observe_reverse_lock(fixture)["lock_phase"], "MOVED")
+        (reverse[0] / lock.NAME).rename(self.current / lock.NAME)
+        result = self.observe_reverse_lock(fixture)
+        self.assertEqual(result["lock_phase"], "APPLIED")
+        self.assertEqual(result["observed_lock_sha256"], [lock.dig(before), None, lock.dig(desired)])
+        self.assertEqual((forward[1] / lock.NAME).read_bytes(), before)
+        self.assertEqual((self.current / lock.NAME).read_bytes(), before)
+
+    def test_reverse_lock_observer_refuses_missing_or_wrong_forward_evidence(self):
+        fixture = self.complete_reverse_lock_fixture()
+        _, before, _, desired, forward, _ = fixture
+        receipt = forward[2] / "lock-change.json"
+        receipt.unlink()
+        with self.assertRaisesRegex(CatalogError, "METADATA_LOCK_FORWARD_EVIDENCE"):
+            self.observe_reverse_lock(fixture)
+        receipt.write_bytes(lock.change_receipt(desired, before))
+        with self.assertRaisesRegex(CatalogError, "METADATA_LOCK_FORWARD_EVIDENCE"):
+            self.observe_reverse_lock(fixture)
+        receipt.write_bytes(lock.change_receipt(before, desired))
+        (forward[1] / lock.NAME).write_bytes(desired)
+        with self.assertRaisesRegex(CatalogError, "METADATA_LOCK_FORWARD_EVIDENCE"):
+            self.observe_reverse_lock(fixture)
+
+    def test_reverse_lock_observer_unexpected_dedicated_entry_blocks_before_content(self):
+        fixture = self.complete_reverse_lock_fixture()
+        (fixture[-1][2] / "unknown").write_bytes(b"fixture")
+        with mock.patch.object(ml, "read_file", wraps=ml.read_file) as read:
+            with self.assertRaisesRegex(CatalogError, "METADATA_LOCK_DIRECTORY_ENTRIES"):
+                self.observe_reverse_lock(fixture)
+            read.assert_not_called()
+
+    def test_reverse_lock_observer_overlapping_roots_block(self):
+        fixture = self.complete_reverse_lock_fixture()
+        report, before, incoming, desired, forward, reverse = fixture
+        with self.assertRaisesRegex(CatalogError, "PROFILE_OVERLAPPING_ROOTS"):
+            self.observe_reverse_lock((report, before, incoming, desired, forward, (forward[0], *reverse[1:])))
+
+    def test_reverse_lock_observer_same_byte_receipt_drift_blocks(self):
+        fixture = self.complete_reverse_lock_fixture()
+        path = fixture[-2][2] / "lock-change.json"
+        real = ml._reverse_lock_snapshot
+        calls = 0
+
+        def changed(*args):
+            nonlocal calls
+            calls += 1
+            if calls == 2:
+                path.write_bytes(path.read_bytes())
+                info = path.stat()
+                os.utime(path, ns=(info.st_atime_ns, info.st_mtime_ns + 2_000_000_000))
+            return real(*args)
+
+        with mock.patch.object(ml, "_reverse_lock_snapshot", side_effect=changed):
+            with self.assertRaisesRegex(CatalogError, "METADATA_LOCK_CHANGED"):
+                self.observe_reverse_lock(fixture)
+
+    def test_reverse_lock_observer_refuses_wrong_direction_receipt(self):
+        fixture = self.complete_reverse_lock_fixture()
+        _, before, _, desired, _, reverse = fixture
+        (reverse[2] / "lock-change.json").write_bytes(lock.change_receipt(before, desired))
+        with self.assertRaisesRegex(CatalogError, "TRANSACTION_LOCK_RECEIPT"):
+            self.observe_reverse_lock(fixture)
+
+    def test_reverse_lock_observer_refuses_hardlinked_lock(self):
+        fixture = self.complete_reverse_lock_fixture()
+        path = self.current / lock.NAME
+        try:
+            os.link(path, self.root / "lock-alias-fixture")
+        except (OSError, NotImplementedError):
+            self.skipTest("hardlinks unavailable on fixture filesystem")
+        with self.assertRaisesRegex(CatalogError, "METADATA_LOCK_ENTRY"):
+            self.observe_reverse_lock(fixture)
+
+
+    def test_reverse_lock_observer_refuses_case_alias_and_oversized_receipt(self):
+        fixture = self.complete_reverse_lock_fixture()
+        path = self.current / lock.NAME
+        raw = path.read_bytes()
+        temporary = self.current / "rename-fixture"
+        path.rename(temporary)
+        alias = self.current / lock.NAME.upper()
+        temporary.rename(alias)
+        with self.assertRaisesRegex(CatalogError, "LOCK_FILE_ALIAS"):
+            self.observe_reverse_lock(fixture)
+        alias.rename(temporary)
+        temporary.rename(path)
+        self.assertEqual(path.read_bytes(), raw)
+        (fixture[-1][2] / "lock-change.json").write_bytes(b"x" * 1025)
+        with self.assertRaisesRegex(CatalogError, "METADATA_LOCK_ENTRY"):
+            self.observe_reverse_lock(fixture)
+
+    def test_reverse_lock_observer_exact_noop_requires_empty_transaction_roots(self):
+        fixture = self.complete_reverse_lock_fixture()
+        _, before, _, _, forward, reverse = fixture
+        (self.current / lock.NAME).write_bytes(before)
+        (forward[1] / lock.NAME).unlink()
+        (forward[2] / "lock-change.json").unlink()
+        state, receipt, _, _, _ = ml._reverse_lock_snapshot(
+            self.current, forward, reverse, before, before, Budget())
+        self.assertEqual(lock.classify_change(before, before, state, receipt), "NOOP")
+        (reverse[2] / "lock-change.json").write_bytes(lock.change_receipt(before, before))
+        state, receipt, _, _, _ = ml._reverse_lock_snapshot(
+            self.current, forward, reverse, before, before, Budget())
+        with self.assertRaisesRegex(CatalogError, "TRANSACTION_NOOP_LAYOUT"):
+            lock.classify_change(before, before, state, receipt)
+
+    def test_reverse_lock_observer_refuses_symlinked_lock(self):
+        fixture = self.complete_reverse_lock_fixture()
+        path = self.current / lock.NAME
+        target = self.root / "lock-target"
+        path.rename(target)
+        try:
+            path.symlink_to(target)
+        except (OSError, NotImplementedError):
+            self.skipTest("symlinks unavailable on fixture filesystem")
+        with self.assertRaisesRegex(CatalogError, "PROFILE_LINK_OR_IDENTITY"):
+            self.observe_reverse_lock(fixture)
+
+
+    def test_complete_reverse_journals_same_bytes_changed_within_pass(self):
+        fixture = self.complete_reverse_journal_fixture()
+        root = fixture[0]
+        path = root / "alpha" / "forward" / pj.FILES[0]
+        original = mj._history
+
+        def changed(directory, *args, **kwargs):
+            if directory == root / "beta" / "cancel":
+                path.write_bytes(path.read_bytes())
+                info = path.stat()
+                os.utime(path, ns=(info.st_atime_ns, info.st_mtime_ns + 2_000_000_000))
+            return original(directory, *args, **kwargs)
+
+        with mock.patch.object(mj, "_history", side_effect=changed):
+            with self.assertRaisesRegex(CatalogError, "METADATA_BATCH_JOURNAL_CHANGED"):
+                self.observe_reverse_journals(fixture)
+
+    def test_complete_reverse_journals_refuses_hardlinked_record(self):
+        fixture = self.complete_reverse_journal_fixture()
+        path = fixture[0] / "alpha" / "forward" / pj.FILES[0]
+        try:
+            os.link(path, self.root / "batch-journal-alias")
+        except (OSError, NotImplementedError):
+            self.skipTest("hardlinks unavailable on fixture filesystem")
+        with self.assertRaisesRegex(CatalogError, "JOURNAL_ENTRY"):
+            self.observe_reverse_journals(fixture)
+
+    def test_complete_reverse_journals_obeys_shared_budget(self):
+        root, report, _, _ = self.complete_reverse_journal_fixture()
+        budget = Budget()
+        budget.read = 128 * 1024 * 1024
+        with self.assertRaisesRegex(CatalogError, "PROFILE_BUDGET"):
+            mj._reverse_batch_snapshot(root, report, {"alpha", "beta"}, budget)
 
 
 if __name__ == "__main__":

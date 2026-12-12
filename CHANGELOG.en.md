@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.29 — Added rollback journal and lockfile observation
+
+- Added read-only observation of the complete selected skill journals and forward/reverse lockfile state for same-version migration. Explicit roots, completed forward journals, empty cancel journals, exact receipts and original backup, bounded reads, repeated comparison of bytes and identities. 20 new test methods; two isolated component pilots of 14/14 each with partially substituted dependencies, full CI separate. RU/EN. Coupled file and lockfile observation, authenticity, ownership, atomicity, durability and Desktop remain NOT_VERIFIED; apply blocked. Pins, ZIP and release intent retained. #159.
+
 ## 0.1.28 — Added recovery file layout observation
 
 - Extracted a shared read-only profile/stage/backup snapshot with versions, SHA-256, absence and root/entry identities. Strict expected file lists are checked at all three positions before content reads; refuses unexpected files, directories, aliases, links, overlapping roots, different devices and drift. Preserves ordinary inspect output format and phase table. Nine new test methods, bilingual documentation; full CI separate. Journal/lockfile coupling, authenticity, exclusivity, atomicity, durability and Desktop remain NOT_VERIFIED; apply blocked. Pins, ZIP and release intent retained. #159.

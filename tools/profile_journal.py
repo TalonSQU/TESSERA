@@ -31,8 +31,10 @@ def sequence(operation):
     return (0, 2, 3) if operation == "install" else (0, 1, 2, 3)
 
 
-def _scan(root, parse, encode_record, phase_sequence):
+def _scan(root, parse, encode_record, phase_sequence, *, budget=None):
     """Return records and observed identities; the caller owns the record contract."""
+    if budget is not None:
+        budget.check()
     root = ordinary_root(root)
     before = identity(metadata(root))
     with os.scandir(root) as items:
@@ -51,8 +53,9 @@ def _scan(root, parse, encode_record, phase_sequence):
         path = root / name
         info = metadata(path)
         require(stat.S_ISREG(info.st_mode) and info.st_nlink == 1
+                and info.st_dev == before[0]
                 and 0 < info.st_size <= MAX_JOURNAL, "JOURNAL_ENTRY")
-        raw = read_file(path, info)
+        raw = read_file(path, info, budget)
         record = parse(raw)
         require(raw == encode_record(record) and record["phase"] == PHASES[index],
                 "JOURNAL_NONCANONICAL")
