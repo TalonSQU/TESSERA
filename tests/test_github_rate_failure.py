@@ -41,8 +41,15 @@ class RateFailureTests(unittest.TestCase):
         self.assertEqual(result["classification"], "RATE_UNSPECIFIED")
         self.assertEqual(result["not_before_epoch"], 1060)
         result = self.classify(retry_after=120)
-        self.assertEqual(result["classification"], "RATE_UNSPECIFIED")
+        self.assertEqual(result["classification"], "RATE_OR_ACCESS_UNKNOWN")
         self.assertEqual(result["not_before_epoch"], 1120)
+
+    def test_combined_primary_and_explicit_secondary_evidence(self):
+        for reset, expected in ((None, 1060), (1020, 1060), (1100, 1100)):
+            result = self.classify(remaining=0, reset=reset, secondary_reported=True)
+            self.assertEqual(result["classification"], "PRIMARY_EXHAUSTED")
+            self.assertTrue(result["secondary_reported"])
+            self.assertEqual(result["not_before_epoch"], expected)
 
     def test_reported_status_cannot_be_promoted_to_response(self):
         for status in (403, 429):
