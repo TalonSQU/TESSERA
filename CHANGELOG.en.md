@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.33 — Coupled observation and reverse recovery tests
+
+- Linked complete journal, file and lockfile observation to one next step. Added a test-only dispatcher, process interruption and partial-record scenarios, cooperative exclusion and bounded marker acquisition after exit. 16 new methods, full acceptance separate. Dependent sequence stops at first failure. Defined P04–P07 exit criteria and updated RU/EN research register. Production apply, profile isolation and power-loss remain unverified; pins, ZIP and release intent retained. #159.
+
 ## 0.1.32 — Added checked journal phase writing
 
 - Extracted create-exclusive write with flush/fsync and added private checked append for same-version rollback metadata. Validates canonical record before file creation, exact phase and observation, then rechecks history and identities after writing. Eight new methods; isolated pilot 17/17 (9 existing + 8 new) with partially extracted dependencies, full CI separate. No automatic retry, deletion or apply authority. RU/EN, pins, ZIP and release intent retained. #159.
