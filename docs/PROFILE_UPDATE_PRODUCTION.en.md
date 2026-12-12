@@ -238,3 +238,26 @@ Power-loss testing, storage-specific durability and hostile ancestor races remai
 ### P04-F — full forward/reverse transition in a disposable fixture
 
 `tests/test_profile_metadata_roundtrip.py` starts with actual old and new skill trees and the original lockfile from `MigrationTests.same_version_lock_inputs`, not a manually constructed completed-forward state. Network proofs are synthetic fixtures; actual bytes are checked by the existing plan. An independent fixed test sequence (not a production planner) executes 16 individual forward operations: lock intent/staging, six journal/move boundaries per skill and two lock moves. Every selected layout, exact canonical journals, lock phase and neighbor are checked before/after each operation; reuse `_append_checked`, `move_verified`, `lock.move`, not a second primitive implementation. Then 16 operations of the reverse fixture dispatcher plus terminal observation; verify original bytes and tree object IDs, retained new copies in staging and all forward evidence. A second method checks refusal when another selected skill drifts before the first journal write. Two new methods, NOT_RUN at authoring; no apply authority, automatic retry, production forward recovery, global isolation or power-loss guarantee. Native CI after P04-R1/R2.
+
+### Actual UP02 route checkpoint — 2026-12-12
+
+Independently observed latest published immutable Release v0.1.1, ID 475481924; root annotated tag f06869af2e80f40a7ed1688096b362e3cb0af3b1 → 99128263d2b3d1202be6be5b4a93c49d02ea23ca. Catalog blob fdd4202c875c34f96f8fccd3d922c9ae26e32019. All four independent annotated skill refs and VERSION/skill trees checked through GitHub. This is the public target at observation time, not installed-profile proof or attestation. Left-hand versions are OWNER_REPORT 2026-12-11, not fresh local observation.
+
+| Skill | Reported version → target | Target tag object | Target commit | Target skill tree |
+|---|---|---|---|---|
+| microversion-release | 0.0.6 → 0.0.13 | 9b13ebae325118d9380a01c9686159fc995f1b2e | 99128263d2b3d1202be6be5b4a93c49d02ea23ca | ace52b82525bf0541ed7aa5e3efd19fc61873aeb |
+| project-audit | 0.0.6 → 0.0.9 | 8d7692564cf2edf5ade08c11e74422093fa60fc2 | 99128263d2b3d1202be6be5b4a93c49d02ea23ca | 81a32f8933bcb14df83141e613d1cccf04f51948 |
+| project-cleanup | 0.0.2 → 0.0.5 | c13d9d210454f2941c1c43dc3b59e133d387d3e5 | 5e416257c1ae477da1ea6e0b701ad577b4b4fd17 | 91f4e02a9015372edbcffd1b3416a728f3abc246 |
+| repository-workflow | 0.0.3 → 0.0.6 | 72e0fb8bb08142ad22c1121c5f3cb329cdbce3e1 | 5e416257c1ae477da1ea6e0b701ad577b4b4fd17 | 11cbf680454c5d84b9ad736189a2140d2caa3988 |
+
+**Decision:** if local state is unchanged, all 4/4 are version-advancing candidates, not same-version changes. Finish P04-F as essential recovery coverage; then P04-U (historical upgrades including mixed selection). Do not extend same-version fixtures absent a concrete failure. Ordinary batch manifest refuses historical plan; ordinary lock.plan requires coherent canonical pins. Never turn a historical report into an executable manifest merely by changing status or weakening downgrade protection. P04-U needs separate exact old/new inventories from independently verified trees (files may differ); union replacement_file_paths is scope, not the expected inventory of both copies. Reuse version-advancing ordinary journal/move/rollback, but prove historical binding and coupled lock recovery separately; negative controls for conflicting rows/local edits. Disposable fixtures first.
+
+**Local blocker:** previous OWNER_REPORT bytes 4/4, coherent lock 1/4; three conflicts unresolved, cause and ownership UNKNOWN. Fresh P01/P02 read-only report required before choosing an operation. No automatic repair/deletion of lockfile, blanket unpin, or current main as baseline. Retain original #159 P05–P07 decomposition (P05 discovery/maintenance, P06 disposable Desktop and owner acceptance, P07 supported CLI/runbook/packaging); earlier milestone table is intermediate ordering, not a renaming of original requirements.
+
+Minimal next local query after safe sync of accepted checkout with already trusted gh and confirmed user-scope root (replace placeholders locally, never publish real paths):
+
+```text
+python -B tools/tessera.py update --scope codex-user --agents-root <absolute-.agents> --gh <absolute-gh> --version 0.1.1 --skill microversion-release --skill project-audit --skill project-cleanup --skill repository-workflow --dry-run
+```
+
+Only reobserves this exact published target; recheck latest/target before a new production plan, never use this snapshot as permission. CLI validates immutable Release/refs and metadata/lock, not full bytes. Expected DRY_RUN_METADATA_ONLY and apply_authorized=false; exit 0 is not migration PASS. Retain report privately; share only fixed status and verified public refs, not local paths, credentials or raw lock. On conflict, separately repeat historical byte/lock-conflict diagnostic with independently acquired raw witness, no staging via working HOME. If profile changed, reconsider selection; if inaccessible, WAIT_OWNER for local stage and continue independent development.
