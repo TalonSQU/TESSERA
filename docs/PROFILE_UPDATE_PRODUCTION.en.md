@@ -193,3 +193,44 @@ The internal `_observe_layout` in `tools/profile_recovery.py` returns ordered pr
 ### Checked single journal record append (fixture only)
 
 `profile_journal.py` extracts shared create-exclusive + file fsync without changing ordinary `append`. The private `_append_checked` requires a supplied checked history snapshot, exact next phase and canonical record; immediately before creation it rechecks the snapshot and root identity. After writing it checks the new history, root identity and preservation of old entry identities. On write/fsync/postcheck failure it neither removes evidence nor retries. Eight new methods on self-created temporary journals; the first record is validated by the same canonical parser before creation; not called by historical production migration code. Does not prove authority, actual move phase, exclusive root control or directory durability. A fixture executor must first couple one step to actual observation of all components; apply remains blocked.
+
+### Next step from actual observation
+
+`profile_metadata_transaction.observe_next_reverse_step` couples the existing full two-pass observer with the shared single-step selector. Phases are not accepted from the caller: they derive from actually observed journals, files and lockfile. The existing `observe_reverse_batch` result is preserved; no raw bytes, paths or internal identities are returned. The symbolic step is neither a command nor authority, `apply_authorized=false`, `requires_fresh_observation=true`; multiple active incomplete skills are refused. Five new disposable-fixture methods; the observer performs no writes. Executor and isolation proof remain separate.
+
+### Single boundary execution in test environment
+
+`tests/test_profile_migration.py` adds a test-only dispatcher: roots are created by setUp, the entire transaction is reobserved before each operation and the expected step and ID must match. Uses existing create-exclusive/fsync, checked journal append, move_verified and lock.move (not multi-step swap). Reobserves after one operation; errors propagate without retry. Four new methods: full sequence of 16 individual writes/moves for two skills plus final read-only observation, stale expected step, uncertain journal/move success. Preserves forward journals and original backup. This is a test harness, not a production executor; process termination, power loss, native isolation and write authority remain separate gates.
+
+### Process termination after each individual reverse migration operation
+
+`tests/test_profile_metadata_crash_fixture.py` uses the disposable two-skill fixture and existing test-only dispatcher. For each of 16 mutations a separate spawn process pauses after the write/move primitive returns and before the global postcheck; the parent forcibly terminates it and starts a fresh observation-only process. Checks the exact next step and unchanged forward journals, original lock backup and neighboring file by bytes and identity. The first failure stops the test; no automatic retry or repair. One new method (16 boundaries), NOT_RUN at authoring. This tests process termination between operations, not interruption inside a syscall or power-loss durability; production apply remains blocked.
+
+### Negative control for incomplete records after process termination
+
+The same test harness adds four boundaries: reverse lock intent, original lock staging, first reverse record and the next record after displacing the new copy. A separate process freshly observes, exclusively creates a new file containing an intentionally incomplete JSON prefix, flushes/fsyncs and waits for forced termination. A fresh observation process must refuse without returning a next step; all preexisting files and the incomplete record are preserved by bytes and identity. One additional test method (4 cases), NOT_RUN at authoring. This injects a partial record with actual process termination, not a proof of interruption inside the actual system call or recovery after power loss. No repair or automatic retry.
+
+### Cooperative exclusion of test executors
+
+A native Windows scenario in `tests/test_profile_metadata_crash_fixture.py` reuses `_try_lock` from `profile_exclusion_fixture.py` (one-byte OS lock on a retained marker outside transaction roots). The first spawned executor holds the lock from fresh observation through postcheck, creates only the reverse intent and pauses at the boundary. Two contenders must refuse before observation/dispatch; all other files are compared by bytes and identities. After normal or forced exit the preceding step is not repeated: an independent observer identifies the next step, a newly locked executor stages only the original lock. One new Windows-only method (two cases), NOT_RUN at authoring. This proves only a cooperating-worker protocol; gh/Desktop and arbitrary processes can ignore it. Does not prove profile ownership, global isolation or power-loss durability; production apply remains blocked.
+
+### Native exclusion and persistence research refinement
+
+See [research register](RESEARCH_REGISTER.en.md), 2026-12-12, #159/#176. Windows may delay releasing a byte lock after process exit; only after verified exit the test worker permits bounded acquisition probes up to 5 seconds (maximum 0.1 s between probes), not mutation retry. Live contender refuses immediately, a new operation reobserves under lock. Deadline refusal blocks the test. Native acceptance awaits CI. Linux directory fsync and Windows native handle/ownership are separate fixtures after P04, not power-loss proof. No RmShutdown or owner-profile ACL changes; production BLOCKED.
+
+Four deterministic tests separate marker acquisition logic from native acceptance: immediate live-contender refusal, delayed acquisition with one dispatcher, no late probe after deadline, and no retry after uncertain dispatch. Five seconds is a conservative test policy, not a Windows guarantee; syscall execution time is not promised. Candidate tests NOT_RUN at authoring.
+
+## UP02 critical path — 2026-12-12
+
+One logically complete objective rather than separate CI for each unaccepted draft. Integrate only the coupled next-step observation, test-only dispatcher and its recovery/exclusion checks in the next candidate. Eight related draft commits consolidated after journal writer integration; Linux directory-sync and Windows handle experiments retained separately. The dependent 16-operation sequence stops at first failure without subTest continuation. Assign VERSION only after exact previous main CI/tag.
+
+| Milestone | Sufficient evidence | Status before CI |
+|---|---|---|
+| P04-R1: observation and reverse dispatcher | 5 new observer + 4 dispatcher methods, exact Linux/Windows CI; 16 mutations and terminal observation | REVIEW |
+| P04-R2: recovery/exclusion | 4 probe methods, 2 process-kill methods (16 completed-operation and 4 partial-record cases), 1 native Windows method (normal/forced exit); no replay of uncertain mutation, preserve forward evidence and neighbors | REVIEW |
+| P04-F: forward same-version transition | In separate disposable fixture start with old trees, real independently staged incoming bytes and original lock; execute forward journal and lock through VERIFIED, then accepted reverse; manually constructed completed-forward fixture is not a real forward executor | READY after R1/R2 |
+| P05: bounded isolation and authority | Native Windows tests, proof of ordinary roots/exact identities, agreed maintenance window, local active-writer control and independent write authority. Cooperative marker is not whole-profile exclusion. | WAIT_DEPENDENCY |
+| P06: actual local acceptance | Fresh read-only inventory/provenance of all four selected copies, exact approved plan, verified backup and disposable rollback on target platform. Without owner machine access WAIT_OWNER, never fabricated PASS. | WAIT_OWNER |
+| P07: client acceptance | Codex discovers expected versions/paths, explicit invocation and separate outcome/process checks. If update not detected, WAITING_RESTART and agreed restart, no forced termination. | WAIT_DEPENDENCY |
+
+Power-loss testing, storage-specific durability and hostile ancestor races remain separate; do not claim guarantees or add experiments without a specific risk/criterion. Preserve production gates. Native gh remains preview; no blanket force/unpin, exact pins and independently verified bytes only. Do not enable production CLI --apply before P04-F/P05 and independent authorization. Primary references and decisions in RESEARCH_REGISTER, 2026-12-12.

@@ -35,6 +35,11 @@ def plan_next_reverse_step(plan_raw, expected_plan_sha256, before, incoming,
     require(report["plan_sha256"] == expected_plan_sha256, "METADATA_JOURNAL_PLAN")
     model = _reverse_batch_result(report, names, before, desired, lock_snapshots,
                                   lock_receipt, file_observations)
+    return _step_result(model, lock_receipt is not None)
+
+
+def _step_result(model, receipt_present):
+    """Private selector, only after the caller validates the phase model."""
     pending = sorted((row for row in model["file_observations"]
                       if row["reverse_phase"] != "VERIFIED"), key=lambda row: row["id"])
     active = [row for row in pending if row["reverse_phase"] is not None]
@@ -42,7 +47,7 @@ def plan_next_reverse_step(plan_raw, expected_plan_sha256, before, incoming,
     phase = model["lock_phase"]
     skill = None
     if phase == "PREPARE":
-        step = "RECORD_REVERSE_LOCK_INTENT" if lock_receipt is None else "STAGE_ORIGINAL_LOCK"
+        step = "RECORD_REVERSE_LOCK_INTENT" if not receipt_present else "STAGE_ORIGINAL_LOCK"
     elif phase == "MOVED":
         step = "MOVE_ORIGINAL_LOCK_TO_CURRENT"
     elif phase == "APPLIED":
@@ -59,7 +64,7 @@ def plan_next_reverse_step(plan_raw, expected_plan_sha256, before, incoming,
         step = ("MOVE_CURRENT_LOCK_TO_REVERSE_BACKUP" if phase == "PREPARED"
                 else "NO_FURTHER_ACTION_OBSERVED")
     return {"status": "METADATA_REVERSE_STEP_MODEL_ONLY",
-            "plan_sha256": expected_plan_sha256, "selected_count": len(names),
+            "plan_sha256": model["plan_sha256"], "selected_count": model["selected_count"],
             "lock_phase": phase, "next_step": step, "id": skill,
             "supplied_files_complete": model["supplied_files_complete"],
             "decision": "BLOCKED", "apply_authorized": False,

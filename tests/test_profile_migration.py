@@ -20,6 +20,7 @@ import profile_metadata_lock as ml
 import profile_metadata_transaction as mt
 import profile_metadata_steps as ms
 import profile_journal as pj
+from profile_move import move_verified
 import gh_stage
 from catalog_index import CatalogError, REPO, LEGACY_REPO, REPO_ID
 from profile_plan import Budget
@@ -1507,6 +1508,229 @@ class MigrationTests(unittest.TestCase):
                 self.assertEqual(result["lock_phase"], "NOOP")
                 self.assertEqual(result["next_step"], expected)
                 self.assertFalse(result["apply_authorized"])
+
+
+    def observe_next_step(self, fixture):
+        profile, stage, backup, logs, forward, reverse, report, before, incoming, _ = fixture
+        return mt.observe_next_reverse_step(profile, stage, backup, logs, self.current,
+            forward, reverse, m.canonical(report), report["plan_sha256"], before, incoming)
+
+    def test_observed_next_step_actual_two_skill_sequence(self):
+        fixture = self.coupled_fixture()
+        profile, stage, backup, logs, forward, reverse, report, before, incoming, desired = fixture
+
+        def check(step, skill=None):
+            observed = self.observe_next_step(fixture)
+            self.assertEqual(observed["status"], "METADATA_REVERSE_STEP_OBSERVED")
+            self.assertEqual((observed["next_step"], observed["id"]), (step, skill))
+            self.assertEqual(observed["evidence"], "READ_ONLY_CONSISTENCY_NOT_AUTHORITY")
+            self.assertFalse(observed["write_action_performed"])
+            self.assertFalse(observed["apply_authorized"])
+            self.assertFalse(observed["snapshot_atomic"])
+            self.assertTrue(observed["requires_fresh_observation"])
+            self.assertNotIn(str(self.root), json.dumps(observed))
+            self.assertNotIn("unchanged-fixture", json.dumps(observed))
+            return observed
+
+        check("RECORD_REVERSE_LOCK_INTENT")
+        (reverse[2] / "lock-change.json").write_bytes(lock.change_receipt(desired, before))
+        check("STAGE_ORIGINAL_LOCK")
+        (reverse[0] / lock.NAME).write_bytes(before)
+        for record in sorted(report["records"], key=lambda row: row["id"]):
+            name = record["id"]
+            root = logs / name / "reverse"
+            check("RECORD_REVERSE_PREPARED", name)
+            self.write_metadata_phase(root, report, record, "REVERSE", 0)
+            check("MOVE_NEW_TO_STAGE", name)
+            (profile / name).rename(stage / name)
+            check("RECORD_REVERSE_OLD_MOVED", name)
+            self.write_metadata_phase(root, report, record, "REVERSE", 1)
+            check("MOVE_OLD_TO_PROFILE", name)
+            (backup / name).rename(profile / name)
+            check("RECORD_REVERSE_NEW_MOVED", name)
+            self.write_metadata_phase(root, report, record, "REVERSE", 2)
+            check("RECORD_REVERSE_VERIFIED", name)
+            self.write_metadata_phase(root, report, record, "REVERSE", 3)
+        check("MOVE_CURRENT_LOCK_TO_REVERSE_BACKUP")
+        (self.current / lock.NAME).rename(reverse[1] / lock.NAME)
+        check("MOVE_ORIGINAL_LOCK_TO_CURRENT")
+        (reverse[0] / lock.NAME).rename(self.current / lock.NAME)
+        self.assertTrue(check("NO_FURTHER_ACTION_OBSERVED")["observed_files_complete"])
+        self.assertEqual((self.current / lock.NAME).read_bytes(), before)
+        self.assertEqual((forward[1] / lock.NAME).read_bytes(), before)
+        self.assertEqual((reverse[1] / lock.NAME).read_bytes(), desired)
+
+    def test_observed_next_step_multiple_active_refused(self):
+        fixture = self.coupled_fixture()
+        logs, report = fixture[3], fixture[6]
+        self.prepare_coupled_lock(fixture)
+        for record in report["records"]:
+            self.write_metadata_phase(logs / record["id"] / "reverse",
+                                      report, record, "REVERSE", 0)
+        self.assertEqual(self.observe_coupled(fixture)["lock_phase"], "PREPARED")
+        with self.assertRaisesRegex(CatalogError, "METADATA_STEP_MULTIPLE_ACTIVE"):
+            self.observe_next_step(fixture)
+
+    def test_observed_next_step_refuses_drift_before_selection(self):
+        fixture = self.coupled_fixture()
+        target = fixture[0] / "alpha" / "SKILL.md"
+        original = mt._reverse_lock_snapshot
+        def changed(*args, **kwargs):
+            result = original(*args, **kwargs)
+            data = target.read_bytes()
+            target.write_bytes(data)
+            info = target.stat()
+            os.utime(target, ns=(info.st_atime_ns, info.st_mtime_ns + 2_000_000_000))
+            return result
+        with mock.patch.object(mt, "_reverse_lock_snapshot", side_effect=changed), \
+                mock.patch.object(mt, "_step_result", wraps=mt._step_result) as select:
+            with self.assertRaisesRegex(CatalogError, "METADATA_COUPLED_CHANGED"):
+                self.observe_next_step(fixture)
+            select.assert_not_called()
+
+    def test_observed_next_step_is_read_only_and_uses_two_passes(self):
+        fixture = self.coupled_fixture()
+        def snapshot():
+            return {str(p.relative_to(self.root)): p.read_bytes()
+                    for p in self.root.rglob("*") if p.is_file()}
+        before = snapshot()
+        with mock.patch.object(mt, "_reverse_lock_snapshot",
+                               wraps=mt._reverse_lock_snapshot) as scan:
+            got = self.observe_next_step(fixture)
+            self.assertEqual(scan.call_count, 2)
+        self.assertEqual(got["next_step"], "RECORD_REVERSE_LOCK_INTENT")
+        self.assertEqual(snapshot(), before)
+        self.assertEqual(got["reverse_receipt_sha256"], None)
+
+    def test_observed_next_step_refuses_wrong_plan_digest_before_scan(self):
+        fixture = self.coupled_fixture()
+        profile, stage, backup, logs, forward, reverse, report, before, incoming, _ = fixture
+        with mock.patch.object(mt, "_reverse_batch_snapshot",
+                               wraps=mt._reverse_batch_snapshot) as scan:
+            with self.assertRaisesRegex(CatalogError, "METADATA_JOURNAL_PLAN"):
+                mt.observe_next_reverse_step(profile, stage, backup, logs, self.current,
+                    forward, reverse, m.canonical(report), "f" * 64, before, incoming)
+            scan.assert_not_called()
+
+
+    def execute_fixture_boundary(self, fixture, expected_step, expected_id=None, *,
+                                 after_mutation=None):
+        """Test-only dispatch: exclusively owned roots created by setUp.
+
+        No production entry point. Every invocation observes again, performs
+        at most one mutation, and observes its successor. Never retry errors.
+        """
+        profile, stage, backup, logs, forward, reverse, report, before, incoming, desired = fixture
+        for root in (profile, stage, backup, logs, self.current, *forward, *reverse):
+            self.assertTrue(root.resolve().is_relative_to(self.root))
+        observed = self.observe_next_step(fixture)
+        self.assertEqual((observed["next_step"], observed["id"]), (expected_step, expected_id))
+        step, name = observed["next_step"], observed["id"]
+        if step == "NO_FURTHER_ACTION_OBSERVED":
+            return observed
+        if step == "RECORD_REVERSE_LOCK_INTENT":
+            profile_batch_apply.write_receipt(reverse[2] / "lock-change.json",
+                                              lock.change_receipt(desired, before))
+        elif step == "STAGE_ORIGINAL_LOCK":
+            profile_batch_apply.write_receipt(reverse[0] / lock.NAME, before)
+        elif step == "MOVE_CURRENT_LOCK_TO_REVERSE_BACKUP":
+            lock.move(self.current, reverse[1], desired)
+        elif step == "MOVE_ORIGINAL_LOCK_TO_CURRENT":
+            lock.move(reverse[0], self.current, before)
+        else:
+            record = next(row for row in report["records"] if row["id"] == name)
+            v = record["installed"]["version"]
+            if step == "MOVE_NEW_TO_STAGE":
+                move_verified(profile, stage, name, (v, record["new_proof"]["stage_sha256"]))
+            elif step == "MOVE_OLD_TO_PROFILE":
+                move_verified(backup, profile, name, (v, record["old_proof"]["stage_sha256"]))
+            else:
+                phases = {"RECORD_REVERSE_PREPARED": "PREPARED",
+                          "RECORD_REVERSE_OLD_MOVED": "OLD_MOVED",
+                          "RECORD_REVERSE_NEW_MOVED": "NEW_MOVED",
+                          "RECORD_REVERSE_VERIFIED": "VERIFIED"}
+                phase = phases[step]
+                expected = mj._expected(report, record, "REVERSE")
+                journal_root = logs / name / "reverse"
+                budget = Budget()
+                def observe(root):
+                    return mj._history(root, expected, budget=budget)
+                prior = observe(journal_root)
+                pj._append_checked(journal_root, {**expected, "phase": phase}, prior,
+                    mj.DIRECTIONS["REVERSE"], observe,
+                    lambda raw: mj._parse_record(raw, expected), m.canonical, budget)
+        if after_mutation is not None:
+            after_mutation()
+        successor = self.observe_next_step(fixture)
+        self.assertNotEqual((successor["next_step"], successor["id"]), (step, name))
+        return successor
+
+    def test_fixture_executor_all_boundaries_using_real_primitives(self):
+        fixture = self.coupled_fixture()
+        profile, stage, backup, logs, forward, reverse, report, before, incoming, desired = fixture
+        preserved = {p: p.read_bytes() for p in logs.glob("*/forward/*.json")}
+        preserved.update({forward[1] / lock.NAME: before,
+                          forward[2] / "lock-change.json": lock.change_receipt(before, desired)})
+        sequence = [("RECORD_REVERSE_LOCK_INTENT", None), ("STAGE_ORIGINAL_LOCK", None)]
+        for name in sorted(row["id"] for row in report["records"]):
+            sequence.extend((step, name) for step in (
+                "RECORD_REVERSE_PREPARED", "MOVE_NEW_TO_STAGE", "RECORD_REVERSE_OLD_MOVED",
+                "MOVE_OLD_TO_PROFILE", "RECORD_REVERSE_NEW_MOVED", "RECORD_REVERSE_VERIFIED"))
+        sequence.extend([("MOVE_CURRENT_LOCK_TO_REVERSE_BACKUP", None),
+                         ("MOVE_ORIGINAL_LOCK_TO_CURRENT", None),
+                         ("NO_FURTHER_ACTION_OBSERVED", None)])
+        for index, (step, name) in enumerate(sequence):
+            # One dependent sequence: stop on the first failure, including a
+            # postcheck after an already successful mutation. subTest would
+            # continue execution after a failed assertion.
+            result = self.execute_fixture_boundary(fixture, step, name)
+            next_expected = sequence[min(index + 1, len(sequence) - 1)]
+            self.assertEqual((result["next_step"], result["id"]), next_expected,
+                             msg=(step, name))
+            self.assertFalse(result["apply_authorized"], msg=(step, name))
+            for path, raw in preserved.items():
+                self.assertEqual(path.read_bytes(), raw, msg=(step, name))
+        self.assertEqual((self.current / lock.NAME).read_bytes(), before)
+        self.assertEqual((reverse[1] / lock.NAME).read_bytes(), desired)
+        self.assertTrue(result["observed_files_complete"])
+
+    def test_fixture_executor_stale_expected_step_does_not_mutate(self):
+        fixture = self.coupled_fixture()
+        def snapshot():
+            return {p.relative_to(self.root): p.read_bytes()
+                    for p in self.root.rglob("*") if p.is_file()}
+        before = snapshot()
+        with self.assertRaises(AssertionError):
+            self.execute_fixture_boundary(fixture, "STAGE_ORIGINAL_LOCK")
+        self.assertEqual(snapshot(), before)
+
+    def test_fixture_executor_propagates_uncertain_journal_success(self):
+        fixture = self.coupled_fixture()
+        self.prepare_coupled_lock(fixture)
+        name = "alpha"
+        actual = pj._write_exclusive
+        def uncertain(*args):
+            actual(*args)
+            raise OSError("fixture post-write failure")
+        with mock.patch.object(pj, "_write_exclusive", side_effect=uncertain) as write:
+            with self.assertRaises(OSError):
+                self.execute_fixture_boundary(fixture, "RECORD_REVERSE_PREPARED", name)
+            self.assertEqual(write.call_count, 1)
+        self.assertEqual(self.observe_next_step(fixture)["next_step"], "MOVE_NEW_TO_STAGE")
+
+    def test_fixture_executor_propagates_uncertain_move_success(self):
+        fixture = self.coupled_fixture()
+        self.prepare_coupled_lock(fixture)
+        self.execute_fixture_boundary(fixture, "RECORD_REVERSE_PREPARED", "alpha")
+        actual = move_verified
+        def moved_then_failed(*args):
+            actual(*args)
+            raise OSError("fixture post-move failure")
+        with mock.patch(__name__ + ".move_verified", side_effect=moved_then_failed) as move:
+            with self.assertRaises(OSError):
+                self.execute_fixture_boundary(fixture, "MOVE_NEW_TO_STAGE", "alpha")
+            self.assertEqual(move.call_count, 1)
+        self.assertEqual(self.observe_next_step(fixture)["next_step"], "RECORD_REVERSE_OLD_MOVED")
 
 
 if __name__ == "__main__":
