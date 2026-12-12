@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.27 — Added migration journal observation
+
+- Prepared a separate read-only observer for same-version migration journals: exact canonical plan digest, ID, version, old and new SHA-256, FORWARD/REVERSE/CANCEL directions, sequence and two complete observations with entry identities. Reuses the ordinary journal scanner without changing its public contract. 11 new test methods; isolated pilot of two exact modules with substituted dependencies 17/17, full CI separate. RU/EN. Journal authenticity, ownership, actual file/lockfile recovery, atomicity, durability and Desktop remain NOT_VERIFIED; apply blocked. Pins, ZIP and release intent retained. #159.
+
 ## 0.1.26 — Added collaborative work planning
 
 - Prepared a read-only plan_team_work adapter over existing plan_work: explicit assignments, retained resources of others' CI, live read/write conflicts, refusal on conflicting held scopes. 11 synthetic regression methods PASS in isolated Linux and actual CLI/self-use, full acceptance separate. Adapter does not verify authority/ownership/freshness or acquire resources. Retained bilingual research and roadmap for Project Continuity, Research-to-Roadmap, Team Coordination and Design Asset Pack. No actual design archive, team reservation, skill installation or new publication. Pins, ZIP and release intent retained. #162 #187 #183.

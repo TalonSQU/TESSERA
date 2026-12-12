@@ -15,6 +15,8 @@ import profile_migration as m
 import tessera as cli
 import profile_lock as lock
 import profile_batch_apply
+import profile_metadata_journal as mj
+import profile_journal as pj
 import gh_stage
 from catalog_index import CatalogError, REPO, LEGACY_REPO, REPO_ID
 from profile_plan import Budget
@@ -641,6 +643,223 @@ class MigrationTests(unittest.TestCase):
         self.write_locks()
         with self.assertRaisesRegex(CatalogError, "UPDATE_HISTORY_SAME_VERSION_TREE_CONFLICT"):
             self.plan()
+
+
+    def metadata_journal_fixture(self):
+        report, before, incoming, _ = self.same_version_lock_inputs()
+        roots = {d: self.root / ("journal-" + d.lower())
+                 for d in ("FORWARD", "REVERSE", "CANCEL")}
+        for p in roots.values():
+            p.mkdir()
+        record = next(r for r in report["records"] if r["id"] == "alpha")
+        return report, before, incoming, roots, record
+
+    def write_metadata_phase(self, root, report, record, journal_direction, index, **changes):
+        # Independent literal schema; do not generate expected test bytes from
+        # the implementation's _expected helper.
+        raw = m.canonical({"schema_version": 1, "kind": "SAME_VERSION_METADATA_JOURNAL",
+                           "repository": REPO, "repository_id": REPO_ID,
+                           "plan_sha256": report["plan_sha256"], "id": record["id"],
+                           "direction": journal_direction, "version": record["installed"]["version"],
+                           "old_sha256": record["old_proof"]["stage_sha256"],
+                           "new_sha256": record["new_proof"]["stage_sha256"],
+                           "phase": pj.PHASES[index], **changes})
+        (root / pj.FILES[index]).write_bytes(raw)
+        return raw
+
+    def test_metadata_journal_forward_and_reverse_observation(self):
+        report, before, incoming, roots, record = self.metadata_journal_fixture()
+        for i in range(4):
+            self.write_metadata_phase(roots["FORWARD"], report, record, "FORWARD", i)
+        for i in range(2):
+            self.write_metadata_phase(roots["REVERSE"], report, record, "REVERSE", i)
+        saved = {p: p.read_bytes() for root in roots.values() for p in root.iterdir()}
+        result = mj.observe(roots["FORWARD"], m.canonical(report), report["plan_sha256"],
+                            "alpha", before, incoming, reverse_root=roots["REVERSE"])
+        self.assertEqual(result["forward_phase"], "VERIFIED")
+        self.assertEqual(result["reverse_phase"], "OLD_MOVED")
+        self.assertEqual(result["record_counts"], {"FORWARD": 4, "REVERSE": 2})
+        self.assertFalse(result["apply_authorized"])
+        self.assertFalse(result["snapshot_atomic"])
+        self.assertEqual(result["journal_authenticity"], "NOT_VERIFIED")
+        self.assertEqual(result["file_recovery"], "NOT_VERIFIED")
+        self.assertEqual({p: p.read_bytes() for root in roots.values()
+                          for p in root.iterdir()}, saved)
+        with self.assertRaises(CatalogError):
+            pj.scan(roots["FORWARD"])
+
+    def test_metadata_journal_cancel_prefix_and_wrong_boundary(self):
+        report, before, incoming, roots, record = self.metadata_journal_fixture()
+        f, c = roots["FORWARD"], roots["CANCEL"]
+        self.write_metadata_phase(f, report, record, "FORWARD", 0)
+        for i in (0, 3):
+            self.write_metadata_phase(c, report, record, "CANCEL", i)
+        args = (f, m.canonical(report), report["plan_sha256"], "alpha", before, incoming)
+        self.assertEqual(mj.observe(*args, cancel_root=c)["cancel_phase"], "VERIFIED")
+        with self.assertRaisesRegex(CatalogError, "METADATA_JOURNAL_REVERSE_BOUNDARY"):
+            mj.observe(*args, reverse_root=roots["REVERSE"])
+        with self.assertRaisesRegex(CatalogError, "METADATA_JOURNAL_DIRECTION"):
+            mj.observe(*args, cancel_root=c, reverse_root=roots["REVERSE"])
+        for i in (1, 2):
+            self.write_metadata_phase(f, report, record, "FORWARD", i)
+        with self.assertRaisesRegex(CatalogError, "METADATA_JOURNAL_CANCEL_BOUNDARY"):
+            mj.observe(*args, cancel_root=c)
+
+    def test_metadata_journal_rejects_wrong_record_and_noncanonical(self):
+        report, before, incoming, roots, record = self.metadata_journal_fixture()
+        f = roots["FORWARD"]
+        args = (f, m.canonical(report), report["plan_sha256"], "alpha", before, incoming)
+        for changes in ({"schema_version": True}, {"extra": "unknown"}, {"id": "beta"},
+                        {"direction": "REVERSE"}, {"direction": "UNKNOWN"},
+                        {"plan_sha256": "f" * 64}, {"old_sha256": "f" * 64},
+                        {"version": "0.0.7"}, {"phase": "VERIFIED"}):
+            with self.subTest(changes=changes):
+                self.write_metadata_phase(f, report, record, "FORWARD", 0, **changes)
+                with self.assertRaises(CatalogError):
+                    mj.observe(*args)
+        raw = self.write_metadata_phase(f, report, record, "FORWARD", 0)
+        (f / pj.FILES[0]).write_bytes(raw + b" ")
+        with self.assertRaises(CatalogError):
+            mj.observe(*args)
+
+    def test_metadata_journal_rejects_empty_gap_unknown_and_overlap(self):
+        report, before, incoming, roots, record = self.metadata_journal_fixture()
+        f = roots["FORWARD"]
+        args = (f, m.canonical(report), report["plan_sha256"], "alpha", before, incoming)
+        with self.assertRaisesRegex(CatalogError, "METADATA_JOURNAL_FORWARD_REQUIRED"):
+            mj.observe(*args)
+        self.write_metadata_phase(f, report, record, "FORWARD", 0)
+        self.write_metadata_phase(f, report, record, "FORWARD", 2)
+        with self.assertRaisesRegex(CatalogError, "JOURNAL_PHASE_GAP"):
+            mj.observe(*args)
+        (f / pj.FILES[2]).unlink()
+        (f / "unknown.json").write_bytes(b"fixture")
+        with self.assertRaisesRegex(CatalogError, "JOURNAL_UNKNOWN_ENTRY"):
+            mj.observe(*args)
+        (f / "unknown.json").unlink()
+        with self.assertRaisesRegex(CatalogError, "PROFILE_OVERLAPPING_ROOTS"):
+            mj.observe(*args, reverse_root=f)
+
+    def test_metadata_journal_rejects_plan_and_selection_mismatch(self):
+        report, before, incoming, roots, record = self.metadata_journal_fixture()
+        f = roots["FORWARD"]
+        self.write_metadata_phase(f, report, record, "FORWARD", 0)
+        raw = m.canonical(report)
+        for supplied, name in (("f" * 64, "alpha"), (report["plan_sha256"], "unknown")):
+            with self.subTest(name=name), self.assertRaises(CatalogError):
+                mj.observe(f, raw, supplied, name, before, incoming)
+        with self.assertRaises(CatalogError):
+            mj.observe(f, raw + b" ", report["plan_sha256"], "alpha", before, incoming)
+        with self.assertRaises(CatalogError):
+            mj.observe(f, raw, report["plan_sha256"], "alpha", before + b" ", incoming)
+
+    def test_metadata_journal_rejects_second_observation_drift(self):
+        report, before, incoming, roots, record = self.metadata_journal_fixture()
+        f = roots["FORWARD"]
+        self.write_metadata_phase(f, report, record, "FORWARD", 0)
+        original = mj._history
+        calls = 0
+
+        def changed(root, expected):
+            nonlocal calls
+            calls += 1
+            if calls == 2:
+                self.write_metadata_phase(f, report, record, "FORWARD", 1)
+            return original(root, expected)
+
+        with mock.patch.object(mj, "_history", side_effect=changed):
+            with self.assertRaisesRegex(CatalogError, "METADATA_JOURNAL_CHANGED"):
+                mj.observe(f, m.canonical(report), report["plan_sha256"],
+                           "alpha", before, incoming)
+
+
+    def test_metadata_journal_rejects_case_alias_and_nonregular_entry(self):
+        report, before, incoming, roots, record = self.metadata_journal_fixture()
+        f = roots["FORWARD"]
+        args = (f, m.canonical(report), report["plan_sha256"], "alpha", before, incoming)
+        raw = self.write_metadata_phase(f, report, record, "FORWARD", 0)
+        (f / pj.FILES[0]).unlink()
+        alias = f / pj.FILES[0].upper()
+        alias.write_bytes(raw)
+        with self.assertRaisesRegex(CatalogError, "JOURNAL_UNKNOWN_ENTRY"):
+            mj.observe(*args)
+        alias.unlink()
+        (f / pj.FILES[0]).mkdir()
+        with self.assertRaisesRegex(CatalogError, "JOURNAL_ENTRY"):
+            mj.observe(*args)
+
+    def test_metadata_journal_rejects_hardlinked_record(self):
+        report, before, incoming, roots, record = self.metadata_journal_fixture()
+        f = roots["FORWARD"]
+        self.write_metadata_phase(f, report, record, "FORWARD", 0)
+        alias = self.root / "hardlink-fixture"
+        try:
+            os.link(f / pj.FILES[0], alias)
+        except (OSError, NotImplementedError):
+            self.skipTest("hardlinks unavailable on fixture filesystem")
+        with self.assertRaisesRegex(CatalogError, "JOURNAL_ENTRY"):
+            mj.observe(f, m.canonical(report), report["plan_sha256"], "alpha", before, incoming)
+
+    def test_metadata_journal_rejects_changed_identity_with_equal_records(self):
+        report, before, incoming, roots, record = self.metadata_journal_fixture()
+        f = roots["FORWARD"]
+        self.write_metadata_phase(f, report, record, "FORWARD", 0)
+        original = mj._history
+        calls = 0
+
+        def changed(root, expected):
+            nonlocal calls
+            calls += 1
+            rows, root_identity, file_ids = original(root, expected)
+            if calls == 2:
+                # The bytes/phase are unchanged but the supplied identity differs.
+                file_ids = ((file_ids[0][0], ("changed-fixture",)),)
+            return rows, root_identity, file_ids
+
+        with mock.patch.object(mj, "_history", side_effect=changed):
+            with self.assertRaisesRegex(CatalogError, "METADATA_JOURNAL_CHANGED"):
+                mj.observe(f, m.canonical(report), report["plan_sha256"],
+                           "alpha", before, incoming)
+
+
+    def test_metadata_journal_rejects_symlink_record(self):
+        report, before, incoming, roots, record = self.metadata_journal_fixture()
+        f = roots["FORWARD"]
+        raw = self.write_metadata_phase(f, report, record, "FORWARD", 0)
+        target = self.root / "symlink-target-fixture"
+        p = f / pj.FILES[0]
+        p.rename(target)
+        try:
+            p.symlink_to(target)
+        except (OSError, NotImplementedError):
+            self.skipTest("symlinks unavailable on fixture filesystem")
+        with self.assertRaisesRegex(CatalogError, "PROFILE_LINK_OR_IDENTITY"):
+            mj.observe(f, m.canonical(report), report["plan_sha256"],
+                       "alpha", before, incoming)
+        self.assertEqual(target.read_bytes(), raw)
+
+    def test_metadata_journal_rejects_actual_same_byte_rewrite(self):
+        report, before, incoming, roots, record = self.metadata_journal_fixture()
+        f = roots["FORWARD"]
+        raw = self.write_metadata_phase(f, report, record, "FORWARD", 0)
+        p = f / pj.FILES[0]
+        original = mj._history
+        calls = 0
+
+        def changed(root, expected):
+            nonlocal calls
+            calls += 1
+            if calls == 2:
+                p.write_bytes(raw)
+                info = p.stat()
+                os.utime(p, ns=(info.st_atime_ns, info.st_mtime_ns + 2_000_000_000))
+            return original(root, expected)
+
+        with mock.patch.object(mj, "_history", side_effect=changed):
+            with self.assertRaisesRegex(CatalogError, "METADATA_JOURNAL_CHANGED"):
+                mj.observe(f, m.canonical(report), report["plan_sha256"],
+                           "alpha", before, incoming)
+        self.assertEqual(p.read_bytes(), raw)
 
 
 if __name__ == "__main__":

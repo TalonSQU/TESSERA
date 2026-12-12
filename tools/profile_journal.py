@@ -31,7 +31,8 @@ def sequence(operation):
     return (0, 2, 3) if operation == "install" else (0, 1, 2, 3)
 
 
-def scan(root):
+def _scan(root, parse, encode_record, phase_sequence):
+    """Return records and observed identities; the caller owns the record contract."""
     root = ordinary_root(root)
     before = identity(metadata(root))
     with os.scandir(root) as items:
@@ -41,7 +42,7 @@ def scan(root):
             names.add(item.name)
     if not names:
         require(identity(metadata(root)) == before, "JOURNAL_CHANGED")
-        return []
+        return [], before, ()
     require(FILES[0] in names, "JOURNAL_MISSING_PREPARED")
     records, observed = [], []
     for index, name in enumerate(FILES):
@@ -52,13 +53,13 @@ def scan(root):
         require(stat.S_ISREG(info.st_mode) and info.st_nlink == 1
                 and 0 < info.st_size <= MAX_JOURNAL, "JOURNAL_ENTRY")
         raw = read_file(path, info)
-        record = journal(raw)
-        require(raw == encode(record) and record["phase"] == PHASES[index],
+        record = parse(raw)
+        require(raw == encode_record(record) and record["phase"] == PHASES[index],
                 "JOURNAL_NONCANONICAL")
         records.append((index, record))
         observed.append((path, info))
     first = records[0][1]
-    expected = sequence(first["operation"])
+    expected = phase_sequence(first)
     require(tuple(i for i, _ in records) == expected[:len(records)], "JOURNAL_PHASE_GAP")
     for _, record in records:
         require({**record, "phase": first["phase"]} == first, "JOURNAL_RECORD_CHANGED")
@@ -66,7 +67,13 @@ def scan(root):
     require(identity(metadata(root)) == before, "JOURNAL_CHANGED")
     for path, info in observed:
         require(identity(metadata(path)) == identity(info), "JOURNAL_CHANGED")
-    return [record for _, record in records]
+    return ([record for _, record in records], before,
+            tuple((path.name, identity(info)) for path, info in observed))
+
+
+def scan(root):
+    records, _, _ = _scan(root, journal, encode, lambda record: sequence(record["operation"]))
+    return records
 
 
 def append(root: pathlib.Path, record: dict):
