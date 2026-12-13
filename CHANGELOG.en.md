@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.37 — Coupled mixed historical rollback observation
+
+- Reused the phase table, lock classifier, journal and read-only observer for mixed historical batches; inventory every selected shape before reading skill contents, then compare two complete observations with identities and a shared budget. Separate advisory next step, no write authority. Extended disposable round trip to three skills (22+22 operations), independent schemas/oracle and 640/256 combination matrices; nine additional test methods including inherited tests. Partial-source Linux pilot: 7/7 pure and 9/9 actual filesystem methods, not full CI. Same-version-only and ordinary apply retained; native isolation/production apply not accepted. RU/EN, pins, ZIP and release intent retained. #159.
+
 ## 0.1.36 — Bound historical upgrades to lockfile and journals
 
 - Added a private mixed historical plan contract checking old/new identities, separate scopes, retained digest, all lock rows and preservation of neighboring data. Reused the read-only journal scanner for advancing upgrades: exact plan/direction/versions/digests/scope, repeated observations and FORWARD/REVERSE/CANCEL boundaries. Ten new disposable-fixture methods; 13/13 in a partial-source local identity/lock pilot, full CI separate. Same-version-only and ordinary apply retained; coupled file recovery, native isolation and production apply not authorized. RU/EN, pins, ZIP and release intent retained. #159.

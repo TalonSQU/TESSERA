@@ -4,6 +4,10 @@
 
 Здесь фиксируются изменения **общего каталога**. Истории отдельных навыков могут вестись в их собственных папках.
 
+## 0.1.37 — Объединил наблюдение смешанного исторического отката
+
+- Переиспользовал таблицу фаз, lock classifier, журнал и существующий read-only наблюдатель для смешанного исторического batch; все выбранные формы проверяются до чтения содержимого навыков, затем два полных наблюдения с идентичностями и единым бюджетом. Отдельный advisory next step, без полномочий записи. Расширил disposable round-trip на три навыка (22+22 операции), независимые schemas/oracle и матрицы 640/256 комбинаций; 9 дополнительных тестовых методов с учётом inherited tests. Частичный Linux pilot: 7/7 pure и 9/9 actual filesystem methods, не полный CI. Same-version-only и ordinary apply сохранены; native isolation/production apply не приняты. RU/EN, pins, ZIP и release intent сохранены. #159.
+
 ## 0.1.36 — Связал историческое обновление с lockfile и журналами
 
 - Добавил закрытый контракт смешанного исторического плана с проверкой старых/новых identities, раздельных scopes, retained digest, всех lock rows и сохранением соседних данных. Переиспользовал общий read-only сканер журналов для advancing upgrade: exact plan/direction/versions/digests/scope, повторные наблюдения и границы FORWARD/REVERSE/CANCEL. Десять новых методов на disposable fixtures; 13/13 в частичном локальном пилоте идентичностей и lock, полный CI отдельно. Same-version-only и ordinary apply сохранены; coupled file recovery, native isolation, production apply не разрешены. RU/EN, pins, ZIP и release intent сохранены. #159.
