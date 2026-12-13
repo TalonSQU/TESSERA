@@ -85,12 +85,15 @@ class PilotPinsTests(unittest.TestCase):
     def test_readme_catalog_matches_current_index(self):
         catalog = json.loads((ROOT / "CATALOG.json").read_text(encoding="utf-8"))
         expected = {row["id"]: row["version"] for row in catalog["skills"]}
-        self.assertEqual(set(expected), SKILLS)
+        # Historical pilot remains fixed above. Current catalog is extensible;
+        # retain its historical members and reject duplicate/current table drift.
+        self.assertTrue(SKILLS <= set(expected))
+        self.assertEqual(len(expected), len(catalog["skills"]))
         for readme in ("README.md", "README.en.md"):
             body = (ROOT / readme).read_text(encoding="utf-8")
             rows = re.findall(
                 r"(?m)^\| \[[^\n]+\]\(skills/([a-z-]+)/README(?:\.en)?\.md\) \| [^\n]+? \| ([0-9]+\.[0-9]+\.[0-9]+) — [^\n]+ \|$",
                 body,
             )
-            self.assertEqual(len(rows), len(SKILLS))
+            self.assertEqual(len(rows), len(expected))
             self.assertEqual(dict(rows), expected)
