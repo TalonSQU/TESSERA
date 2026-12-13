@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.35 — Added separate historical copy verification
+
+- Retained separate old/new inventories for UPGRADE_REVIEW bound to the plan digest; the union is replacement scope only. Added read-only observation of three positions, validating each complete shape before content reads, binding version and digest to the shape and comparing two observations. Eight new regression methods, including actual rename/rollback in a disposable fixture with added and removed files. CI separate. Same-version and ordinary apply unchanged; journals, lockfile and production apply not yet accepted. RU/EN, pins, ZIP and release intent retained. #159.
+
 ## 0.1.34 — Added full migration and rollback fixture cycle
 
 - Added a disposable round trip: 16 forward and 16 reverse operations on two same-version copies, independent oracle for every boundary, exact journal/lockfile/object identities and a drift negative control. Two new methods, full acceptance separate. Refined historical upgrade using eight actual Git trees and gh 2.106.1 risks from source and advisory. RU/EN, pins, ZIP and release intent retained; no production apply. #159.
