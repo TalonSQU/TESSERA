@@ -10,11 +10,11 @@ import hashlib
 import json
 import stat
 
-from catalog_index import (REPO, REPO_ID, GitObservation, decode, main_commit, require, resolve,
-                           release_info, selection, verify_repository, version)
+from catalog_index import (LEGACY_REPO, REPO, REPO_ID, GitObservation, decode, main_commit,
+                           oid, require, resolve, release_info, selection, verify_repository, version)
 from gh_stage import verify
 from profile_plan import (Budget, aliases, disjoint, identity, inventory, metadata,
-                          ordinary_root, read_resolution, recheck_tree, snapshot)
+                          ordinary_root, read_resolution, recheck_tree, snapshot, valid_name)
 from skill_tree import snapshot_raw
 from profile_update_inspect import (inspect, prove_historical_pin, prove_historical_floating,
                                     historical_lock_contract, historical_lock_agrees)
@@ -78,6 +78,45 @@ def _upgrade_copy_scopes(record):
     return name, ((ov, od, before), (nv, nd, after))
 
 
+def _validate_upgrade_record(record):
+    """Check supplied historical identities and scopes, not their authenticity."""
+    name, copies = _upgrade_copy_scopes(record)
+    selection([name], False)
+    require(valid_name(name), "UPGRADE_BIND_ID")
+    (ov, _, _), (nv, _, _) = copies
+    old, new, installed = (record[k] for k in ("old_proof", "new_proof", "installed"))
+    require(installed.get("source") in (REPO, LEGACY_REPO)
+            and installed.get("repository_id") in (None, REPO_ID), "UPGRADE_BIND_SOURCE")
+    tree = oid(installed.get("tree"))
+    require(oid(old.get("tree")) == tree and oid(new.get("tree")) != tree
+            and old.get("ref") == installed.get("ref")
+            and new.get("ref") == "refs/tags/" + name + "/v" + nv,
+            "UPGRADE_BIND_IDENTITY")
+    old_tag, old_commit = oid(old.get("tag_object")), oid(old.get("commit"))
+    new_tag, new_commit = oid(new.get("tag_object")), oid(new.get("commit"))
+    require(old_tag != new_tag and old_commit != new_commit
+            and digest(old.get("raw_sha256")) != digest(new.get("raw_sha256")),
+            "UPGRADE_BIND_DISTINCT")
+    anchor = record.get("historical_anchor")
+    require(isinstance(anchor, dict) and isinstance(anchor.get("ref"), str)
+            and anchor["ref"].startswith("refs/tags/v"), "UPGRADE_BIND_ANCHOR")
+    version(anchor["ref"][len("refs/tags/v"):])
+    anchor_tag = oid(anchor.get("tag_object"))
+    require(oid(anchor.get("commit")) == old_commit, "UPGRADE_BIND_ANCHOR")
+    if installed.get("metadata_kind") == "PINNED_METADATA":
+        require(installed.get("pin") == installed.get("ref") ==
+                "refs/tags/" + name + "/v" + ov, "UPGRADE_BIND_PIN")
+    elif installed.get("metadata_kind") == "FLOATING_MAIN_METADATA":
+        require(installed.get("ref") in ("main", "refs/heads/main")
+                and "pin" in installed and installed["pin"] is None
+                and anchor_tag == old_tag
+                and oid(record.get("observed_main_commit")) != old_commit,
+                "UPGRADE_BIND_FLOATING")
+    else:
+        require(False, "UPGRADE_BIND_METADATA_KIND")
+    return name, copies
+
+
 def _observe_upgrade_layout(profile, stage, backup, record, budget):
     """Private read-only primitive; caller must bind the independently verified plan.
 
@@ -101,8 +140,8 @@ def desired_lock_bytes(old_obj, fresh_obj, names):
     return lock.encoded({**old_obj, "skills": rows})
 
 
-def _same_version_lock_contract(plan_raw, before, incoming):
-    """Recompute the desired lock for supplied all-same-version plan inputs."""
+def _historical_lock_contract(plan_raw, before, incoming, *, allow_upgrades=False):
+    """Shared detached lock computation, strict same-version by default."""
     report = decode(plan_raw, 512 * 1024)
     require(isinstance(report, dict) and type(report.get("schema_version")) is int
             and report["schema_version"] == 1
@@ -133,7 +172,16 @@ def _same_version_lock_contract(plan_raw, before, incoming):
     require(names <= set(old_obj["skills"]) and set(fresh_obj["skills"]) == names,
             "METADATA_LOCK_SELECTION")
     for record in records:
-        name, _, _, _ = validate_same_version_record(record)
+        if allow_upgrades and record.get("kind") == "UPGRADE_REVIEW":
+            name, _ = _validate_upgrade_record(record)
+        else:
+            name, _, _, _ = validate_same_version_record(record)
+            if allow_upgrades:
+                paths = record.get("replacement_file_paths")
+                _expected_shape(paths)
+                require(record.get("path_scope") == "SKILL_RELATIVE" and paths == sorted(paths)
+                        and "old_file_paths" not in record and "new_file_paths" not in record,
+                        "UPGRADE_BIND_MIXED_SCOPE")
         expected, keys = historical_lock_contract(record["installed"], "skills/" + name)
         require(historical_lock_agrees(old_obj["skills"][name], expected, keys),
                 "METADATA_LOCK_OLD_ROW")
@@ -141,6 +189,22 @@ def _same_version_lock_contract(plan_raw, before, incoming):
     desired = desired_lock_bytes(old_obj, fresh_obj, names)
     require(lock.dig(desired) == report.get("desired_lock_sha256"),
             "METADATA_LOCK_DESIRED_DIGEST")
+    return report, names, desired
+
+
+def _same_version_lock_contract(plan_raw, before, incoming):
+    """Recompute the desired lock for supplied all-same-version plan inputs."""
+    return _historical_lock_contract(plan_raw, before, incoming)
+
+
+def _mixed_historical_lock_contract(plan_raw, expected_plan_sha256, before, incoming):
+    """Detached historical upgrade/mixed lock consistency, not apply authority."""
+    digest(expected_plan_sha256)
+    report, names, desired = _historical_lock_contract(plan_raw, before, incoming,
+                                                        allow_upgrades=True)
+    require(report["plan_sha256"] == expected_plan_sha256, "UPGRADE_BIND_PLAN_DIGEST")
+    require(any(r["kind"] == "UPGRADE_REVIEW" for r in report["records"]),
+            "UPGRADE_BIND_UPGRADE_REQUIRED")
     return report, names, desired
 
 

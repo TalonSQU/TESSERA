@@ -4,6 +4,10 @@
 
 Здесь фиксируются изменения **общего каталога**. Истории отдельных навыков могут вестись в их собственных папках.
 
+## 0.1.36 — Связал историческое обновление с lockfile и журналами
+
+- Добавил закрытый контракт смешанного исторического плана с проверкой старых/новых identities, раздельных scopes, retained digest, всех lock rows и сохранением соседних данных. Переиспользовал общий read-only сканер журналов для advancing upgrade: exact plan/direction/versions/digests/scope, повторные наблюдения и границы FORWARD/REVERSE/CANCEL. Десять новых методов на disposable fixtures; 13/13 в частичном локальном пилоте идентичностей и lock, полный CI отдельно. Same-version-only и ordinary apply сохранены; coupled file recovery, native isolation, production apply не разрешены. RU/EN, pins, ZIP и release intent сохранены. #159.
+
 ## 0.1.35 — Добавил раздельную проверку исторических копий
 
 - Сохранил отдельные old/new inventories для UPGRADE_REVIEW, привязанные к digest плана; union остаётся только областью замены. Добавил read-only наблюдение трёх позиций с проверкой каждой полной формы до чтения байтов, привязкой версии и digest к форме и двойной сверкой. Восемь новых регрессий, включая реальные rename/rollback в disposable fixture с добавленными и удалёнными файлами. CI отдельно. Same-version и обычный apply не изменены; журналы, lockfile и production apply ещё не приняты. RU/EN, pins, ZIP и release intent сохранены. #159.
