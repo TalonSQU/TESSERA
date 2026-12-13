@@ -1,4 +1,4 @@
-"""Read-only same-version migration journal observation.
+"""Read-only historical migration journal observation.
 
 Separate schema; never append, authorize, resume or restore a transaction.
 Plan/lock bytes and expected digest are supplied evidence, not authentication.
@@ -10,7 +10,8 @@ import os
 from catalog_index import REPO, REPO_ID, decode, require
 from profile_journal import PHASES, _scan
 from profile_metadata_recovery import validate_same_version_record
-from profile_migration import _same_version_lock_contract, canonical
+from profile_migration import (_same_version_lock_contract, _mixed_historical_lock_contract,
+                               _validate_upgrade_record, canonical, fingerprint)
 from profile_plan import Budget, disjoint, identity, metadata, ordinary_root, valid_name
 from profile_recovery import MAX_JOURNAL, digest
 
@@ -25,6 +26,24 @@ def _expected(report, record, direction):
             "plan_sha256": report["plan_sha256"], "id": name,
             "direction": direction, "version": v,
             "old_sha256": old_bytes, "new_sha256": new_bytes}
+
+
+def _upgrade_expected(report, record, direction, expected_plan_sha256):
+    """Expected identity for a historical upgrade journal, never a writer."""
+    require(direction in DIRECTIONS, "UPGRADE_BIND_DIRECTION")
+    name, copies = _validate_upgrade_record(record)
+    require(isinstance(report, dict) and record in report.get("records", []),
+            "UPGRADE_BIND_JOURNAL_SELECTION")
+    plan_hash = digest(report.get("plan_sha256"))
+    require(plan_hash == digest(expected_plan_sha256)
+            and plan_hash == fingerprint({k: v for k, v in report.items() if k != "plan_sha256"}),
+            "UPGRADE_BIND_PLAN_DIGEST")
+    (ov, od, before), (nv, nd, after) = copies
+    return {"schema_version": 1, "kind": "HISTORICAL_UPGRADE_JOURNAL",
+            "repository": REPO, "repository_id": REPO_ID, "plan_sha256": plan_hash,
+            "id": name, "direction": direction, "old_version": ov, "new_version": nv,
+            "old_sha256": od, "new_sha256": nd,
+            "scope_sha256": fingerprint({"old_file_paths": before, "new_file_paths": after})}
 
 
 def _parse_record(raw, expected):
@@ -60,6 +79,33 @@ def observe(forward_root, plan_raw, expected_plan_sha256, skill, before, incomin
     require(report["plan_sha256"] == expected_plan_sha256, "METADATA_JOURNAL_PLAN")
     require(isinstance(skill, str) and skill in names, "METADATA_JOURNAL_SELECTION")
     record = next(row for row in report["records"] if row["id"] == skill)
+    return _observe_selected(forward_root, reverse_root, cancel_root, report, record,
+                             expected_plan_sha256, _expected, "METADATA_JOURNAL_OBSERVATION_ONLY")
+
+
+def observe_upgrade(forward_root, plan_raw, expected_plan_sha256, skill, before, incoming,
+                    *, reverse_root=None, cancel_root=None):
+    """Observe one upgrade journal within a detached historical/mixed plan.
+
+    The caller must independently retain the expected plan digest. Neither
+    that digest nor matching journal bytes establish provenance, ownership,
+    exclusivity, file recovery or apply authority.
+    """
+    require(reverse_root is None or cancel_root is None, "METADATA_JOURNAL_DIRECTION")
+    report, names, _ = _mixed_historical_lock_contract(plan_raw, expected_plan_sha256,
+                                                       before, incoming)
+    require(isinstance(skill, str) and skill in names, "METADATA_JOURNAL_SELECTION")
+    record = next(row for row in report["records"] if row["id"] == skill)
+    _validate_upgrade_record(record)
+    def expected(report, record, direction):
+        return _upgrade_expected(report, record, direction, expected_plan_sha256)
+    return _observe_selected(forward_root, reverse_root, cancel_root, report, record,
+                             expected_plan_sha256, expected, "UPGRADE_JOURNAL_OBSERVATION_ONLY")
+
+
+def _observe_selected(forward_root, reverse_root, cancel_root, report, record,
+                      expected_plan_sha256, expected_builder, status):
+    skill = record["id"]
     roots = {"FORWARD": ordinary_root(forward_root)}
     if reverse_root is not None:
         roots["REVERSE"] = ordinary_root(reverse_root)
@@ -67,7 +113,7 @@ def observe(forward_root, plan_raw, expected_plan_sha256, skill, before, incomin
         roots["CANCEL"] = ordinary_root(cancel_root)
     disjoint(list(roots.values()))
     identities = {d: identity(metadata(p)) for d, p in roots.items()}
-    expected = {d: _expected(report, record, d) for d in roots}
+    expected = {d: expected_builder(report, record, d) for d in roots}
 
     def scan_all():
         return {d: _history(p, expected[d]) for d, p in roots.items()}
@@ -86,7 +132,7 @@ def observe(forward_root, plan_raw, expected_plan_sha256, skill, before, incomin
     require({d: identity(metadata(ordinary_root(p))) for d, p in roots.items()} == identities,
             "METADATA_JOURNAL_CHANGED")
     disjoint(list(roots.values()))
-    return {"status": "METADATA_JOURNAL_OBSERVATION_ONLY", "id": skill,
+    return {"status": status, "id": skill,
             "plan_sha256": expected_plan_sha256, "forward_phase": forward_phase,
             "reverse_phase": histories["REVERSE"][-1]["phase"] if histories.get("REVERSE") else None,
             "cancel_phase": histories["CANCEL"][-1]["phase"] if histories.get("CANCEL") else None,
@@ -110,7 +156,7 @@ def _exact_names(root, expected, budget):
     require(seen == expected, "METADATA_BATCH_JOURNAL_ENTRIES")
 
 
-def _reverse_batch_snapshot(log_root, report, names, budget):
+def _reverse_batch_snapshot(log_root, report, names, budget, *, expected_builder=None):
     """Observe every explicit journal in the dedicated full-batch log tree.
 
     The caller has already checked the plan and lock byte contract. Directory
@@ -119,6 +165,7 @@ def _reverse_batch_snapshot(log_root, report, names, budget):
     batch caller must compare this evidence across complete observations and
     establish disjointness with any other recovery roots.
     """
+    expected_builder = _expected if expected_builder is None else expected_builder
     budget.check()
     require(bool(names) and all(valid_name(name) for name in names),
             "METADATA_BATCH_JOURNAL_SELECTION")
@@ -153,7 +200,7 @@ def _reverse_batch_snapshot(log_root, report, names, budget):
         for direction in DIRECTIONS:
             budget.check()
             root = log_root / name / direction.lower()
-            item = _history(root, _expected(report, record, direction), budget=budget)
+            item = _history(root, expected_builder(report, record, direction), budget=budget)
             require(item[1] == identities[root], "METADATA_BATCH_JOURNAL_CHANGED")
             observed[direction] = item
         forward = observed["FORWARD"][0]

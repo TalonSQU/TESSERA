@@ -4,6 +4,30 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.39 — Composed GitHub resource governance
+
+- Integrated advisory REST failure classification, bounded HTTP adapter, primary quota arithmetic, shared Git ref projection and composition with the existing planner. Unknown scope, stale evidence and conflicting operations defer; independent offline work remains available. 62/62 local methods (12+18+17+15), including 960 budget combinations, 128 tasks and two loopback HTTP tests. All ten source/test blobs match the tested package; full CI pending. No new transport, enforced global reservation, retry/apply authority or quota evasion. RU/EN, existing pins, workflow permissions and release intent retained. #176 #162 #165 #183.
+
+## 0.1.38 — Tested mixed historical rollback interruptions
+
+- Added two disposable spawn tests: 22 forced exits at checked reverse mutation boundaries with 23 fresh observations, and refusal of a deliberately truncated upgrade journal. Reuses test-only dispatcher and crash helpers; preserves 16 untouched files and old/new copy identities without retrying an uncertain write. Exact-source CI pending; earlier partial-source Linux pilots do not replace it. No production apply, power-loss durability or Desktop isolation claim. #159.
+
+## 0.1.37 — Coupled mixed historical rollback observation
+
+- Reused the phase table, lock classifier, journal and read-only observer for mixed historical batches; inventory every selected shape before reading skill contents, then compare two complete observations with identities and a shared budget. Separate advisory next step, no write authority. Extended disposable round trip to three skills (22+22 operations), independent schemas/oracle and 640/256 combination matrices; nine additional test methods including inherited tests. Partial-source Linux pilot: 7/7 pure and 9/9 actual filesystem methods, not full CI. Same-version-only and ordinary apply retained; native isolation/production apply not accepted. RU/EN, pins, ZIP and release intent retained. #159.
+
+## 0.1.36 — Bound historical upgrades to lockfile and journals
+
+- Added a private mixed historical plan contract checking old/new identities, separate scopes, retained digest, all lock rows and preservation of neighboring data. Reused the read-only journal scanner for advancing upgrades: exact plan/direction/versions/digests/scope, repeated observations and FORWARD/REVERSE/CANCEL boundaries. Ten new disposable-fixture methods; 13/13 in a partial-source local identity/lock pilot, full CI separate. Same-version-only and ordinary apply retained; coupled file recovery, native isolation and production apply not authorized. RU/EN, pins, ZIP and release intent retained. #159.
+
+## 0.1.35 — Added separate historical copy verification
+
+- Retained separate old/new inventories for UPGRADE_REVIEW bound to the plan digest; the union is replacement scope only. Added read-only observation of three positions, validating each complete shape before content reads, binding version and digest to the shape and comparing two observations. Eight new regression methods, including actual rename/rollback in a disposable fixture with added and removed files. CI separate. Same-version and ordinary apply unchanged; journals, lockfile and production apply not yet accepted. RU/EN, pins, ZIP and release intent retained. #159.
+
+## 0.1.34 — Added full migration and rollback fixture cycle
+
+- Added a disposable round trip: 16 forward and 16 reverse operations on two same-version copies, independent oracle for every boundary, exact journal/lockfile/object identities and a drift negative control. Two new methods, full acceptance separate. Refined historical upgrade using eight actual Git trees and gh 2.106.1 risks from source and advisory. RU/EN, pins, ZIP and release intent retained; no production apply. #159.
+
 ## 0.1.33 — Coupled observation and reverse recovery tests
 
 - Linked complete journal, file and lockfile observation to one next step. Added a test-only dispatcher, process interruption and partial-record scenarios, cooperative exclusion and bounded marker acquisition after exit. 16 new methods, full acceptance separate. Dependent sequence stops at first failure. Defined P04–P07 exit criteria and updated RU/EN research register. Production apply, profile isolation and power-loss remain unverified; pins, ZIP and release intent retained. #159.

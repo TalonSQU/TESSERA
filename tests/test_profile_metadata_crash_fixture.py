@@ -162,9 +162,12 @@ def _stop(child):
     child.close()
 
 
-def _kill_after_mutation(ctx, root, current, fixture, step, name, *, partial=False):
+def _kill_after_mutation(ctx, root, current, fixture, step, name, *, partial=False, target=None):
     ready, hold = ctx.Event(), ctx.Event()
-    child = ctx.Process(target=_partial_mutator if partial else _mutator,
+    if target is not None and partial:
+        raise ValueError("choose one fixture mutator")
+    target = target if target is not None else (_partial_mutator if partial else _mutator)
+    child = ctx.Process(target=target,
                         args=(root, current, fixture, step, name, ready, hold))
     child.start()
     try:
@@ -179,9 +182,10 @@ def _kill_after_mutation(ctx, root, current, fixture, step, name, *, partial=Fal
         _stop(child)
 
 
-def _fresh_observe(ctx, root, current, fixture, *, refusal=False):
+def _fresh_observe(ctx, root, current, fixture, *, refusal=False, target=None):
     receiver, sender = ctx.Pipe(duplex=False)
-    child = ctx.Process(target=_observer, args=(root, current, fixture, sender, refusal))
+    child = ctx.Process(target=_observer if target is None else target,
+                        args=(root, current, fixture, sender, refusal))
     try:
         child.start()
         sender.close()

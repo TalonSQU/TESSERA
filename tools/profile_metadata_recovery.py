@@ -62,8 +62,13 @@ def validate_same_version_record(record):
 def _classify_inputs(record, phase, snapshots):
     """Validate supplied evidence shape and label the original root positions."""
     name, v, old_bytes, new_bytes = validate_same_version_record(record)
-    require(isinstance(phase, str) and phase in PHASES
-            and isinstance(snapshots, (list, tuple)) and len(snapshots) == 3,
+    require(isinstance(phase, str) and phase in PHASES, "METADATA_RECOVERY_INPUT")
+    return name, _classify_pairs((v, old_bytes), (v, new_bytes), snapshots)
+
+
+def _classify_pairs(old, new, snapshots):
+    """Classify exact version/digest pairs, retaining forward meanings."""
+    require(isinstance(snapshots, (list, tuple)) and len(snapshots) == 3,
             "METADATA_RECOVERY_INPUT")
     labels = []
     for value in snapshots:
@@ -75,10 +80,9 @@ def _classify_inputs(record, phase, snapshots):
         observed_version, observed_digest = value
         version(observed_version)
         digest(observed_digest)
-        labels.append("OLD" if (observed_version, observed_digest) == (v, old_bytes)
-                      else "NEW" if (observed_version, observed_digest) == (v, new_bytes)
-                      else "OTHER")
-    return name, labels
+        pair = (observed_version, observed_digest)
+        labels.append("OLD" if pair == old else "NEW" if pair == new else "OTHER")
+    return labels
 
 
 def _receipt(status, name, phase, labels, state):
@@ -108,19 +112,22 @@ def classify_reverse(record, forward_phase, reverse_phase, snapshots):
     """
     require(forward_phase == "VERIFIED", "METADATA_REVERSE_FORWARD_PHASE")
     name, labels = _classify_inputs(record, reverse_phase, snapshots)
+    result = _receipt("METADATA_REVERSE_MODEL_ONLY", name, reverse_phase,
+                      labels, _reverse_state(reverse_phase, labels))
+    return {**result, "forward_phase": forward_phase,
+            "forward_journal_preservation": "REQUIRED_NOT_VERIFIED"}
+
+
+def _reverse_state(phase, labels):
     # In reverse orientation, "OLD" means the copy being displaced and
     # "NEW" means the copy being restored. Swap staging and backup roles.
     swap = {"OLD": "NEW", "NEW": "OLD", "ABSENT": "ABSENT", "OTHER": "OTHER"}
     reverse_layout = [swap[labels[i]] for i in (0, 2, 1)]
-    observed = classify_layout("rollback", reverse_phase, reverse_layout)
-    states = {"NOT_STARTED": "ROLLBACK_NOT_STARTED",
-              "OLD_IN_BACKUP": "DISPLACED_NEW_RETAINED",
-              "NEW_PRESENT_OLD_RETAINED": "OLD_RESTORED_NEW_RETAINED",
-              "AMBIGUOUS": "AMBIGUOUS"}
-    result = _receipt("METADATA_REVERSE_MODEL_ONLY", name, reverse_phase,
-                      labels, states[observed])
-    return {**result, "forward_phase": forward_phase,
-            "forward_journal_preservation": "REQUIRED_NOT_VERIFIED"}
+    observed = classify_layout("rollback", phase, reverse_layout)
+    return {"NOT_STARTED": "ROLLBACK_NOT_STARTED",
+            "OLD_IN_BACKUP": "DISPLACED_NEW_RETAINED",
+            "NEW_PRESENT_OLD_RETAINED": "OLD_RESTORED_NEW_RETAINED",
+            "AMBIGUOUS": "AMBIGUOUS"}[observed]
 
 
 def classify_cancel(record, forward_phase, cancel_phase, snapshots):
