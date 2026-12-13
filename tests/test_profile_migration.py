@@ -474,6 +474,78 @@ class MigrationTests(unittest.TestCase):
         self.assertEqual(result["desired_lock_sha256"], lock.dig(desired))
         return result, before, incoming, desired
 
+    def test_mixed_reverse_phase_layout_oracle(self):
+        report, _, _, _ = self.mixed_upgrade_lock_inputs()
+        oracle = {
+            (None, ("NEW", "ABSENT", "OLD")): "ROLLBACK_NOT_STARTED",
+            ("PREPARED", ("NEW", "ABSENT", "OLD")): "ROLLBACK_NOT_STARTED",
+            ("PREPARED", ("ABSENT", "NEW", "OLD")): "DISPLACED_NEW_RETAINED",
+            ("OLD_MOVED", ("ABSENT", "NEW", "OLD")): "DISPLACED_NEW_RETAINED",
+            ("OLD_MOVED", ("OLD", "NEW", "ABSENT")): "OLD_RESTORED_NEW_RETAINED",
+            ("NEW_MOVED", ("OLD", "NEW", "ABSENT")): "OLD_RESTORED_NEW_RETAINED",
+            ("VERIFIED", ("OLD", "NEW", "ABSENT")): "OLD_RESTORED_NEW_RETAINED",
+        }
+        for record in report["records"][:2]:
+            old, new = record["old_proof"], record["new_proof"]
+            values = {"OLD": (old["version"], old["stage_sha256"]),
+                      "NEW": (new["version"], new["stage_sha256"]), "ABSENT": None,
+                      "OTHER": ("0.0.0", "f" * 64)}
+            accepted = 0
+            for phase, labels in itertools.product((None, *pj.PHASES),
+                                                    itertools.product(values, repeat=3)):
+                snapshots = tuple(values[label] for label in labels)
+                if record["kind"] == "UPGRADE_REVIEW":
+                    state = m._upgrade_reverse_state(record, phase, snapshots)
+                elif phase is None:
+                    state = ("ROLLBACK_NOT_STARTED" if m.classify_forward(
+                        record, "VERIFIED", snapshots)["state"] == "NEW_PRESENT_OLD_RETAINED"
+                             else "AMBIGUOUS")
+                else:
+                    state = m.classify_reverse(record, "VERIFIED", phase, snapshots)["state"]
+                with self.subTest(id=record["id"], phase=phase, labels=labels):
+                    self.assertEqual(state, oracle.get((phase, labels), "AMBIGUOUS"))
+                accepted += state != "AMBIGUOUS"
+            self.assertEqual(accepted, 7)
+
+    def test_mixed_reverse_batch_lock_layout_matrix(self):
+        report, before, incoming, desired = self.mixed_upgrade_lock_inputs()
+        receipt = lock.change_receipt(desired, before)
+        lock_cases = {"PREPARE": ((desired, None, None), None),
+                      "PREPARED": ((desired, before, None), receipt),
+                      "MOVED": ((None, before, desired), receipt),
+                      "APPLIED": ((before, None, desired), receipt)}
+        states = ("START", "MIDDLE", "PENDING", "DONE")
+        allowed = 0
+        for lock_phase, (lock_snapshots, proof) in lock_cases.items():
+            for boundaries in itertools.product(states, repeat=3):
+                observations = {}
+                for record, boundary in zip(report["records"], boundaries):
+                    old, new = record["old_proof"], record["new_proof"]
+                    a = (old["version"], old["stage_sha256"])
+                    b = (new["version"], new["stage_sha256"])
+                    phase, snapshots = {"START": (None, (b, None, a)),
+                        "MIDDLE": ("PREPARED", (None, b, a)),
+                        "PENDING": ("OLD_MOVED", (a, b, None)),
+                        "DONE": ("VERIFIED", (a, b, None))}[boundary]
+                    observations[record["id"]] = {"forward_phase": "VERIFIED",
+                                                   "reverse_phase": phase, "snapshots": snapshots}
+                args = (m.canonical(report), report["plan_sha256"], before, incoming,
+                        lock_snapshots, proof, observations)
+                bad = (lock_phase == "PREPARE" and boundaries != ("START",) * 3 or
+                       lock_phase in ("MOVED", "APPLIED") and boundaries != ("DONE",) * 3)
+                with self.subTest(lock_phase=lock_phase, boundaries=boundaries):
+                    if bad:
+                        with self.assertRaises(CatalogError):
+                            m.model_mixed_reverse_batch(*args)
+                    else:
+                        result = m.model_mixed_reverse_batch(*args)
+                        self.assertEqual(result["status"], "UPGRADE_REVERSE_BATCH_MODEL_ONLY")
+                        self.assertEqual(result["lock_phase"], lock_phase)
+                        self.assertEqual(result["supplied_files_complete"], boundaries == ("DONE",) * 3)
+                        self.assertFalse(result["apply_authorized"])
+                        allowed += 1
+        self.assertEqual(allowed, 67)
+
     def test_same_version_lock_restore_model_from_actual_fixture_plan(self):
         report, before, incoming, desired = self.same_version_lock_inputs()
         result = m.model_same_version_lock_restore(m.canonical(report), before, incoming, desired)

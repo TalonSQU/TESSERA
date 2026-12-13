@@ -1,24 +1,30 @@
-"""Round-trip acceptance of same-version metadata fixtures, never a CLI.
+"""Round-trip acceptance of historical migration fixtures, never a CLI.
 
 The forward sequence is an independent test oracle, not a recovery planner.
 Actual bytes are created by MigrationTests, whose remote proofs are fixtures.
 No paths supplied by the user; no production writes or power-loss claim.
 """
+import hashlib
+import json
+import os
 import pathlib
 import sys
 import unittest
+from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "tools"))
 import test_profile_migration as migration_tests
 import profile_migration as m
 import profile_metadata_journal as mj
+import profile_metadata_transaction as mt
+import profile_recovery as recovery
 import profile_journal as pj
 import profile_lock as lock
 from profile_batch_apply import write_receipt
-from profile_metadata_recovery import classify_forward, validate_same_version_record
+from profile_metadata_recovery import classify_forward, validate_same_version_record, _classify_pairs
 from profile_move import move_verified
 from profile_plan import Budget, identity, metadata
-from profile_recovery import _observe_layout
+from profile_recovery import _observe_layout, classify_layout
 from profile_transaction import roots_guard
 
 FILE_SEQUENCE = ("RECORD_PREPARED", "MOVE_OLD", "RECORD_OLD_MOVED",
@@ -33,22 +39,29 @@ RECEIPT = "lock-change.json"
 
 
 class ForwardRoundTripTests(unittest.TestCase):
+    mixed = False
+
     def setUp(self):
         case = migration_tests.MigrationTests(
             "test_same_version_lock_restore_model_from_actual_fixture_plan")
         self.addCleanup(case.doCleanups)
         case.setUp()
         self.case = case
-        report, before, incoming, desired = case.same_version_lock_inputs()
-        checked, names, expected = m._same_version_lock_contract(
-            m.canonical(report), before, incoming)
+        if self.mixed:
+            report, before, incoming, desired = case.mixed_upgrade_lock_inputs()
+            checked, names, expected = m._mixed_historical_lock_contract(
+                m.canonical(report), report["plan_sha256"], before, incoming)
+        else:
+            report, before, incoming, desired = case.same_version_lock_inputs()
+            checked, names, expected = m._same_version_lock_contract(
+                m.canonical(report), before, incoming)
         self.assertEqual(checked, report)
         self.assertEqual(expected, desired)
         self.assertNotEqual(before, desired)
         self.records = {row["id"]: row for row in report["records"]}
         self.assertEqual(set(self.records), names)
         self.names = sorted(names)
-        self.assertEqual(self.names, ["alpha", "beta"])
+        self.assertEqual(self.names, ["alpha", "beta", "gamma"] if self.mixed else ["alpha", "beta"])
 
         profile, stage, backup, logs = (case.current / "skills",
             case.incoming / "skills", case.root / "file-backup", case.root / "journals")
@@ -79,7 +92,7 @@ class ForwardRoundTripTests(unittest.TestCase):
         for name in self.names:
             self.sequence.extend((step, name) for step in FILE_SEQUENCE)
         self.sequence.extend((step, None) for step in LOCK_SEQUENCE[2:])
-        self.assertEqual(len(self.sequence), 16)
+        self.assertEqual(len(self.sequence), 4 + 6 * len(self.names))
         self.index = 0
 
     @staticmethod
@@ -92,6 +105,30 @@ class ForwardRoundTripTests(unittest.TestCase):
                 {path.relative_to(root).as_posix():
                  (path.read_bytes(), identity(metadata(path))[:2])
                  for path in root.rglob("*") if path.is_file()})
+
+    def record_pairs(self, record):
+        if record["kind"] == "UPGRADE_REVIEW":
+            _, copies = m._validate_upgrade_record(record)
+            return copies[0][:2], copies[1][:2], {"expected_copies": copies}
+        _, version, old, new = validate_same_version_record(record)
+        return (version, old), (version, new), {"expected_files": record["replacement_file_paths"]}
+
+    def expected_journal(self, report, record, direction):
+        # Independent literal schema; do not generate positive expected bytes
+        # from the observer's own expected-record helper.
+        old, new = record["old_proof"], record["new_proof"]
+        result = {"schema_version": 1, "repository": report["repository"],
+                  "repository_id": report["repository_id"], "plan_sha256": report["plan_sha256"],
+                  "id": record["id"], "direction": direction,
+                  "old_sha256": old["stage_sha256"], "new_sha256": new["stage_sha256"]}
+        if record["kind"] == "UPGRADE_REVIEW":
+            raw = (json.dumps({"old_file_paths": record["old_file_paths"],
+                               "new_file_paths": record["new_file_paths"]},
+                              sort_keys=True, separators=(",", ":"), allow_nan=False) + "\n").encode()
+            return {**result, "kind": "HISTORICAL_UPGRADE_JOURNAL",
+                    "old_version": old["version"], "new_version": new["version"],
+                    "scope_sha256": hashlib.sha256(raw).hexdigest()}
+        return {**result, "kind": "SAME_VERSION_METADATA_JOURNAL", "version": old["version"]}
 
     def assert_forward_boundary(self):
         """Compare every selected layout/record to a prewritten serial oracle."""
@@ -128,7 +165,7 @@ class ForwardRoundTripTests(unittest.TestCase):
             count = file_counts[name]
             mj._exact_names(logs / name, {d.lower() for d in mj.DIRECTIONS}, budget)
             for direction in mj.DIRECTIONS:
-                expected_record = mj._expected(report, record, direction)
+                expected_record = self.expected_journal(report, record, direction)
                 history = mj._history(logs / name / direction.lower(), expected_record,
                                       budget=budget)
                 phases = [row["phase"] for row in history[0]]
@@ -136,18 +173,18 @@ class ForwardRoundTripTests(unittest.TestCase):
                                  if direction == "FORWARD" else [], msg=(name, direction))
                 if direction == "FORWARD":
                     histories[name] = history
-            _, version, old, new = validate_same_version_record(record)
+            first, second, scope = self.record_pairs(record)
             self.assertEqual(record["path_scope"], "SKILL_RELATIVE")
-            values, _, _ = _observe_layout(profile, stage, backup, name, budget,
-                                           expected_files=record["replacement_file_paths"])
-            first, second = (version, old), (version, new)
+            values, _, _ = _observe_layout(profile, stage, backup, name, budget, **scope)
             expected_layout = ((first, second, None) if count <= 1 else
                                (None, second, first) if count <= 3 else
                                (second, None, first))
             self.assertEqual(values, expected_layout, msg=(name, count))
             phase = histories[name][0][-1]["phase"] if histories[name][0] else "PREPARED"
-            self.assertEqual(classify_forward(record, phase, values)["state"],
-                             STATES[count], msg=(name, count))
+            state = (classify_layout("update", phase, _classify_pairs(first, second, values))
+                     if record["kind"] == "UPGRADE_REVIEW"
+                     else classify_forward(record, phase, values)["state"])
+            self.assertEqual(state, STATES[count], msg=(name, count))
         self.assertEqual(self.evidence(self.marker), self.marker_evidence)
         self.assertEqual(self.evidence(self.case.incoming / lock.NAME), self.incoming_evidence)
         self.stable()
@@ -169,15 +206,15 @@ class ForwardRoundTripTests(unittest.TestCase):
             lock.move(forward[0], self.case.current, desired)
         else:
             record = self.records[name]
-            _, version, old, new = validate_same_version_record(record)
+            old, new, _ = self.record_pairs(record)
             if step == "MOVE_OLD":
-                move_verified(profile, backup, name, (version, old))
+                move_verified(profile, backup, name, old)
             elif step == "MOVE_NEW":
-                move_verified(stage, profile, name, (version, new))
+                move_verified(stage, profile, name, new)
             else:
                 phases = {"RECORD_PREPARED": "PREPARED", "RECORD_OLD_MOVED": "OLD_MOVED",
                           "RECORD_NEW_MOVED": "NEW_MOVED", "RECORD_VERIFIED": "VERIFIED"}
-                expected = mj._expected(report, record, "FORWARD")
+                expected = self.expected_journal(report, record, "FORWARD")
                 root = logs / name / "forward"
                 budget = Budget()
 
@@ -195,7 +232,7 @@ class ForwardRoundTripTests(unittest.TestCase):
         self.assert_forward_boundary()
         for _ in self.sequence:
             self.execute_forward()
-        self.assertEqual(self.index, 16)
+        self.assertEqual(self.index, 4 + 6 * len(self.names))
         self.assertEqual((self.case.current / lock.NAME).read_bytes(), desired)
         for name in self.names:
             self.assertEqual(self.tree_evidence(profile / name), self.staged[name])
@@ -203,7 +240,7 @@ class ForwardRoundTripTests(unittest.TestCase):
         preserved = {path: self.evidence(path) for path in
                      (*logs.glob("*/forward/*.json"), forward[1] / lock.NAME,
                       forward[2] / RECEIPT)}
-        self.assertEqual(len(preserved), 10)
+        self.assertEqual(len(preserved), 2 + 4 * len(self.names))
         reverse_sequence = [("RECORD_REVERSE_LOCK_INTENT", None), ("STAGE_ORIGINAL_LOCK", None)]
         for name in self.names:
             reverse_sequence.extend((step, name) for step in (
@@ -212,9 +249,10 @@ class ForwardRoundTripTests(unittest.TestCase):
         reverse_sequence.extend([("MOVE_CURRENT_LOCK_TO_REVERSE_BACKUP", None),
                                  ("MOVE_ORIGINAL_LOCK_TO_CURRENT", None),
                                  ("NO_FURTHER_ACTION_OBSERVED", None)])
-        self.assertEqual(len(reverse_sequence) - 1, 16)
+        self.assertEqual(len(reverse_sequence) - 1, 4 + 6 * len(self.names))
         for index, (step, name) in enumerate(reverse_sequence):
-            result = self.case.execute_fixture_boundary(self.fixture, step, name)
+            result = (self.execute_mixed_reverse_boundary(step, name) if self.mixed else
+                      self.case.execute_fixture_boundary(self.fixture, step, name))
             expected = reverse_sequence[min(index + 1, len(reverse_sequence) - 1)]
             self.assertEqual((result["next_step"], result["id"]), expected)
             self.assertFalse(result["apply_authorized"])
@@ -242,6 +280,113 @@ class ForwardRoundTripTests(unittest.TestCase):
         self.assertEqual(list((logs / "alpha" / "forward").iterdir()), [])
         self.assertEqual({p: self.evidence(p) for p in saved}, saved)
         self.assertEqual({p for p in self.case.root.rglob("*") if p.is_file()}, set(saved))
+
+
+class MixedRoundTripTests(ForwardRoundTripTests):
+    mixed = True
+
+    def observe_mixed(self, *, step=False):
+        profile, stage, backup, logs, forward, reverse, report, before, incoming, _ = self.fixture
+        observer = mt.observe_next_mixed_reverse_step if step else mt.observe_mixed_reverse_batch
+        return observer(profile, stage, backup, logs, self.case.current, forward, reverse,
+                        m.canonical(report), report["plan_sha256"], before, incoming)
+
+    def execute_mixed_reverse_boundary(self, step, name):
+        """Test-only dispatch of one freshly observed boundary, never production apply."""
+        observed = self.observe_mixed(step=True)
+        self.assertEqual((observed["next_step"], observed["id"]), (step, name))
+        self.assertEqual(observed["status"], "UPGRADE_REVERSE_STEP_OBSERVED")
+        self.assertFalse(observed["apply_authorized"])
+        self.assertFalse(observed["write_action_performed"])
+        profile, stage, backup, logs, _, reverse, report, before, _, desired = self.fixture
+        if step == "NO_FURTHER_ACTION_OBSERVED":
+            return observed
+        if step == "RECORD_REVERSE_LOCK_INTENT":
+            write_receipt(reverse[2] / RECEIPT, lock.change_receipt(desired, before))
+        elif step == "STAGE_ORIGINAL_LOCK":
+            write_receipt(reverse[0] / lock.NAME, before)
+        elif step == "MOVE_CURRENT_LOCK_TO_REVERSE_BACKUP":
+            lock.move(self.case.current, reverse[1], desired)
+        elif step == "MOVE_ORIGINAL_LOCK_TO_CURRENT":
+            lock.move(reverse[0], self.case.current, before)
+        else:
+            record = self.records[name]
+            old, new, _ = self.record_pairs(record)
+            if step == "MOVE_NEW_TO_STAGE":
+                move_verified(profile, stage, name, new)
+            elif step == "MOVE_OLD_TO_PROFILE":
+                move_verified(backup, profile, name, old)
+            else:
+                phases = {"RECORD_REVERSE_PREPARED": "PREPARED",
+                          "RECORD_REVERSE_OLD_MOVED": "OLD_MOVED",
+                          "RECORD_REVERSE_NEW_MOVED": "NEW_MOVED",
+                          "RECORD_REVERSE_VERIFIED": "VERIFIED"}
+                self.assertIn(step, phases)
+                expected = self.expected_journal(report, record, "REVERSE")
+                root = logs / name / "reverse"
+                budget = Budget()
+                def observe(path):
+                    return mj._history(path, expected, budget=budget)
+                prior = observe(root)
+                pj._append_checked(root, {**expected, "phase": phases[step]}, prior,
+                    mj.DIRECTIONS["REVERSE"], observe,
+                    lambda raw: mj._parse_record(raw, expected), m.canonical, budget)
+        return self.observe_mixed(step=True)
+
+    def completed_forward(self):
+        for _ in self.sequence:
+            self.execute_forward()
+
+    def test_mixed_later_skill_extra_blocks_before_any_skill_snapshot(self):
+        self.completed_forward()
+        (self.fixture[0] / "gamma" / "unexpected.txt").write_bytes(b"fixture")
+        with mock.patch.object(recovery, "snapshot", wraps=recovery.snapshot) as read:
+            with self.assertRaisesRegex(migration_tests.CatalogError, "RECOVERY_INVENTORY_CHANGED"):
+                self.observe_mixed()
+            read.assert_not_called()
+
+    def test_mixed_wrong_copy_bytes_with_correct_shape_refused(self):
+        self.completed_forward()
+        (self.fixture[0] / "gamma" / "SKILL.md").write_bytes(b"changed")
+        with self.assertRaisesRegex(migration_tests.CatalogError, "RECOVERY_COPY_MISMATCH"):
+            self.observe_mixed()
+
+    def test_mixed_early_lock_move_refused(self):
+        self.completed_forward()
+        self.execute_mixed_reverse_boundary("RECORD_REVERSE_LOCK_INTENT", None)
+        self.execute_mixed_reverse_boundary("STAGE_ORIGINAL_LOCK", None)
+        (self.case.current / lock.NAME).rename(self.fixture[5][1] / lock.NAME)
+        with self.assertRaisesRegex(migration_tests.CatalogError, "METADATA_REVERSE_BATCH_FILES_INCOMPLETE"):
+            self.observe_mixed()
+
+    def test_mixed_drift_after_lock_scan_refuses_step(self):
+        self.completed_forward()
+        target = self.fixture[0] / "gamma" / "SKILL.md"
+        original = mt._reverse_lock_snapshot
+        def changed(*args, **kwargs):
+            result = original(*args, **kwargs)
+            target.write_bytes(target.read_bytes())
+            info = target.stat()
+            os.utime(target, ns=(info.st_atime_ns, info.st_mtime_ns + 2_000_000_000))
+            return result
+        with mock.patch.object(mt, "_reverse_lock_snapshot", side_effect=changed), \
+                mock.patch.object(mt, "_step_result", wraps=mt._step_result) as select:
+            with self.assertRaisesRegex(migration_tests.CatalogError, "METADATA_COUPLED_CHANGED"):
+                self.observe_mixed(step=True)
+            select.assert_not_called()
+
+    def test_mixed_multiple_active_refuses_step(self):
+        self.completed_forward()
+        self.execute_mixed_reverse_boundary("RECORD_REVERSE_LOCK_INTENT", None)
+        self.execute_mixed_reverse_boundary("STAGE_ORIGINAL_LOCK", None)
+        report = self.fixture[6]
+        for name in ("alpha", "gamma"):
+            expected = self.expected_journal(report, self.records[name], "REVERSE")
+            (self.fixture[3] / name / "reverse" / pj.FILES[0]).write_bytes(
+                m.canonical({**expected, "phase": "PREPARED"}))
+        self.assertEqual(self.observe_mixed()["lock_phase"], "PREPARED")
+        with self.assertRaisesRegex(migration_tests.CatalogError, "METADATA_STEP_MULTIPLE_ACTIVE"):
+            self.observe_mixed(step=True)
 
 
 if __name__ == "__main__":

@@ -19,9 +19,9 @@ from skill_tree import snapshot_raw
 from profile_update_inspect import (inspect, prove_historical_pin, prove_historical_floating,
                                     historical_lock_contract, historical_lock_agrees)
 from profile_metadata_recovery import (validate_same_version_record, classify_forward,
-                                       classify_reverse)
+                                       classify_reverse, _classify_pairs, _reverse_state)
 import profile_lock as lock
-from profile_recovery import _expected_shape, _observe_layout, digest
+from profile_recovery import PHASES, _expected_shape, _observe_layout, classify_layout, digest
 
 
 def canonical(obj):
@@ -269,8 +269,28 @@ def model_same_version_reverse_batch(plan_raw, before, incoming, lock_snapshots,
                                  lock_receipt, file_observations)
 
 
+def _upgrade_reverse_state(record, phase, snapshots):
+    """Called only after validating the detached mixed historical contract."""
+    _, copies = _validate_upgrade_record(record)
+    labels = _classify_pairs(copies[0][:2], copies[1][:2], snapshots)
+    if phase is None:
+        return ("ROLLBACK_NOT_STARTED" if classify_layout("update", "VERIFIED", labels)
+                == "NEW_PRESENT_OLD_RETAINED" else "AMBIGUOUS")
+    require(isinstance(phase, str) and phase in PHASES, "METADATA_RECOVERY_INPUT")
+    return _reverse_state(phase, labels)
+
+
+def model_mixed_reverse_batch(plan_raw, expected_plan_sha256, before, incoming,
+                              lock_snapshots, lock_receipt, file_observations):
+    """Detached mixed historical phase consistency; never execution authority."""
+    report, names, desired = _mixed_historical_lock_contract(
+        plan_raw, expected_plan_sha256, before, incoming)
+    return _reverse_batch_result(report, names, before, desired, lock_snapshots,
+                                 lock_receipt, file_observations, mixed=True)
+
+
 def _reverse_batch_result(report, names, before, desired, lock_snapshots,
-                          lock_receipt, file_observations):
+                          lock_receipt, file_observations, *, mixed=False):
     """Shared phase model; callers must validate the detached plan contract."""
     result = _lock_recovery_result(report, names, before, desired,
                                    lock_snapshots, lock_receipt)
@@ -286,7 +306,10 @@ def _reverse_batch_result(report, names, before, desired, lock_snapshots,
                 "METADATA_REVERSE_BATCH_OBSERVATION")
         phase = observed["reverse_phase"]
         snapshots = observed["snapshots"]
-        if phase is None:
+        if mixed and record.get("kind") == "UPGRADE_REVIEW":
+            state = _upgrade_reverse_state(record, phase, snapshots)
+            require(state != "AMBIGUOUS", "METADATA_REVERSE_BATCH_FILE_LAYOUT")
+        elif phase is None:
             row = classify_forward(record, "VERIFIED", snapshots)
             require(row["state"] == "NEW_PRESENT_OLD_RETAINED",
                     "METADATA_REVERSE_BATCH_FILE_LAYOUT")
@@ -303,7 +326,8 @@ def _reverse_batch_result(report, names, before, desired, lock_snapshots,
                 "METADATA_REVERSE_BATCH_LOCK_NOT_PREPARED")
     if result["lock_phase"] in ("MOVED", "APPLIED"):
         require(complete, "METADATA_REVERSE_BATCH_FILES_INCOMPLETE")
-    return {**result, "status": "METADATA_REVERSE_BATCH_MODEL_ONLY",
+    return {**result, "status": ("UPGRADE_REVERSE_BATCH_MODEL_ONLY" if mixed else
+                                "METADATA_REVERSE_BATCH_MODEL_ONLY"),
             "file_observations": files,
             "supplied_files_complete": complete,
             "file_recovery": "NOT_VERIFIED"}

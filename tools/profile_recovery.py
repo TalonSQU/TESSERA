@@ -108,16 +108,9 @@ def _expected_shape(files):
     return result
 
 
-def _observe_layout(profile, stage, backup, name, budget, *, expected_files=None, expected_copies=None):
-    """Private read-only filesystem observation shared by recovery models.
+def _inventory_layout(profile, stage, backup, name, budget, *, expected_files=None, expected_copies=None):
+    """Inventory all three positions without reading skill contents."""
 
-    Return snapshots, root identities and entry identities for comparison
-    across observations. No phase/authorization is inferred. If a public
-    file list or two advancing-version copy scopes are supplied, inventory all
-    three positions before reading any skill bytes. Bind each observed digest
-    and version to its own exact shape. Without scope retain legacy behavior.
-    This is not an atomic snapshot, a lock or proof of root ownership.
-    """
     require(isinstance(name, str) and len(name) <= 64 and NAME.fullmatch(name),
             "RECOVERY_ID")
     require(expected_files is None or expected_copies is None, "RECOVERY_SCOPE_CONFLICT")
@@ -154,19 +147,11 @@ def _observe_layout(profile, stage, backup, name, budget, *, expected_files=None
         if copies is not None:
             require(actual_shape in copies.values(), "RECOVERY_INVENTORY_CHANGED")
         observed.append((path, rows))
-    snapshots, entries = [], []
-    for path, rows in observed:
-        if rows is None:
-            snapshots.append(None)
-            entries.append(None)
-            continue
-        current = snapshot(path, rows, budget)
-        if copies is not None:
-            require(current in copies and copies[current] ==
-                    {key: stat.S_IFMT(info.st_mode) for key, info in rows.items()},
-                    "RECOVERY_COPY_MISMATCH")
-        snapshots.append(current)
-        entries.append(tuple((key, identity(info)) for key, info in sorted(rows.items())))
+    return roots, identities, name, observed, copies
+
+
+def _check_inventory_layout(evidence, budget):
+    roots, identities, name, observed, _ = evidence
     for root in roots:
         ordinary_root(root)
     require(tuple(identity(metadata(p)) for p in roots) == identities
@@ -181,7 +166,33 @@ def _observe_layout(profile, stage, backup, name, budget, *, expected_files=None
             except FileNotFoundError:
                 continue
             raise CatalogError("RECOVERY_TARGET_APPEARED")
+
+
+def _snapshot_layout(evidence, budget):
+    """Read only previously inventoried skill contents, with bounded rechecks."""
+    _, identities, _, observed, copies = evidence
+    _check_inventory_layout(evidence, budget)
+    snapshots, entries = [], []
+    for path, rows in observed:
+        if rows is None:
+            snapshots.append(None)
+            entries.append(None)
+            continue
+        current = snapshot(path, rows, budget)
+        if copies is not None:
+            require(current in copies and copies[current] ==
+                    {key: stat.S_IFMT(info.st_mode) for key, info in rows.items()},
+                    "RECOVERY_COPY_MISMATCH")
+        snapshots.append(current)
+        entries.append(tuple((key, identity(info)) for key, info in sorted(rows.items())))
+    _check_inventory_layout(evidence, budget)
     return tuple(snapshots), identities, tuple(entries)
+
+
+def _observe_layout(profile, stage, backup, name, budget, *, expected_files=None, expected_copies=None):
+    """Private read-only layout evidence; not an atomic snapshot or authority."""
+    return _snapshot_layout(_inventory_layout(profile, stage, backup, name, budget,
+                            expected_files=expected_files, expected_copies=expected_copies), budget)
 
 
 def inspect(profile, stage, backup, raw, *, budget=None):

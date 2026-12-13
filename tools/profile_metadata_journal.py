@@ -156,7 +156,7 @@ def _exact_names(root, expected, budget):
     require(seen == expected, "METADATA_BATCH_JOURNAL_ENTRIES")
 
 
-def _reverse_batch_snapshot(log_root, report, names, budget):
+def _reverse_batch_snapshot(log_root, report, names, budget, *, expected_builder=None):
     """Observe every explicit journal in the dedicated full-batch log tree.
 
     The caller has already checked the plan and lock byte contract. Directory
@@ -165,6 +165,7 @@ def _reverse_batch_snapshot(log_root, report, names, budget):
     batch caller must compare this evidence across complete observations and
     establish disjointness with any other recovery roots.
     """
+    expected_builder = _expected if expected_builder is None else expected_builder
     budget.check()
     require(bool(names) and all(valid_name(name) for name in names),
             "METADATA_BATCH_JOURNAL_SELECTION")
@@ -199,7 +200,7 @@ def _reverse_batch_snapshot(log_root, report, names, budget):
         for direction in DIRECTIONS:
             budget.check()
             root = log_root / name / direction.lower()
-            item = _history(root, _expected(report, record, direction), budget=budget)
+            item = _history(root, expected_builder(report, record, direction), budget=budget)
             require(item[1] == identities[root], "METADATA_BATCH_JOURNAL_CHANGED")
             observed[direction] = item
         forward = observed["FORWARD"][0]

@@ -1,4 +1,4 @@
-"""Coupled read-only observation of a historical same-version reverse batch.
+"""Coupled read-only observation of a historical reverse batch.
 
 Only the explicit Codex profile layout is supported. Never writes or restores
 files, acquires a lock, or establishes root ownership or journal authenticity.
@@ -7,12 +7,13 @@ from __future__ import annotations
 
 from catalog_index import require
 import profile_lock as lock
-from profile_metadata_journal import _reverse_batch_snapshot, _exact_names
+from profile_metadata_journal import _reverse_batch_snapshot, _exact_names, _expected, _upgrade_expected
 from profile_metadata_lock import _reverse_lock_snapshot, _root_paths, _entry, RECEIPT
 from profile_metadata_steps import _step_result
-from profile_migration import _same_version_lock_contract, _reverse_batch_result
+from profile_migration import (_same_version_lock_contract, _mixed_historical_lock_contract,
+                               _validate_upgrade_record, _reverse_batch_result)
 from profile_plan import Budget, aliases, identity, inventory, metadata, ordinary_root
-from profile_recovery import _expected_shape, _observe_layout, digest
+from profile_recovery import _expected_shape, _observe_layout, _inventory_layout, _snapshot_layout, digest
 from profile_transaction import roots_guard
 
 
@@ -137,8 +138,30 @@ def observe_next_reverse_step(profile, stage, backup, logs, current, forward_roo
     observed, receipt_present = _observe_reverse_batch(
         profile, stage, backup, logs, current, forward_roots, reverse_roots,
         plan_raw, expected_plan_sha256, before, incoming)
+    return _observed_step(observed, receipt_present, "METADATA_REVERSE_STEP_OBSERVED")
+
+
+def observe_mixed_reverse_batch(profile, stage, backup, logs, current, forward_roots,
+                                reverse_roots, plan_raw, expected_plan_sha256, before, incoming):
+    """Observe a complete historical batch containing at least one upgrade."""
+    result, _ = _observe_reverse_batch(profile, stage, backup, logs, current,
+                                       forward_roots, reverse_roots, plan_raw,
+                                       expected_plan_sha256, before, incoming, mixed=True)
+    return result
+
+
+def observe_next_mixed_reverse_step(profile, stage, backup, logs, current, forward_roots,
+                                    reverse_roots, plan_raw, expected_plan_sha256, before, incoming):
+    """Derive one advisory boundary from fresh complete mixed observations."""
+    observed, receipt_present = _observe_reverse_batch(
+        profile, stage, backup, logs, current, forward_roots, reverse_roots,
+        plan_raw, expected_plan_sha256, before, incoming, mixed=True)
+    return _observed_step(observed, receipt_present, "UPGRADE_REVERSE_STEP_OBSERVED")
+
+
+def _observed_step(observed, receipt_present, status):
     step = _step_result(observed, receipt_present)
-    return {**step, "status": "METADATA_REVERSE_STEP_OBSERVED",
+    return {**step, "status": status,
             "evidence": "READ_ONLY_CONSISTENCY_NOT_AUTHORITY",
             "observed_files_complete": observed["observed_files_complete"],
             "observed_lock_sha256": observed["observed_lock_sha256"],
@@ -147,18 +170,27 @@ def observe_next_reverse_step(profile, stage, backup, logs, current, forward_roo
 
 
 def _observe_reverse_batch(profile, stage, backup, logs, current, forward_roots,
-                           reverse_roots, plan_raw, expected_plan_sha256, before, incoming):
+                           reverse_roots, plan_raw, expected_plan_sha256, before, incoming,
+                           *, mixed=False):
     """Internal shared observation; retain only a private receipt-presence bit."""
     digest(expected_plan_sha256)
-    report, names, desired = _same_version_lock_contract(plan_raw, before, incoming)
-    require(report["plan_sha256"] == expected_plan_sha256, "METADATA_JOURNAL_PLAN")
+    if mixed:
+        report, names, desired = _mixed_historical_lock_contract(
+            plan_raw, expected_plan_sha256, before, incoming)
+    else:
+        report, names, desired = _same_version_lock_contract(plan_raw, before, incoming)
+        require(report["plan_sha256"] == expected_plan_sha256, "METADATA_JOURNAL_PLAN")
     scopes = {}
     for record in report["records"]:
-        paths = record.get("replacement_file_paths")
-        require(record.get("path_scope") == "SKILL_RELATIVE", "METADATA_COUPLED_SCOPE")
-        _expected_shape(paths)
-        require(paths == sorted(paths), "METADATA_COUPLED_SCOPE")
-        scopes[record["id"]] = paths
+        if mixed and record["kind"] == "UPGRADE_REVIEW":
+            _, copies = _validate_upgrade_record(record)
+            scopes[record["id"]] = {"expected_copies": copies}
+        else:
+            paths = record.get("replacement_file_paths")
+            require(record.get("path_scope") == "SKILL_RELATIVE", "METADATA_COUPLED_SCOPE")
+            _expected_shape(paths)
+            require(paths == sorted(paths), "METADATA_COUPLED_SCOPE")
+            scopes[record["id"]] = {"expected_files": paths}
 
     file_roots = tuple(ordinary_root(p) for p in (profile, stage, backup, logs))
     lock_paths = _root_paths(current, forward_roots, reverse_roots)
@@ -173,11 +205,24 @@ def _observe_reverse_batch(profile, stage, backup, logs, current, forward_roots,
         require(tuple(identity(metadata(ordinary_root(p))) for p in all_roots) == initial
                 and not aliases(current, {"skills"}, budget), "METADATA_COUPLED_CHANGED")
 
+    def expected_builder(report, record, direction):
+        if record["kind"] == "UPGRADE_REVIEW":
+            return _upgrade_expected(report, record, direction, expected_plan_sha256)
+        return _expected(report, record, direction)
+
     def observe():
         verify_roots()
-        journals = _reverse_batch_snapshot(logs, report, names, budget)
-        files = {name: _observe_layout(profile, stage, backup, name, budget,
-                                       expected_files=scopes[name]) for name in sorted(names)}
+        if mixed:
+            # Whole selected batch shape preflight before any skill byte snapshot.
+            inventories = {name: _inventory_layout(profile, stage, backup, name, budget,
+                                                     **scopes[name]) for name in sorted(names)}
+            journals = _reverse_batch_snapshot(logs, report, names, budget,
+                                                expected_builder=expected_builder)
+            files = {name: _snapshot_layout(inventories[name], budget) for name in sorted(names)}
+        else:
+            journals = _reverse_batch_snapshot(logs, report, names, budget)
+            files = {name: _observe_layout(profile, stage, backup, name, budget,
+                                           **scopes[name]) for name in sorted(names)}
         locks = _reverse_lock_snapshot(current, forward_roots, reverse_roots,
                                        before, desired, budget)
         _unique_objects(file_roots, lock_paths, journals, files, locks, budget)
@@ -202,8 +247,9 @@ def _observe_reverse_batch(profile, stage, backup, logs, current, forward_roots,
                               "reverse_phase": reverse[-1]["phase"] if reverse else None,
                               "snapshots": evidence[0]}
     result = _reverse_batch_result(report, names, before, desired, snapshots,
-                                   receipt, observations)
-    observed = {**result, "status": "METADATA_REVERSE_BATCH_OBSERVED",
+                                   receipt, observations, mixed=mixed)
+    observed = {**result, "status": ("UPGRADE_REVERSE_BATCH_OBSERVED" if mixed else
+                                    "METADATA_REVERSE_BATCH_OBSERVED"),
             "evidence": "READ_ONLY_CONSISTENCY_NOT_AUTHORITY",
             "forward_lock_evidence": "OBSERVED_CONSISTENT",
             "forward_journal_preservation": "OBSERVED_CONSISTENT_NOT_AUTHENTICATED",
