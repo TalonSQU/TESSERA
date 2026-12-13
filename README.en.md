@@ -18,12 +18,13 @@
 
 | Skill | Purpose | Catalog version and support |
 | --- | --- | --- |
+| [FlowParity](skills/flow-parity/README.en.md) | Functional parity, user journeys, evidence-linked acceptance | 0.0.1 — new independent candidate; native discovery unverified |
 | [Microversion Release](skills/microversion-release/README.en.md) | Microversions, mandatory annotated release tags, portable use across agents | 0.0.13 — updated installation URLs; manual microversioning and tag checks |
 | [Project Audit](skills/project-audit/README.en.md) | Evidence-based audit and metadata/Git inspection | 0.0.9 — updated evidence link; evidence-based audit, no automatic fixes |
 | [Repository Workflow](skills/repository-workflow/README.en.md) | Local Git and GitHub, independent tasks, CI, integration and technical debt | 0.0.6 — verified pin; advisory planning and Git workflow |
 | [Project Cleanup](skills/project-cleanup/README.en.md) | Inventory, safe local/GitHub cleanup, growth control | 0.0.5 — verified pin; read-only inventory and REVIEW plan |
 
-The table matches the current CATALOG.json; skill pins are unchanged since 0.1.1. Microversion Release and Project Audit have documentation-only changes; client trials refer to the historical v0.0.133 baseline. Use new pins only after CI and annotated tags are verified. [Historical pins and SHAs](https://github.com/TalonSQU/TESSERA/blob/v0.1.1/docs/AGENT_PILOT.en.md).
+The table matches the current CATALOG.json; four historical pins are retained and FlowParity is added. Published Release v0.1.1 does not include the new skill. Microversion Release and Project Audit have documentation-only changes; client trials refer to the historical v0.0.133 baseline. Use new pins only after CI and annotated tags are verified. [Historical pins and SHAs](https://github.com/TalonSQU/TESSERA/blob/v0.1.1/docs/AGENT_PILOT.en.md).
 
 ## 02 / Quick start
 
