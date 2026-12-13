@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.38 — Tested mixed historical rollback interruptions
+
+- Added two disposable spawn tests: 22 forced exits at checked reverse mutation boundaries with 23 fresh observations, and refusal of a deliberately truncated upgrade journal. Reuses test-only dispatcher and crash helpers; preserves 16 untouched files and old/new copy identities without retrying an uncertain write. Exact-source CI pending; earlier partial-source Linux pilots do not replace it. No production apply, power-loss durability or Desktop isolation claim. #159.
+
 ## 0.1.37 — Coupled mixed historical rollback observation
 
 - Reused the phase table, lock classifier, journal and read-only observer for mixed historical batches; inventory every selected shape before reading skill contents, then compare two complete observations with identities and a shared budget. Separate advisory next step, no write authority. Extended disposable round trip to three skills (22+22 operations), independent schemas/oracle and 640/256 combination matrices; nine additional test methods including inherited tests. Partial-source Linux pilot: 7/7 pure and 9/9 actual filesystem methods, not full CI. Same-version-only and ordinary apply retained; native isolation/production apply not accepted. RU/EN, pins, ZIP and release intent retained. #159.
