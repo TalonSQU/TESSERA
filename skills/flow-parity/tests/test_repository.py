@@ -1,4 +1,5 @@
 """Portable skill package and fixture checks adapted from upstream."""
+import hashlib
 import re
 import sys
 import unittest
@@ -32,7 +33,10 @@ class RepositoryTests(unittest.TestCase):
             self.assertTrue((ROOT / (name + '.md')).is_file())
             self.assertTrue((ROOT / (name + '.en.md')).is_file())
         self.assertEqual((ROOT / 'VERSION').read_text().strip(), '0.0.1')
-        self.assertIn('Copyright (c) 2026 Sashido01', (ROOT / 'LICENSE.txt').read_text())
+        # Normalize checkout line endings, but verify the entire original MIT text.
+        license_text = (ROOT / 'LICENSE.txt').read_text(encoding='utf-8')
+        self.assertEqual(hashlib.sha256(license_text.encode('utf-8')).hexdigest(),
+                         '5b0c008c5a1ea9f8a60820b1cfd73d32837f53160da1682be9ae7c1a55a3150c')
 
     def test_relative_markdown_links_stay_in_distributed_tree(self):
         packaged = {ROOT / n for n in ('SKILL.md', 'README.md', 'README.en.md', 'CHANGELOG.md', 'CHANGELOG.en.md', 'LICENSE.txt', 'VERSION')}

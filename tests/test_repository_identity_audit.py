@@ -10,7 +10,7 @@ OLD = b"Sashi" + b"do01"
 LEGACY = re.compile(re.escape(OLD), re.IGNORECASE)
 LICENSES = {"LICENSE", "skills/microversion-release/LICENSE.txt",
             "skills/project-audit/LICENSE.txt", "skills/project-cleanup/LICENSE.txt",
-            "skills/repository-workflow/LICENSE.txt"}
+            "skills/repository-workflow/LICENSE.txt", "skills/flow-parity/LICENSE.txt"}
 
 
 def historical_line(path, line):
@@ -31,6 +31,14 @@ def historical_line(path, line):
 
 
 class RepositoryIdentityAudit(unittest.TestCase):
+    def test_flow_parity_license_exception_is_exact(self):
+        path = "skills/flow-parity/LICENSE.txt"
+        line = b"Copyright (c) 2026 " + OLD
+        self.assertTrue(historical_line(path, line))
+        self.assertFalse(historical_line(path, line + b" extra"))
+        self.assertFalse(historical_line(path, b"https://github.com/" + OLD + b"/FlowParity"))
+        self.assertFalse(historical_line("skills/flow-parity/README.md", line))
+
     def test_tracked_identity_inventory(self):
         raw = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT)
         paths = sorted(set(p for p in raw.decode("utf-8").split("\0") if p))
