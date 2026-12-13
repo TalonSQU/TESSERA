@@ -253,6 +253,211 @@ class MigrationTests(unittest.TestCase):
                 m._observe_upgrade_layout(self.current / "skills", self.incoming / "skills",
                                           backup, record, Budget())
 
+    def mixed_upgrade_lock_inputs(self):
+        self.add("alpha", old_extra=("legacy.txt",), new_extra=("notes/current.txt",))
+        self.add("beta", floating=True, same=True)
+        self.add("gamma", floating=True)
+        original = {"version": 3, "skills": {**self.old, "neighbor": self.neighbor},
+                    "extra": {"opaque": "unchanged-fixture"}}
+        before = json.dumps(original, indent=2).encode("utf-8") + b"\n"
+        (self.current / lock.NAME).write_bytes(before)
+        incoming = (self.incoming / lock.NAME).read_bytes()
+        report = self.plan()
+        desired = lock.encoded({**original, "skills": {
+            **{k: {**v, "installedAt": "old"} for k, v in self.fresh.items()},
+            "neighbor": self.neighbor}})
+        self.assertEqual(report["desired_lock_sha256"], lock.dig(desired))
+        return report, before, incoming, desired
+
+    @staticmethod
+    def seal_upgrade_report(report):
+        report = {k: v for k, v in report.items() if k != "plan_sha256"}
+        return {**report, "plan_sha256": m.fingerprint(report)}
+
+    def test_mixed_historical_lock_contract_from_fixture_plan(self):
+        report, before, incoming, desired = self.mixed_upgrade_lock_inputs()
+        got, names, result = m._mixed_historical_lock_contract(
+            m.canonical(report), report["plan_sha256"], before, incoming)
+        self.assertEqual(got, report)
+        self.assertEqual(names, {"alpha", "beta", "gamma"})
+        self.assertEqual(result, desired)
+        self.assertFalse(got["apply_authorized"])
+        self.assertEqual((self.current / lock.NAME).read_bytes(), before)
+        self.assertEqual((self.incoming / lock.NAME).read_bytes(), incoming)
+        self.assertEqual(lock.parse(result)["skills"]["neighbor"], self.neighbor)
+        self.assertEqual(lock.parse(result)["extra"], lock.parse(before)["extra"])
+        with self.assertRaisesRegex(CatalogError, "METADATA_RECOVERY_KIND"):
+            m._same_version_lock_contract(m.canonical(report), before, incoming)
+        with self.assertRaisesRegex(CatalogError, "BATCH_INPUT"):
+            profile_batch_apply.manifest(report)
+
+    def test_upgrade_identity_negative_matrix(self):
+        self.add("alpha")
+        record = self.plan()["records"][0]
+        self.assertEqual(m._validate_upgrade_record(record)[0], "alpha")
+        changes = (("installed", "source", "attacker/other"),
+                   ("installed", "repository_id", "123"),
+                   ("installed", "tree", "f" * 40),
+                   ("installed", "pin", "refs/tags/alpha/v0.0.0"),
+                   ("new_proof", "ref", "refs/heads/main"),
+                   ("new_proof", "tree", record["old_proof"]["tree"]),
+                   ("new_proof", "commit", record["old_proof"]["commit"]),
+                   ("new_proof", "tag_object", record["old_proof"]["tag_object"]),
+                   ("new_proof", "raw_sha256", record["old_proof"]["raw_sha256"]),
+                   ("new_proof", "stage_sha256", record["old_proof"]["stage_sha256"]),
+                   ("new_proof", "version", "0.0.0"),
+                   ("historical_anchor", "commit", "f" * 40),
+                   ("historical_anchor", "ref", "refs/heads/main"))
+        for parent, key, value in changes:
+            changed = json.loads(m.canonical(record))
+            changed[parent][key] = value
+            with self.subTest(parent=parent, key=key), self.assertRaises(CatalogError):
+                m._validate_upgrade_record(changed)
+        changed = json.loads(m.canonical(record))
+        changed["id"] = changed["old_proof"]["id"] = changed["new_proof"]["id"] = "con"
+        with self.assertRaisesRegex(CatalogError, "UPGRADE_BIND_ID"):
+            m._validate_upgrade_record(changed)
+
+    def test_upgrade_floating_anchor_mismatch_refused(self):
+        self.add("alpha", floating=True)
+        record = self.plan()["records"][0]
+        self.assertEqual(m._validate_upgrade_record(record)[0], "alpha")
+        for field in ("tag", "head"):
+            changed = json.loads(m.canonical(record))
+            if field == "tag":
+                changed["historical_anchor"]["tag_object"] = "f" * 40
+            else:
+                changed["observed_main_commit"] = record["old_proof"]["commit"]
+            with self.subTest(field=field), self.assertRaisesRegex(CatalogError, "UPGRADE_BIND_FLOATING"):
+                m._validate_upgrade_record(changed)
+
+    def test_mixed_historical_lock_refuses_rehashed_plan_and_bad_scopes(self):
+        report, before, incoming, _ = self.mixed_upgrade_lock_inputs()
+        changed = json.loads(m.canonical(report))
+        changed["records"][0]["historical_anchor"]["ref"] = "refs/tags/v0.0.89"
+        changed = self.seal_upgrade_report(changed)
+        with self.assertRaisesRegex(CatalogError, "UPGRADE_BIND_PLAN_DIGEST"):
+            m._mixed_historical_lock_contract(m.canonical(changed), report["plan_sha256"],
+                                              before, incoming)
+        for change in ({"path_scope": "WRONG"},
+                       {"old_file_paths": ["SKILL.md", "VERSION"]},
+                       {"replacement_file_paths": ["SKILL.md", "VERSION", "../escape"]}):
+            changed = json.loads(m.canonical(report))
+            changed["records"][1].update(change)
+            changed = self.seal_upgrade_report(changed)
+            with self.subTest(change=change), self.assertRaises(CatalogError):
+                m._mixed_historical_lock_contract(m.canonical(changed), changed["plan_sha256"],
+                                                  before, incoming)
+
+    def test_mixed_historical_lock_refuses_rehashed_bad_rows(self):
+        report, before, incoming, _ = self.mixed_upgrade_lock_inputs()
+        for direction in ("before", "incoming"):
+            old, fresh = lock.parse(before), lock.parse(incoming)
+            (old if direction == "before" else fresh)["skills"]["alpha"]["skillFolderHash"] = "f" * 40
+            bb, ii = lock.encoded(old), lock.encoded(fresh)
+            changed = self.seal_upgrade_report({**report, "current_lock_sha256": lock.dig(bb),
+                "incoming_lock_sha256": lock.dig(ii), "desired_lock_sha256":
+                lock.dig(m.desired_lock_bytes(old, fresh, {"alpha", "beta", "gamma"}))})
+            with self.subTest(direction=direction), self.assertRaises(CatalogError):
+                m._mixed_historical_lock_contract(m.canonical(changed), changed["plan_sha256"], bb, ii)
+
+    def test_mixed_historical_lock_requires_at_least_one_upgrade(self):
+        report, before, incoming, desired = self.same_version_lock_inputs()
+        self.assertEqual(m._same_version_lock_contract(m.canonical(report), before, incoming)[2], desired)
+        with self.assertRaisesRegex(CatalogError, "UPGRADE_BIND_UPGRADE_REQUIRED"):
+            m._mixed_historical_lock_contract(m.canonical(report), report["plan_sha256"],
+                                              before, incoming)
+
+    def upgrade_journal_inputs(self):
+        report, before, incoming, _ = self.mixed_upgrade_lock_inputs()
+        roots = {d: self.root / ("upgrade-" + d.lower()) for d in mj.DIRECTIONS}
+        for root in roots.values():
+            root.mkdir()
+        record = report["records"][0]
+        return report, before, incoming, roots, record
+
+    @staticmethod
+    def write_upgrade_phase(root, report, record, direction, index):
+        expected = mj._upgrade_expected(report, record, direction, report["plan_sha256"])
+        raw = m.canonical({**expected, "phase": pj.PHASES[index]})
+        (root / pj.FILES[index]).write_bytes(raw)
+        return raw
+
+    def test_upgrade_journal_observes_forward_reverse_and_cancel(self):
+        report, before, incoming, roots, record = self.upgrade_journal_inputs()
+        f, rev, cancel = (roots[d] for d in ("FORWARD", "REVERSE", "CANCEL"))
+        args = (f, m.canonical(report), report["plan_sha256"], "alpha", before, incoming)
+        self.write_upgrade_phase(f, report, record, "FORWARD", 0)
+        self.write_upgrade_phase(cancel, report, record, "CANCEL", 0)
+        self.write_upgrade_phase(cancel, report, record, "CANCEL", 3)
+        got = mj.observe_upgrade(*args, cancel_root=cancel)
+        self.assertEqual(got["status"], "UPGRADE_JOURNAL_OBSERVATION_ONLY")
+        self.assertEqual(got["cancel_phase"], "VERIFIED")
+        self.assertFalse(got["apply_authorized"])
+        with self.assertRaisesRegex(CatalogError, "METADATA_JOURNAL_REVERSE_BOUNDARY"):
+            mj.observe_upgrade(*args, reverse_root=rev)
+        with self.assertRaisesRegex(CatalogError, "METADATA_JOURNAL_DIRECTION"):
+            mj.observe_upgrade(*args, reverse_root=rev, cancel_root=cancel)
+        for index in (1, 2, 3):
+            self.write_upgrade_phase(f, report, record, "FORWARD", index)
+        for index in (0, 1, 2, 3):
+            self.write_upgrade_phase(rev, report, record, "REVERSE", index)
+        got = mj.observe_upgrade(*args, reverse_root=rev)
+        self.assertEqual((got["forward_phase"], got["reverse_phase"]), ("VERIFIED", "VERIFIED"))
+        self.assertEqual(got["record_counts"], {"FORWARD": 4, "REVERSE": 4})
+        self.assertFalse(got["apply_authorized"])
+        with self.assertRaisesRegex(CatalogError, "METADATA_JOURNAL_CANCEL_BOUNDARY"):
+            mj.observe_upgrade(*args, cancel_root=cancel)
+        self.assertEqual((self.current / lock.NAME).read_bytes(), before)
+        self.assertEqual((self.incoming / lock.NAME).read_bytes(), incoming)
+
+    def test_upgrade_journal_refuses_tampered_identity_and_gap(self):
+        report, before, incoming, roots, record = self.upgrade_journal_inputs()
+        f = roots["FORWARD"]
+        args = (f, m.canonical(report), report["plan_sha256"], "alpha", before, incoming)
+        expected = mj._upgrade_expected(report, record, "FORWARD", report["plan_sha256"])
+        raw = self.write_upgrade_phase(f, report, record, "FORWARD", 0)
+        for key, value in (("old_version", "0.0.0"), ("new_version", "0.0.3"),
+                           ("scope_sha256", "f" * 64), ("plan_sha256", "f" * 64),
+                           ("direction", "REVERSE"), ("kind", "SAME_VERSION_METADATA_JOURNAL")):
+            (f / pj.FILES[0]).write_bytes(m.canonical({**expected, "phase": "PREPARED", key: value}))
+            with self.subTest(key=key), self.assertRaisesRegex(CatalogError, "METADATA_JOURNAL_RECORD"):
+                mj.observe_upgrade(*args)
+        (f / pj.FILES[0]).write_bytes(raw)
+        self.write_upgrade_phase(f, report, record, "FORWARD", 2)
+        with self.assertRaisesRegex(CatalogError, "JOURNAL_PHASE_GAP"):
+            mj.observe_upgrade(*args)
+
+    def test_upgrade_journal_refuses_rehashed_plan_and_other_record(self):
+        report, before, incoming, roots, record = self.upgrade_journal_inputs()
+        changed = json.loads(m.canonical(report))
+        changed["records"][0]["historical_anchor"]["ref"] = "refs/tags/v0.0.89"
+        changed = self.seal_upgrade_report(changed)
+        with self.assertRaisesRegex(CatalogError, "UPGRADE_BIND_PLAN_DIGEST"):
+            mj._upgrade_expected(changed, changed["records"][0], "FORWARD", report["plan_sha256"])
+        with self.assertRaisesRegex(CatalogError, "UPGRADE_BIND_DIRECTION"):
+            mj._upgrade_expected(report, record, "UNKNOWN", report["plan_sha256"])
+        with self.assertRaisesRegex(CatalogError, "UPGRADE_RECOVERY_SCOPE"):
+            mj.observe_upgrade(roots["FORWARD"], m.canonical(report), report["plan_sha256"],
+                               "beta", before, incoming)
+
+    def test_upgrade_journal_refuses_drift_between_observations(self):
+        report, before, incoming, roots, record = self.upgrade_journal_inputs()
+        f = roots["FORWARD"]
+        self.write_upgrade_phase(f, report, record, "FORWARD", 0)
+        original = mj._history
+        calls = 0
+        def changed(root, expected):
+            nonlocal calls
+            calls += 1
+            if calls == 2:
+                self.write_upgrade_phase(f, report, record, "FORWARD", 1)
+            return original(root, expected)
+        with mock.patch.object(mj, "_history", side_effect=changed):
+            with self.assertRaisesRegex(CatalogError, "METADATA_JOURNAL_CHANGED"):
+                mj.observe_upgrade(f, m.canonical(report), report["plan_sha256"],
+                                   "alpha", before, incoming)
+
     def same_version_lock_inputs(self):
         self.add("alpha", floating=True, same=True)
         self.add("beta", floating=True, same=True)

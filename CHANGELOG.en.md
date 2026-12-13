@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.36 — Bound historical upgrades to lockfile and journals
+
+- Added a private mixed historical plan contract checking old/new identities, separate scopes, retained digest, all lock rows and preservation of neighboring data. Reused the read-only journal scanner for advancing upgrades: exact plan/direction/versions/digests/scope, repeated observations and FORWARD/REVERSE/CANCEL boundaries. Ten new disposable-fixture methods; 13/13 in a partial-source local identity/lock pilot, full CI separate. Same-version-only and ordinary apply retained; coupled file recovery, native isolation and production apply not authorized. RU/EN, pins, ZIP and release intent retained. #159.
+
 ## 0.1.35 — Added separate historical copy verification
 
 - Retained separate old/new inventories for UPGRADE_REVIEW bound to the plan digest; the union is replacement scope only. Added read-only observation of three positions, validating each complete shape before content reads, binding version and digest to the shape and comparing two observations. Eight new regression methods, including actual rename/rollback in a disposable fixture with added and removed files. CI separate. Same-version and ordinary apply unchanged; journals, lockfile and production apply not yet accepted. RU/EN, pins, ZIP and release intent retained. #159.
