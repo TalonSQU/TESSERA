@@ -21,6 +21,7 @@ from profile_update_inspect import (inspect, prove_historical_pin, prove_histori
 from profile_metadata_recovery import (validate_same_version_record, classify_forward,
                                        classify_reverse)
 import profile_lock as lock
+from profile_recovery import _expected_shape, _observe_layout, digest
 
 
 def canonical(obj):
@@ -53,6 +54,41 @@ def check_pair(raw, installed, proof, budget, watched):
             (proof["version"], proof["stage_sha256"]), "MIGRATION_BYTES_CHANGED")
     watched.extend(((raw, rows), (installed, actual)))
     return sorted(name for name, info in rows.items() if stat.S_ISREG(info.st_mode))
+
+
+def _upgrade_copy_scopes(record):
+    """Validate detached upgrade scope; only a fresh verified plan proves provenance."""
+    require(isinstance(record, dict) and record.get("kind") == "UPGRADE_REVIEW"
+            and record.get("path_scope") == "SKILL_RELATIVE", "UPGRADE_RECOVERY_SCOPE")
+    name = record.get("id")
+    old, new, installed = (record.get(k) for k in ("old_proof", "new_proof", "installed"))
+    require(isinstance(name, str) and all(isinstance(p, dict) for p in (old, new, installed))
+            and old.get("id") == new.get("id") == name
+            and installed.get("version") == old.get("version"), "UPGRADE_RECOVERY_IDENTITY")
+    ov, nv = old.get("version"), new.get("version")
+    require(version(ov) < version(nv), "UPGRADE_RECOVERY_VERSION")
+    od, nd = digest(old.get("stage_sha256")), digest(new.get("stage_sha256"))
+    require(od != nd, "UPGRADE_RECOVERY_DIGEST")
+    before, after = record.get("old_file_paths"), record.get("new_file_paths")
+    _expected_shape(before)
+    _expected_shape(after)
+    require(before == sorted(before) and after == sorted(after)
+            and record.get("replacement_file_paths") == sorted(set(before) | set(after)),
+            "UPGRADE_RECOVERY_SCOPE")
+    return name, ((ov, od, before), (nv, nd, after))
+
+
+def _observe_upgrade_layout(profile, stage, backup, record, budget):
+    """Private read-only primitive; caller must bind the independently verified plan.
+
+    It neither validates historical provenance anew nor grants apply authority.
+    Journal, lockfile, all-skill coupling and ownership are separate gates.
+    """
+    name, copies = _upgrade_copy_scopes(record)
+    first = _observe_layout(profile, stage, backup, name, budget, expected_copies=copies)
+    require(_observe_layout(profile, stage, backup, name, budget, expected_copies=copies) == first,
+            "UPGRADE_RECOVERY_CHANGED")
+    return first
 
 
 def desired_lock_bytes(old_obj, fresh_obj, names):
@@ -338,6 +374,10 @@ def plan(get, agents_root, incoming_root, target_raw, *, catalog_version, histor
                                record["old_proof"], budget, watched)
         new_files = check_pair(raw / name, staged / name, record["new_proof"], budget, watched)
         # These are verified public-tree paths, not a local file listing or diff.
+        # The union describes replacement scope, not the shape of either copy.
+        if record["kind"] == "UPGRADE_REVIEW":
+            record["old_file_paths"] = old_files
+            record["new_file_paths"] = new_files
         record["replacement_file_paths"] = sorted(set(old_files) | set(new_files))
         record["path_scope"] = "SKILL_RELATIVE"
     require(inspect(current, encoded) == before and lock.observed(current) == old_lock

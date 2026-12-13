@@ -187,6 +187,48 @@ class RecoveryTests(unittest.TestCase):
                 self.observe_layout(["VERSION", "SKILL.md"])
             read.assert_not_called()
 
+    def copies(self):
+        return (("0.0.1", self.record["old_sha256"], ["SKILL.md", "VERSION"]),
+                ("0.0.2", self.record["new_sha256"], ["SKILL.md", "VERSION"]))
+
+    def test_upgrade_observer_accepts_equal_shapes_with_distinct_versions(self):
+        copies = self.copies()
+        got = r._observe_layout(self.profile, self.stage, self.backup, "alpha",
+                                p.Budget(), expected_copies=copies)
+        self.assertEqual(got[0], ((copies[0][0], copies[0][1]),
+                                  (copies[1][0], copies[1][1]), None))
+
+    def test_upgrade_observer_rejects_unexpected_shape_before_reads(self):
+        (self.new / "private-fixture").write_bytes(b"fixture")
+        with mock.patch.object(r, "snapshot", wraps=r.snapshot) as read:
+            with self.assertRaisesRegex(p.CatalogError, "RECOVERY_INVENTORY_CHANGED"):
+                r._observe_layout(self.profile, self.stage, self.backup, "alpha",
+                                  p.Budget(), expected_copies=self.copies())
+            read.assert_not_called()
+
+    def test_upgrade_observer_refuses_wrong_digest_and_wrong_shape_binding(self):
+        copies = self.copies()
+        (self.new / "SKILL.md").write_bytes(b"edited")
+        with self.assertRaisesRegex(p.CatalogError, "RECOVERY_COPY_MISMATCH"):
+            r._observe_layout(self.profile, self.stage, self.backup, "alpha",
+                              p.Budget(), expected_copies=copies)
+        (self.new / "SKILL.md").write_bytes(b"fixture\n")
+        (self.new / "extra").write_bytes(b"fixture")
+        swapped = ((copies[0][0], copies[0][1], ["SKILL.md", "VERSION", "extra"]),
+                   copies[1])
+        with self.assertRaisesRegex(p.CatalogError, "RECOVERY_COPY_MISMATCH"):
+            r._observe_layout(self.profile, self.stage, self.backup, "alpha",
+                              p.Budget(), expected_copies=swapped)
+
+    def test_upgrade_observer_refuses_scope_conflict_and_downgrade(self):
+        copies = self.copies()
+        with self.assertRaisesRegex(p.CatalogError, "RECOVERY_SCOPE_CONFLICT"):
+            r._observe_layout(self.profile, self.stage, self.backup, "alpha",
+                              p.Budget(), expected_files=["SKILL.md", "VERSION"], expected_copies=copies)
+        with self.assertRaisesRegex(p.CatalogError, "RECOVERY_COPY_SCOPE"):
+            r._observe_layout(self.profile, self.stage, self.backup, "alpha",
+                              p.Budget(), expected_copies=tuple(reversed(copies)))
+
     def test_strict_scope_refuses_reserved_skill_name_before_io(self):
         with mock.patch.object(r, "ordinary_root", wraps=r.ordinary_root) as root:
             with self.assertRaisesRegex(p.CatalogError, "RECOVERY_ID"):

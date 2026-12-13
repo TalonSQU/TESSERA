@@ -44,20 +44,29 @@ class MigrationTests(unittest.TestCase):
                         "published_at": "2026-01-01T00:00:00Z"}
         self.neighbor = {"opaque": "unchanged-fixture"}
 
-    def raw_skill(self, root, name, v):
+    @staticmethod
+    def write_extra_files(folder, paths):
+        for relative in paths:
+            path = folder / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b"extra fixture")
+
+    def raw_skill(self, root, name, v, *, extra_files=()):
         folder = root / name
         folder.mkdir(parents=True)
         (folder / "VERSION").write_bytes((v + "\n").encode())
         (folder / "SKILL.md").write_bytes(
             ("---\nname: " + name + "\ndescription: Fixture\n---\nBody\n").encode())
         (folder / "fixture.txt").write_bytes(b"fixture")
+        self.write_extra_files(folder, extra_files)
         return snapshot_raw(folder, Budget())[1]
 
-    def installed(self, root, name, v, tree, source, ref, floating):
+    def installed(self, root, name, v, tree, source, ref, floating, *, extra_files=()):
         folder = root / "skills" / name
         folder.mkdir()
         (folder / "VERSION").write_bytes((v + "\n").encode())
         (folder / "fixture.txt").write_bytes(b"fixture")
+        self.write_extra_files(folder, extra_files)
         tracking = {"github-repo": "https://github.com/" + source,
                     "github-path": "skills/" + name, "github-ref": ref, "github-tree-sha": tree}
         if not floating:
@@ -74,17 +83,19 @@ class MigrationTests(unittest.TestCase):
             entry["pinnedRef"] = ref
         return entry
 
-    def add(self, name, *, floating=False, same=False):
+    def add(self, name, *, floating=False, same=False, old_extra=(), new_extra=()):
         anchor = "0.0." + str(88 + len(self.history))
         old_raw = self.root / ("raw-" + name)
         self.history[name] = (anchor, old_raw)
-        tree = self.raw_skill(old_raw, name, "0.0.1")
+        tree = self.raw_skill(old_raw, name, "0.0.1", extra_files=old_extra)
         old_ref = "refs/heads/main" if floating else "refs/tags/" + name + "/v0.0.1"
-        self.old[name] = self.installed(self.current, name, "0.0.1", tree, LEGACY_REPO, old_ref, floating)
+        self.old[name] = self.installed(self.current, name, "0.0.1", tree, LEGACY_REPO, old_ref, floating,
+                                        extra_files=old_extra)
         v = "0.0.1" if same else "0.0.2"
-        new_tree = self.raw_skill(self.raw, name, v)
+        new_tree = self.raw_skill(self.raw, name, v, extra_files=new_extra)
         new_ref = "refs/tags/" + name + "/v" + v
-        self.fresh[name] = self.installed(self.incoming, name, v, new_tree, REPO, new_ref, False)
+        self.fresh[name] = self.installed(self.incoming, name, v, new_tree, REPO, new_ref, False,
+                                          extra_files=new_extra)
         root_tag = ("%040x" % (100 + len(self.history)))
         commit = ("%040x" % (200 + len(self.history)))
         skill_tag = root_tag if floating else ("%040x" % (300 + len(self.history)))
@@ -165,6 +176,82 @@ class MigrationTests(unittest.TestCase):
         with self.assertRaisesRegex(CatalogError, "BATCH_INPUT"):
             profile_batch_apply.manifest(result)
 
+
+    def test_upgrade_exact_old_new_inventories_and_renames(self):
+        self.add("alpha", old_extra=("legacy.txt",),
+                 new_extra=("notes/current.txt", "notes/extra.txt"))
+        self.add("beta", floating=True, same=True)
+        before = (self.current / lock.NAME).read_bytes()
+        incoming = (self.incoming / lock.NAME).read_bytes()
+        report = self.plan()
+        upgrade, same = report["records"]
+        self.assertEqual(upgrade["old_file_paths"],
+                         ["SKILL.md", "VERSION", "fixture.txt", "legacy.txt"])
+        self.assertEqual(upgrade["new_file_paths"],
+                         ["SKILL.md", "VERSION", "fixture.txt", "notes/current.txt", "notes/extra.txt"])
+        self.assertEqual(upgrade["replacement_file_paths"],
+                         sorted(set(upgrade["old_file_paths"]) | set(upgrade["new_file_paths"])))
+        self.assertNotIn("old_file_paths", same)
+        self.assertNotIn("new_file_paths", same)
+        self.assertEqual(report["plan_sha256"], m.fingerprint(
+            {k: v for k, v in report.items() if k != "plan_sha256"}))
+        self.assertFalse(report["apply_authorized"])
+        with self.assertRaisesRegex(CatalogError, "BATCH_INPUT"):
+            profile_batch_apply.manifest(report)
+        profile, stage, backup = self.current / "skills", self.incoming / "skills", self.root / "backup"
+        backup.mkdir()
+        old = ("0.0.1", upgrade["old_proof"]["stage_sha256"])
+        new = ("0.0.2", upgrade["new_proof"]["stage_sha256"])
+        def observed():
+            return m._observe_upgrade_layout(profile, stage, backup, upgrade, Budget())[0]
+        self.assertEqual(observed(), (old, new, None))
+        (profile / "alpha").rename(backup / "alpha")
+        self.assertEqual(observed(), (None, new, old))
+        (stage / "alpha").rename(profile / "alpha")
+        self.assertEqual(observed(), (new, None, old))
+        (profile / "alpha").rename(stage / "alpha")
+        self.assertEqual(observed(), (None, new, old))
+        (backup / "alpha").rename(profile / "alpha")
+        self.assertEqual(observed(), (old, new, None))
+        self.assertTrue((profile / "alpha/legacy.txt").is_file())
+        self.assertFalse((profile / "alpha/notes").exists())
+        self.assertEqual((self.current / lock.NAME).read_bytes(), before)
+        self.assertEqual((self.incoming / lock.NAME).read_bytes(), incoming)
+
+    def test_upgrade_refuses_unexpected_incoming_file(self):
+        self.add("alpha", new_extra=("notes/current.txt",))
+        (self.incoming / "skills/alpha/rogue.txt").write_bytes(b"not in public tree")
+        with self.assertRaises(CatalogError):
+            self.plan()
+
+    def test_upgrade_scope_rejects_missing_or_inconsistent_lists(self):
+        self.add("alpha", new_extra=("notes/current.txt",))
+        record = self.plan()["records"][0]
+        for changed in ({k: v for k, v in record.items() if k != "old_file_paths"},
+                        {**record, "replacement_file_paths": record["old_file_paths"]},
+                        {**record, "new_file_paths": list(reversed(record["new_file_paths"]))},
+                        {**record, "new_file_paths": record["new_file_paths"] + ["../outside"]}):
+            with self.subTest(changed=changed), self.assertRaises(CatalogError):
+                m._upgrade_copy_scopes(changed)
+
+    def test_upgrade_double_observation_refuses_drift(self):
+        self.add("alpha")
+        record = self.plan()["records"][0]
+        backup = self.root / "backup"
+        backup.mkdir()
+        real = m._observe_layout
+        calls = 0
+        def drift(*args, **kwargs):
+            nonlocal calls
+            result = real(*args, **kwargs)
+            calls += 1
+            if calls == 1:
+                (self.current / "skills/alpha").rename(backup / "alpha")
+            return result
+        with mock.patch.object(m, "_observe_layout", side_effect=drift):
+            with self.assertRaisesRegex(CatalogError, "UPGRADE_RECOVERY_CHANGED"):
+                m._observe_upgrade_layout(self.current / "skills", self.incoming / "skills",
+                                          backup, record, Budget())
 
     def same_version_lock_inputs(self):
         self.add("alpha", floating=True, same=True)
