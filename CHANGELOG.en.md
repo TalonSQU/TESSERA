@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.39 — Composed GitHub resource governance
+
+- Integrated advisory REST failure classification, bounded HTTP adapter, primary quota arithmetic, shared Git ref projection and composition with the existing planner. Unknown scope, stale evidence and conflicting operations defer; independent offline work remains available. 62/62 local methods (12+18+17+15), including 960 budget combinations, 128 tasks and two loopback HTTP tests. All ten source/test blobs match the tested package; full CI pending. No new transport, enforced global reservation, retry/apply authority or quota evasion. RU/EN, existing pins, workflow permissions and release intent retained. #176 #162 #165 #183.
+
 ## 0.1.38 — Tested mixed historical rollback interruptions
 
 - Added two disposable spawn tests: 22 forced exits at checked reverse mutation boundaries with 23 fresh observations, and refusal of a deliberately truncated upgrade journal. Reuses test-only dispatcher and crash helpers; preserves 16 untouched files and old/new copy identities without retrying an uncertain write. Exact-source CI pending; earlier partial-source Linux pilots do not replace it. No production apply, power-loss durability or Desktop isolation claim. #159.
