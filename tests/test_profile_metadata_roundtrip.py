@@ -291,7 +291,7 @@ class MixedRoundTripTests(ForwardRoundTripTests):
         return observer(profile, stage, backup, logs, self.case.current, forward, reverse,
                         m.canonical(report), report["plan_sha256"], before, incoming)
 
-    def execute_mixed_reverse_boundary(self, step, name):
+    def execute_mixed_reverse_boundary(self, step, name, *, after_mutation=None):
         """Test-only dispatch of one freshly observed boundary, never production apply."""
         observed = self.observe_mixed(step=True)
         self.assertEqual((observed["next_step"], observed["id"]), (step, name))
@@ -331,6 +331,8 @@ class MixedRoundTripTests(ForwardRoundTripTests):
                 pj._append_checked(root, {**expected, "phase": phases[step]}, prior,
                     mj.DIRECTIONS["REVERSE"], observe,
                     lambda raw: mj._parse_record(raw, expected), m.canonical, budget)
+        if after_mutation is not None:
+            after_mutation()
         return self.observe_mixed(step=True)
 
     def completed_forward(self):
