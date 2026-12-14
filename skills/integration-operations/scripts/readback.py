@@ -78,7 +78,7 @@ def load(path):
 def fingerprint(data):
     return hashlib.sha256(json.dumps(data, sort_keys=True, separators=(',', ':'), ensure_ascii=True, allow_nan=False).encode('ascii')).hexdigest()
 
-def reconcile(intent, receipt):
+def reconcile(intent, receipt, *, recovery_window=None):
     fields(intent, ('schema_version','profile','mode','source_sha256','target_scope_sha256','previous_state_sha256','desired_state_sha256','valid_from','valid_until'))
     require(type(intent['schema_version']) is int and intent['schema_version'] == 1, 'INVALID_SCHEMA')
     profile = intent['profile']
@@ -94,15 +94,23 @@ def reconcile(intent, receipt):
     intent_hash=fingerprint(intent)
     require(digest(receipt['intent_sha256']) == intent_hash,'INTENT_MISMATCH')
     outcome=receipt['outcome'];require(isinstance(outcome,str) and outcome in OUTCOMES,'INVALID_OUTCOME')
-    as_of=stamp(receipt['as_of']);require(start <= as_of <= end,'STALE_WINDOW')
+    as_of=stamp(receipt['as_of'])
+    if recovery_window is None:
+        require(start <= as_of <= end,'STALE_WINDOW')
+        observation_start=start
+    else:
+        fields(recovery_window, ('valid_from','valid_until'))
+        observation_start, observation_end = (stamp(recovery_window[k]) for k in ('valid_from','valid_until'))
+        require(start <= observation_start <= as_of <= observation_end and
+                0 < (observation_end-observation_start).total_seconds() <= 3600, 'RECOVERY_WINDOW')
     attempted=receipt['attempted_at']
     if outcome=='not-attempted':
         require(attempted is None,'ATTEMPT_MISMATCH')
         earliest=start
     else:
-        earliest=stamp(attempted);require(start <= earliest <= as_of,'ATTEMPT_TIME')
+        earliest=stamp(attempted);require(start <= earliest <= min(end, as_of),'ATTEMPT_TIME')
     observations=receipt['observations'];require(isinstance(observations,list) and len(observations)<=len(PROFILES[profile]),'OBSERVATION_COUNT')
-    states=[];last=earliest
+    states=[];last=max(earliest, observation_start)
     for index,row in enumerate(observations):
         fields(row,('phase','observed_at','target_scope_sha256','source_sha256','state_sha256'))
         require(row['phase']==PROFILES[profile][index],'PHASE_ORDER')
@@ -115,7 +123,12 @@ def reconcile(intent, receipt):
     elif states[0]==intent['desired_state_sha256']: status='TARGET_STATE_RECORDED'
     elif states[0]==intent['previous_state_sha256']: status='PREVIOUS_STATE_RECORDED_REVIEW'
     else: status='UNEXPECTED_STATE_RECORDED'
-    return {'status':status,'intent_sha256':intent_hash,'receipt_sha256':fingerprint(receipt),'profile':profile,'mode':intent['mode'],'outcome_recorded':outcome,'observations':len(states),'required_observations':len(PROFILES[profile]),'next_action':'INDEPENDENT_REVIEW' if status=='TARGET_STATE_RECORDED' else 'READ_ONLY_RECONCILIATION','write_authorized':False,'retry_authorized':False,'rollback_authorized':False,'production_verified':False,'source_authenticity':'NOT_VERIFIED','freshness_authority':'NOT_VERIFIED','exclusive_access':'NOT_VERIFIED','real_delivery':'NOT_VERIFIED'}
+    result = {'status':status,'intent_sha256':intent_hash,'receipt_sha256':fingerprint(receipt),'profile':profile,'mode':intent['mode'],'outcome_recorded':outcome,'observations':len(states),'required_observations':len(PROFILES[profile]),'next_action':'INDEPENDENT_REVIEW' if status=='TARGET_STATE_RECORDED' else 'READ_ONLY_RECONCILIATION','write_authorized':False,'retry_authorized':False,'rollback_authorized':False,'production_verified':False,'source_authenticity':'NOT_VERIFIED','freshness_authority':'NOT_VERIFIED','exclusive_access':'NOT_VERIFIED','real_delivery':'NOT_VERIFIED'}
+    if recovery_window is not None:
+        result.update(observation_window_kind='RECOVERY_READ_ONLY',
+                      recovery_window_sha256=fingerprint(recovery_window),
+                      original_write_window_extended=False)
+    return result
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)

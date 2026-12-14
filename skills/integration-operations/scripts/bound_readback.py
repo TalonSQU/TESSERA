@@ -59,7 +59,7 @@ def cf_state(row):
     return {'version': version}, (ident, created, version, source, strategy)
 
 
-def evaluate(expect, receipt):
+def evaluate(expect, receipt, *, recovery_window=None):
     fields(expect, ('schema_version', 'profile', 'mode', 'source_sha256', 'target',
                     'previous', 'desired', 'valid_from', 'valid_until'))
     require(type(expect['schema_version']) is int and expect['schema_version'] == 2, 'SCHEMA')
@@ -106,7 +106,7 @@ def evaluate(expect, receipt):
     normalized = {'schema_version': 1, 'intent_sha256': fingerprint(intent),
                   'outcome': receipt['outcome'], 'attempted_at': receipt['attempted_at'],
                   'as_of': receipt['as_of'], 'observations': projected}
-    result = reconcile(intent, normalized)
+    result = reconcile(intent, normalized, recovery_window=recovery_window)
     status = result['status']
     if profile == 'cloudflare-deployment' and len(metadata) == len(PROFILES[profile]):
         if len(set(metadata)) != 1:
