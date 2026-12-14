@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.7 — Added ScopeAnchor task contract
+
+- Optional offline CLI: template/check/compile, 11 ordered fields, bounded read, diagnostics without raw data, no file/decision writes or network calls. 27/27 Linux PASS, exact code, test and example blobs; structural validation, not task acceptance or authority. MIT, both copyrights retained. CI/tag/native pending. #212 #183.
+
 ## 0.0.6 — Clarified first release boundaries
 
 - Updated source version and advisory mode without autonomous integration. Helper code unchanged; CI pending.

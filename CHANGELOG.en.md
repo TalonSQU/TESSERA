@@ -4,6 +4,11 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.48 — Added ScopeAnchor task contract
+
+- Repository Workflow 0.0.7: optional Task Contract from #212, no eighth skill or second registry. Deterministic template/check/compile, 11-field structural validation, bounded read and explicit stdout. No file creation, command execution, model/quota changes or authority grant. Repeated 27/27 focused Linux tests PASS on exact archive; code, test and example match tested blobs. Both MIT copyrights retained; full CI, Windows/native, effectiveness and quota savings unverified. ScopeAnchor upstream unchanged and not deleted. #212 #183.
+- 0.1.47 accepted: main d28552a97c16dc6d7e83f037d41dbc56eba7638d, CI 49287262681 8/8 SUCCESS, annotated tags e634d214437e9c2721be99214c0522b904121275 / 965047941c1aa241b7321f08ea16ce55f1801a14 target exact main. Live/native remain NOT_VERIFIED.
+
 ## 0.1.47 — Added Cloudflare deployment reads
 
 - Integration Operations 0.0.2: IO03 R4, three narrow GETs (list/detail/list), independent account/Worker scope, one version with 100% of traffic, explicit --live, verified TLS, no redirects, retries or mutations. Retained all 98 tests and added 17; 115/115 Linux PASS, three new Git blobs match tested R4. No secrets or raw responses in output. Live API, token authority, global convergence, storage rollback and native use NOT_VERIFIED. CI and both tags pending. #209 #165 #183.
