@@ -4,6 +4,11 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.52 — Added test fixture integrity checks
+
+- Project Audit 0.0.11, #165/#160/#209/#183: optional Test Fixture Integrity, independent pin, single replacement of an existing node, exact reason and positive baseline before/after negative cases. 22/22 focused + 2/2 root cross-skill Linux tests on accepted IO06a source, 9 negative/10 positive calls, 8 reasons and two corruption controls. Four exact blobs; no new runtime/dependencies/authority. Full semantic coverage, CI/Windows/native pending.
+- 0.1.51 accepted: exact main b6583f640f430ebd3242546ab430eaf7d57af8f7, CI 49345294167 8/8 SUCCESS, annotated tags 219814721daed31ace9516805c017b479be0d6e9 / 7ecb556f872c026006f36499f47052da54a534d4 target main. IO06a 30/30 new methods in each Linux/Windows PR job; actual provider/owner/durable authority unverified.
+
 ## 0.1.51 — Added ambiguous mutation recovery
 
 - Integration Operations 0.0.3, IO06a #209: separate read-only observation window after the original attempt, independently pinned origin receipt, unchanged outcome/attempt and preserved original conflict. Later observation never extends write consent. CLI 3 for valid classification, 2 on refusal; no mutation, retry, rollback or authority. Repeated 145/145 Linux tests (115 retained + 30 new), four exact Git blobs, no new dependencies. Full CI/Windows/live/native and durable claim remain separate checks.
