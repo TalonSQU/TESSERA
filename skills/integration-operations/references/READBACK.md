@@ -2,7 +2,7 @@
 
 [**Русский — оригинал**](READBACK.md) | [English — перевод](READBACK.en.md)
 
-Python standard library. IO01/IO02 #209. Доверенные файлы и родители, без конкурентных писателей. JSON до 64 KiB, обычный конечный файл с одной hardlink, проверка symlink/reparse, дубликатов ключей и размеров; не песочница и не полный race guard.
+Python standard library. IO01–IO03 #209. Доверенные файлы и родители, без конкурентных писателей. JSON до 64 KiB, обычный конечный файл с одной hardlink, проверка symlink/reparse, дубликатов ключей и размеров; не песочница и не полный race guard.
 
 ## Offline
 
@@ -48,7 +48,19 @@ Exit 0 TARGET_STATE_RECORDED, 3 требуется read-only review/reconciliati
 python -B scripts/telegram_readonly.py --expect expect.json --live
 ```
 
-Фиксированный HTTPS api.telegram.org, getMe/getWebhookInfo дважды (4 вызова при завершении), TLS verification, redirect refused, SSLKEYLOGFILE refused, JSON до 64 KiB, 10 s на blocking operation, не полный deadline. Не переключает сеть и не повторяет запрос. Никаких setWebhook/deleteWebhook/getUpdates/sendMessage. Token Bot API шире read-only; ограничения обеспечивает код. Audit hooks, окружение и доверенный прокси могут видеть token URL. Отчёт только derived fields, hashes и pending counts, без исходного URL/token/error text. Не доказательство доставки, secret header, актуального исходного SHA или глобальной сходимости. Не поддерживает custom certificate, split traffic, webhook без явных allowed_updates/max_connections, произвольные endpoints, автоматический откат. Cloudflare live API пока не реализован. Не запускать против production без отдельного основания и одобрения.
+Фиксированный HTTPS api.telegram.org, getMe/getWebhookInfo дважды (4 вызова при завершении), TLS verification, redirect refused, SSLKEYLOGFILE refused, JSON до 64 KiB, 10 s на blocking operation, не полный deadline. Не переключает сеть и не повторяет запрос. Никаких setWebhook/deleteWebhook/getUpdates/sendMessage. Token Bot API шире read-only; ограничения обеспечивает код. Audit hooks, окружение и доверенный прокси могут видеть token URL. Отчёт только derived fields, hashes и pending counts, без исходного URL/token/error text. Не доказательство доставки, secret header, актуального исходного SHA или глобальной сходимости. Не поддерживает custom certificate, split traffic, webhook без явных allowed_updates/max_connections, произвольные endpoints, автоматический откат. Не запускать против production без отдельного основания и одобрения.
+
+## Разрешённое чтение Cloudflare
+
+Только собственный разрешённый тестовый Worker, доверенный процесс/CA/proxy и независимый свежий expectation schema v2 (пример tests/cf-expect.json). Отдельный токен с минимальным scope: Individual Workers Metadata Read-Only для выбранного Worker, если доступно; реальные права проверить отдельно. Секрет передаётся через утверждённую среду TESSERA_CLOUDFLARE_API_TOKEN, не аргументы/чат/лог.
+
+```text
+python -B scripts/cloudflare_readonly.py --expect expect.json --live
+```
+
+Фиксированный HTTPS api.cloudflare.com, GET list page=1/per_page=1, detail по ID первого deployment, повтор list. Первый элемент списка по документации обслуживает активный трафик. Требуется точное совпадение ID detail и одна версия со 100% трафика. TLS verification, redirect refused, SSLKEYLOGFILE refused, strict JSON 64 KiB, 10 s на blocking operation, не полный deadline, без повторов или смены сети. Без --live отказ до сети, exit 2. Только derived report; исходные account/deployment ID, автор, аннотации, токен и текст ошибок не выводятся. HTTP/response mismatch — отказ; exit 0 TARGET_STATE_RECORDED, 3 требуется review. Не доказывает авторство, фактические права токена, свежесть исходного SHA, глобальную сходимость, real delivery или storage rollback. Не поддерживает split traffic, write, retry, rollback. Не использовать production token для демонстрации. [Список](https://developers.cloudflare.com/api/workers/deployments/methods/list/) · [Детали](https://developers.cloudflare.com/api/workers/deployments/methods/get/) · [Минимальные права](https://developers.cloudflare.com/workers/authorization/workers/).
+
+R4: 115/115 Linux Python 3.13.5 тестов (98 + 17), 8/8 ранее повторённых CLI controls на синтетических входах. Exact три новых blob сверены; CI/тег/live/native ожидаются.
 
 ## Доказательства
 

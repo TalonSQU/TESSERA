@@ -4,6 +4,11 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.47 — Added Cloudflare deployment reads
+
+- Integration Operations 0.0.2: IO03 R4, three narrow GETs (list/detail/list), independent account/Worker scope, one version with 100% of traffic, explicit --live, verified TLS, no redirects, retries or mutations. Retained all 98 tests and added 17; 115/115 Linux PASS, three new Git blobs match tested R4. No secrets or raw responses in output. Live API, token authority, global convergence, storage rollback and native use NOT_VERIFIED. CI and both tags pending. #209 #165 #183.
+- 0.1.46 accepted: main fc7599590bfeafd336effa23cbf52cabb6c4baee, CI 49269435560 attempt 2 SUCCESS; first attempt DEP_OSV_UNAVAILABLE, gate not weakened. Annotated tags 4605c2708e7b8f9e9de07f0d4a29c499c11911c8 / 57e80723a34c05f9dc1be8cea570ad5ddefdfc0a point to exact main. Clarified separate FlowParity lifecycle completion (#203); native remains NOT_VERIFIED.
+
 ## 0.1.46 — Added Integration Operations
 
 - Seventh portable skill 0.0.1: IO01/IO02, read-only reconciliation of separately supplied scope and recorded Telegram/Cloudflare observations, optional narrow Telegram transport with explicit --live. Retained 94 focused R3 tests, unified bounded regular-file loading instead of the earlier simple open, added four controls; 98/98 local Linux PASS. Four runtime scripts, five test modules and one fixture match tested Git blobs. Python standard library, no new mandatory dependencies. No mutation, resend, rollback, automatic installation or production gate. Cloudflare transport, actual Telegram API, native, durable intent and real delivery NOT_VERIFIED. Full CI and both tags pending. #209 #165 #162 #183.

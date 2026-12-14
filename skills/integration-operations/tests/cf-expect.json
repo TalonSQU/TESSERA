@@ -1,0 +1,27 @@
+{
+  "desired": {
+    "version": "44444444-4444-4444-4444-444444444444"
+  },
+  "mode": "GITHUB",
+  "previous": {
+    "created_on": "2026-12-14T08:00:00Z",
+    "id": "11111111-1111-1111-1111-111111111111",
+    "source": "api",
+    "strategy": "percentage",
+    "versions": [
+      {
+        "percentage": 100,
+        "version_id": "33333333-3333-3333-3333-333333333333"
+      }
+    ]
+  },
+  "profile": "cloudflare-deployment",
+  "schema_version": 2,
+  "source_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "target": {
+    "account_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "worker": "fixture"
+  },
+  "valid_from": "2026-12-14T08:00:00Z",
+  "valid_until": "2026-12-14T09:00:00Z"
+}

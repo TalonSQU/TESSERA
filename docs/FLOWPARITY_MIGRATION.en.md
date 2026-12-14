@@ -20,3 +20,7 @@ Source integration accepted: catalog 0.1.40, later 0.1.44 CI [49247822854](https
 Owner chose deletion after integration rather than archival. Before deletion: accept this migration notice on verified main; retain the private bundle and release metadata, check for wiki/unaccounted LFS and old installations/consumers; preserve or migrate any found under an agreed plan. Do not change upstream after backup without a fresh mirror. Recheck ID and refs immediately before deletion. Owner uses standard GitHub UI, not this skill. Native testing during normal TESSERA use remains a separate observation, not a mandatory separate pilot. Do not claim deletion until confirmed.
 
 [Issue #203](https://github.com/TalonSQU/TESSERA/issues/203) — current evidence and open conditions. [GitHub: backup](https://docs.github.com/en/repositories/archiving-a-github-repository/backing-up-a-repository), [delete](https://docs.github.com/en/repositories/creating-and-managing-repositories/deleting-a-repository).
+
+## 14 Dec 2026 — completion
+
+Owner reported deleting TalonSQU/FlowParity; authenticated GitHub API returns 404. Combined observation and owner report confirm retirement; #203 closed. Backup OWNER_REPORTED, external consumer inventory not exhaustive, actual native use NOT_VERIFIED. Do not automatically restore the separate repository or old pins.
