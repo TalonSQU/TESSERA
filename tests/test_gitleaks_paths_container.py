@@ -1,7 +1,10 @@
 import collections
 import io
 import pathlib
+import shutil
+import subprocess
 import sys
+import tempfile
 import unittest
 from unittest import mock
 
@@ -38,6 +41,28 @@ class PathsContainerTests(unittest.TestCase):
         self.assertIn("--network=none", args)
         with self.assertRaises(RuntimeError):
             transport.args_for("fixture", pathlib.PurePosixPath("/tmp/stage"), mode="unknown")
+
+    def test_staged_import_closure(self):
+        # Exercise only the actual staged modules in a fresh isolated interpreter,
+        # not imports from the host checkout. No Docker or scanner execution here.
+        source = pathlib.Path(transport.__file__).resolve().parent
+        for mode, entry in (("content", "check_gitleaks_container"),
+                            ("paths", "check_gitleaks_paths_container")):
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as folder:
+                root = pathlib.Path(folder)
+                for module in transport.modules_for(mode):
+                    shutil.copyfile(source / module, root / module)
+                code = ("import sys, importlib; sys.path.insert(0, sys.argv[1]); "
+                        "importlib.import_module(sys.argv[2])")
+                args = [sys.executable, "-I", "-B", "-c", code, str(root), entry]
+                result = subprocess.run(args, cwd=root, capture_output=True, timeout=30)
+                self.assertEqual(result.returncode, 0)
+                if mode == "paths":
+                    (root / "history_ref_witness.py").unlink()
+                    result = subprocess.run(args, cwd=root, capture_output=True, timeout=30)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn(b"history_ref_witness", result.stderr)
+        self.assertNotIn("history_ref_witness.py", transport.modules_for("content"))
 
     def test_batch_limits(self):
         with mock.patch.object(c, "BATCH_COUNT", 3), mock.patch.object(c, "BATCH_BYTES", 4):

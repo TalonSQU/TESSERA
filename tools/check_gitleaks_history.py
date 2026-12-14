@@ -16,6 +16,7 @@ import tempfile
 import time
 
 from check_gitleaks_review import VERSION, MAX_FILE, synthetic_marker, scan
+from history_ref_witness import capture
 from check_nvidia_tier1 import require
 from check_official_local_install import InstallCheckError, fixture_env
 
@@ -107,22 +108,30 @@ def partition(blobs, index):
     return result
 
 
-def shard_context(blobs, index, head):
+def shard_context(blobs, index, head, refs_sha256):
     require(isinstance(head, str) and OID.fullmatch(head), "HISTORY_SHARD_HEAD")
+    require(isinstance(refs_sha256, str) and re.fullmatch(r"[0-9a-f]{64}", refs_sha256),
+            "HISTORY_SHARD_REF_DIGEST")
     part = partition(blobs, index)
-    return part, {"schema_version": 1, "head": head, "index": index,
+    return part, {"schema_version": 2, "head": head, "index": index,
+                  "refs_sha256": refs_sha256,
                   "count": SHARD_COUNT, "full_snapshot_sha256": history_snapshot(blobs),
                   "full_blobs": len(blobs), "full_bytes": sum(blobs.values()),
                   "shard_snapshot_sha256": history_snapshot(part)}
+
+
+def capture_sharded_inventory(repo, env):
+    return capture(repo, env, git=git, require=require, oid=OID,
+                   max_objects=MAX_OBJECTS, max_blobs=SHARDED_MAX_BLOBS,
+                   blob_metadata=blob_metadata)
 
 
 def scoped_inventory(repo, env, index):
     if index is None:
         return inventory(repo, env), None
     require(type(index) is int and 0 <= index < SHARD_COUNT, "HISTORY_SHARD_INDEX")
-    head = git(repo, env, "rev-parse", "HEAD").strip().decode("ascii")
-    blobs = inventory(repo, env, max_blobs=SHARDED_MAX_BLOBS)
-    return shard_context(blobs, index, head)
+    head, blobs, refs_sha256 = capture_sharded_inventory(repo, env)
+    return shard_context(blobs, index, head, refs_sha256)
 
 
 def validate_blob(content, oid, size):

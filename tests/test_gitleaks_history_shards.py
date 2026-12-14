@@ -16,9 +16,10 @@ class HistoryShardTests(unittest.TestCase):
     def setUp(self):
         self.blobs = {f"{i:040x}": i for i in range(7)}
         self.head = "f" * 40
+        self.refs = "c" * 64
 
     def receipt(self, index):
-        part, context = h.shard_context(self.blobs, index, self.head)
+        part, context = h.shard_context(self.blobs, index, self.head, self.refs)
         empty = sum(v == 0 for v in part.values())
         return {"execution": "PASS", "scope": "HISTORY_SHARD_DOCKER_ONLY",
                 "shard": context, "by_rule": [{"rule": "synthetic-rule", "count": index + 1}],
@@ -43,7 +44,7 @@ class HistoryShardTests(unittest.TestCase):
         return host, isolated
 
     def test_pilot_full_baseline_and_shard_measurements(self):
-        result = a.aggregate(self.blobs, self.head, [self.receipt(0), self.receipt(1)])
+        result = a.aggregate(self.blobs, self.head, self.refs, [self.receipt(0), self.receipt(1)])
         host, isolated = self.baseline(result)
         compare = a.compare_baseline(result, host, isolated)
         self.assertEqual(compare["baseline_parity"], "PASS")
@@ -52,7 +53,7 @@ class HistoryShardTests(unittest.TestCase):
         self.assertEqual(result["sum_combined_shard_seconds"], 6)
 
     def test_pilot_rejects_mixed_snapshot_and_rule_totals(self):
-        result = a.aggregate(self.blobs, self.head, [self.receipt(0), self.receipt(1)])
+        result = a.aggregate(self.blobs, self.head, self.refs, [self.receipt(0), self.receipt(1)])
         host, isolated = self.baseline(result)
         for key, value in (("snapshot_sha256", "0" * 64), ("by_rule", []),
                            ("distinct_blobs", 1), ("elapsed_seconds", h.MAX_SECONDS)):
@@ -103,7 +104,7 @@ class HistoryShardTests(unittest.TestCase):
                 h.partition(bad, 0)
 
     def test_aggregate_requires_both_and_sums_counts(self):
-        result = a.aggregate(self.blobs, self.head, [self.receipt(1), self.receipt(0)])
+        result = a.aggregate(self.blobs, self.head, self.refs, [self.receipt(1), self.receipt(0)])
         self.assertEqual(result["distinct_blobs"], len(self.blobs))
         self.assertEqual(result["empty"], 1)
         self.assertEqual(result["bytes_scanned"], sum(self.blobs.values()))
@@ -117,28 +118,29 @@ class HistoryShardTests(unittest.TestCase):
                         [self.receipt(0), {**self.receipt(1),
                                           "scope": "DISTINCT_REACHABLE_UTF8_BLOBS_DOCKER"}]):
             with self.assertRaises(h.InstallCheckError):
-                a.aggregate(self.blobs, self.head, reports)
+                a.aggregate(self.blobs, self.head, self.refs, reports)
 
     def test_aggregate_mixed_inventory_head_and_bad_counts_refused(self):
         for key, value in (("head", "e" * 40), ("full_snapshot_sha256", "0" * 64),
-                           ("shard_snapshot_sha256", "0" * 64), ("count", True)):
+                           ("shard_snapshot_sha256", "0" * 64), ("refs_sha256", "0" * 64),
+                           ("schema_version", 1), ("count", True)):
             bad = self.receipt(1)
             bad["shard"][key] = value
             with self.subTest(key=key), self.assertRaisesRegex(h.InstallCheckError, "WITNESS"):
-                a.aggregate(self.blobs, self.head, [self.receipt(0), bad])
+                a.aggregate(self.blobs, self.head, self.refs, [self.receipt(0), bad])
         for key, value in (("distinct_blobs", 0), ("bytes_scanned", 0), ("empty", True),
                            ("host_parity", "FAIL"), ("findings", 0), ("batches", 2),
                            ("elapsed_seconds", float("nan")), ("elapsed_seconds", 10 ** 400),
                            ("elapsed_seconds", c.DEADLINE)):
             bad = {**self.receipt(1), key: value}
             with self.subTest(key=key), self.assertRaises(h.InstallCheckError):
-                a.aggregate(self.blobs, self.head, [self.receipt(0), bad])
+                a.aggregate(self.blobs, self.head, self.refs, [self.receipt(0), bad])
 
     def test_aggregate_rejects_duplicate_rules_and_unknown_fields(self):
         for bad in ({**self.receipt(1), "by_rule": self.receipt(1)["by_rule"] * 2},
                     {**self.receipt(1), "private": "fixture"}):
             with self.assertRaises(h.InstallCheckError):
-                a.aggregate(self.blobs, self.head, [self.receipt(0), bad])
+                a.aggregate(self.blobs, self.head, self.refs, [self.receipt(0), bad])
 
     def test_report_reader_rejects_duplicate_key_and_wrong_prefix(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -153,7 +155,7 @@ class HistoryShardTests(unittest.TestCase):
                     a.read_report(path)
 
     def test_host_shard_report_cannot_be_used_for_other_shard_or_default(self):
-        part, context = h.shard_context(self.blobs, 0, self.head)
+        part, context = h.shard_context(self.blobs, 0, self.head, self.refs)
         host = {"execution": "PASS", "version": h.VERSION, "scope": "HISTORY_SHARD_HOST_ONLY",
                 "removed_marker_fixture": "PASS",
                 "history": {"shard": context, "snapshot_sha256": h.history_snapshot(part)}}
@@ -164,7 +166,7 @@ class HistoryShardTests(unittest.TestCase):
             self.assertEqual(c.read_host(path, part, context), host["history"])
             with self.assertRaises(h.InstallCheckError):
                 c.read_host(path, part)
-            other, other_context = h.shard_context(self.blobs, 1, self.head)
+            other, other_context = h.shard_context(self.blobs, 1, self.head, self.refs)
             with self.assertRaises(h.InstallCheckError):
                 c.read_host(path, other, other_context)
 
@@ -198,13 +200,19 @@ class HistoryShardTests(unittest.TestCase):
             h.git(root, env, "add", ".")
             h.git(root, env, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
                   "commit", "-qm", "fixture")
-            self.blobs = h.inventory(root, env)
-            self.head = h.git(root, env, "rev-parse", "HEAD").strip().decode("ascii")
+            self.head, self.blobs, self.refs = h.capture_sharded_inventory(root, env)
             paths = [root / f"report-{i}" for i in range(h.SHARD_COUNT)]
             for i, path in enumerate(paths):
                 path.write_bytes(a.PREFIX + json.dumps(self.receipt(i)).encode() + b"\n")
             result = a.accept(root, paths, self.head)
             self.assertEqual(result["distinct_blobs"], len(self.blobs))
+            self.assertEqual(result["refs_sha256"], self.refs)
+            h.git(root, env, "branch", "same-content")
+            self.assertEqual(h.inventory(root, env), self.blobs)
+            with self.assertRaisesRegex(h.InstallCheckError, "SHARD_WITNESS"):
+                a.accept(root, paths, self.head)
+            h.git(root, env, "branch", "-D", "same-content")
+            self.assertEqual(a.accept(root, paths, self.head), result)
             with self.assertRaisesRegex(h.InstallCheckError, "SHARD_HEAD"):
                 a.accept(root, paths, "0" * 40)
             (root / "new.txt").write_bytes(b"fixture extra")
@@ -218,14 +226,14 @@ class HistoryShardTests(unittest.TestCase):
     def test_accept_refuses_inventory_change_after_aggregation(self):
         with tempfile.TemporaryDirectory() as folder:
             root = pathlib.Path(folder)
-            with mock.patch.object(a, "git", return_value=self.head.encode()), \
-                    mock.patch.object(a, "inventory", side_effect=[self.blobs, {}]), \
+            with mock.patch.object(a, "capture_sharded_inventory", side_effect=[
+                    (self.head, self.blobs, self.refs), (self.head, {}, self.refs)]), \
                     mock.patch.object(a, "read_report", side_effect=[self.receipt(0), self.receipt(1)]):
                 with self.assertRaisesRegex(h.InstallCheckError, "SHARD_REFS_CHANGED"):
                     a.accept(root, [root / "r0", root / "r1"], self.head)
 
     def test_host_shard_strict_context_types(self):
-        part, context = h.shard_context(self.blobs, 0, self.head)
+        part, context = h.shard_context(self.blobs, 0, self.head, self.refs)
         host = {"execution": "PASS", "version": h.VERSION, "scope": "HISTORY_SHARD_HOST_ONLY",
                 "removed_marker_fixture": "PASS",
                 "history": {"shard": {**context, "index": False},
@@ -238,9 +246,9 @@ class HistoryShardTests(unittest.TestCase):
                 c.read_host(path, part, context)
 
     def test_shard_review_refuses_full_inventory_change(self):
-        part, context = h.shard_context(self.blobs, 0, self.head)
+        part, context = h.shard_context(self.blobs, 0, self.head, self.refs)
         with mock.patch.object(h, "scoped_inventory", side_effect=[
-                (part, context), (part, {**context, "full_snapshot_sha256": "0" * 64})]), \
+                (part, context), (part, {**context, "refs_sha256": "0" * 64})]), \
                 mock.patch.object(h, "checked_blob_batch",
                                   side_effect=lambda r, e, batch: [(oid, n, b"x" * n) for oid, n in batch]), \
                 mock.patch.object(h, "scan", return_value=({}, b"", b"")):

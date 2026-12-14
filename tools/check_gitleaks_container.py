@@ -146,10 +146,15 @@ def accept(repo, cli, host_file):
             "history": "NOT_RUN", "path_specific_rules": "NOT_RUN"}
 
 
-def run_records(cli, records, timeout=300, *, mode="content"):
+def modules_for(mode):
     require(mode in ("content", "paths"), "CONTAINER_MODE_INVALID")
-    modules = MODULES if mode == "content" else MODULES + (
-        "check_gitleaks_paths_container.py", "check_gitleaks_paths.py", "check_gitleaks_history.py")
+    return MODULES if mode == "content" else MODULES + (
+        "check_gitleaks_paths_container.py", "check_gitleaks_paths.py", "check_gitleaks_history.py",
+        "history_ref_witness.py")
+
+
+def run_records(cli, records, timeout=300, *, mode="content"):
+    modules = modules_for(mode)
     with tempfile.TemporaryDirectory(prefix="tessera-isolated-") as folder:
         home = pathlib.Path(folder)
         stage = home / "stage"
