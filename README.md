@@ -20,12 +20,13 @@
 | --- | --- | --- |
 | [Design Direction](skills/design-direction/README.md) | Индивидуальный дизайн, цветовой контракт и узкий архив PNG | 0.0.2 — принят в каталог; native и production не подтверждены |
 | [FlowParity](skills/flow-parity/README.md) | Функциональный паритет, пользовательские сценарии, доказательная приёмка | 0.0.1 — принят в каталог; native discovery не подтверждён |
+| [Integration Operations](skills/integration-operations/README.md) | Сверка интеграций Telegram/Cloudflare, ограниченное чтение Bot API | 0.0.1 — кандидат; live/native не подтверждены |
 | [Microversion Release](skills/microversion-release/README.md) | Микроверсии, обязательные аннотированные Git-теги релизов, переносимость между агентами | 0.0.13 — обновлены адреса установки; ручная микроверсионность и проверка тегов |
 | [Project Audit](skills/project-audit/README.md) | Доказательный аудит, инвентаризация метаданных и Git | 0.0.9 — обновлена ссылка на доказательства; доказательный аудит без автоматических исправлений |
 | [Repository Workflow](skills/repository-workflow/README.md) | Локальный Git и GitHub, независимые задачи, CI, интеграция и технический долг | 0.0.6 — проверенный pin; рекомендательное планирование и Git-процесс |
 | [Project Cleanup](skills/project-cleanup/README.md) | Инвентаризация, безопасная очистка локального проекта и GitHub, контроль роста | 0.0.5 — проверенный pin; read-only инвентаризация и REVIEW-план |
 
-Таблица соответствует текущему CATALOG.json; четыре исторических pin сохранены, добавлены FlowParity и Design Direction. [Переход FlowParity](https://github.com/TalonSQU/TESSERA/blob/main/docs/FLOWPARITY_MIGRATION.md): канонический источник — TESSERA, отдельный пилот заменён обычным использованием владельцем; исходный репозиторий пока не удалён. Опубликованный Release v0.1.1 не включает два новых навыка. Microversion Release и Project Audit изменены только документально; клиентские испытания относятся к исторической базе v0.0.133. Используйте новые pin только после проверки CI и аннотированных тегов. [Исторические pin и SHA](https://github.com/TalonSQU/TESSERA/blob/v0.1.1/docs/AGENT_PILOT.md).
+Таблица соответствует текущему CATALOG.json; четыре исторических pin сохранены, добавлены FlowParity, Design Direction и Integration Operations. [Переход FlowParity](https://github.com/TalonSQU/TESSERA/blob/main/docs/FLOWPARITY_MIGRATION.md): канонический источник — TESSERA, отдельный пилот заменён обычным использованием владельцем; исходный репозиторий пока не удалён. Опубликованный Release v0.1.1 не включает три новых навыка. Microversion Release и Project Audit изменены только документально; клиентские испытания относятся к исторической базе v0.0.133. Используйте новые pin только после проверки CI и аннотированных тегов. [Исторические pin и SHA](https://github.com/TalonSQU/TESSERA/blob/v0.1.1/docs/AGENT_PILOT.md).
 
 ## 02 / Быстрый старт
 

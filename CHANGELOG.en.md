@@ -4,6 +4,11 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.46 — Added Integration Operations
+
+- Seventh portable skill 0.0.1: IO01/IO02, read-only reconciliation of separately supplied scope and recorded Telegram/Cloudflare observations, optional narrow Telegram transport with explicit --live. Retained 94 focused R3 tests, unified bounded regular-file loading instead of the earlier simple open, added four controls; 98/98 local Linux PASS. Four runtime scripts, five test modules and one fixture match tested Git blobs. Python standard library, no new mandatory dependencies. No mutation, resend, rollback, automatic installation or production gate. Cloudflare transport, actual Telegram API, native, durable intent and real delivery NOT_VERIFIED. Full CI and both tags pending. #209 #165 #162 #183.
+- 0.1.45 accepted: main 037e9c6231a7d05ba8606fabbf8a9da45930562d, CI 49255718915 8/8 SUCCESS, annotated tag b7da3afeb2d823c5d0e359a380343b0d6c08649f.
+
 ## 0.1.45 — Recorded FlowParity migration
 
 - Added RU/EN migration notice, exact historical Git/Release identifiers and owner-reported backup boundaries. Separate native trial replaced with normal TESSERA use by owner decision; native remains NOT_VERIFIED. Source repository not deleted; wiki/consumers require review. Updated README and roadmap including #209; no skill, pin or runtime changes. Full CI pending. #203 #183 #187.

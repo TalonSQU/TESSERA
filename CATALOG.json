@@ -15,6 +15,12 @@
       "ref": "refs/tags/flow-parity/v0.0.1"
     },
     {
+      "id": "integration-operations",
+      "path": "skills/integration-operations",
+      "version": "0.0.1",
+      "ref": "refs/tags/integration-operations/v0.0.1"
+    },
+    {
       "id": "microversion-release",
       "path": "skills/microversion-release",
       "version": "0.0.13",
