@@ -4,6 +4,11 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.51 — Added ambiguous mutation recovery
+
+- Integration Operations 0.0.3, IO06a #209: separate read-only observation window after the original attempt, independently pinned origin receipt, unchanged outcome/attempt and preserved original conflict. Later observation never extends write consent. CLI 3 for valid classification, 2 on refusal; no mutation, retry, rollback or authority. Repeated 145/145 Linux tests (115 retained + 30 new), four exact Git blobs, no new dependencies. Full CI/Windows/live/native and durable claim remain separate checks.
+- 0.1.50 accepted: exact main 05b620536df188470f9af2cfc7527bc7c12dbdbd, CI 49335652471 8/8 SUCCESS; annotated tags 9b3802ccb906057e529606203a4aa6d60b68d01c and 07972bd7840be0a0f44fb8aeffdf9405325b78a1 target main. Semantic adapter grants no authority.
+
 ## 0.1.50 — Added semantic evidence adapter
 
 - Project Audit 0.0.10, #160/#165/#162/#183: separate process, exit and semantics for narrow SDK Probe (negative) and OSV/PyPI toolchain formats. Repo/workflow/run/attempt/job/event/base/head/checkout binding; unknown fields prevent positive classification. Strict bounded JSON, exact target/hash/count, controls, order and coverage; no raw log echo. Existing Evidence Core unchanged, register emits OBSERVATION only, never CHECK/PASS or authority. 46/46 Linux Python 3.13.5, two reconstructed public reports and synthetic negative controls; full CI/Windows/native and trusted harvesting pending. No new libraries, skills or network operations.
