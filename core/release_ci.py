@@ -26,6 +26,9 @@ JOB_PROFILES = {
     "source": REQUIRED_JOBS + PARALLEL_JOBS + (SOURCE_JOB,),
     "current": REQUIRED_JOBS + PARALLEL_JOBS + (SOURCE_JOB, WINDOWS_JOB),
 }
+JOB_PROFILES["sharded"] = JOB_PROFILES["current"] + ("history_shard_0", "history_shard_1")
+TESSERA_REPOSITORY = "TalonSQU/TESSERA"
+TESSERA_REPOSITORY_ID = 1469133234
 CATALOG_VERSION = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\Z")
 
 
@@ -40,6 +43,8 @@ def catalog_job_profile(version: str) -> str:
     major, minor, patch = map(int, version.split("."))
     if minor > 99:
         raise CIEvidenceError("CI_CATALOG_VERSION_INVALID")
+    if (major, minor, patch) >= (0, 1, 20):
+        return "sharded"
     if (major, minor) != (0, 0) or patch >= 76:
         return "current"
     if patch >= 72:
@@ -150,7 +155,10 @@ def validate_ci_evidence(
         jobs = []
     # Never infer the required checks from jobs present in the API response.
     required_jobs = JOB_PROFILES[job_profile]
-    known_jobs = set(JOB_PROFILES["current"])
+    known_jobs = set(JOB_PROFILES["sharded"] if repository == TESSERA_REPOSITORY
+                     or job_profile == "sharded" else JOB_PROFILES["current"])
+    if job_profile == "sharded" and len(jobs) != len(required_jobs):
+        problems.append("CI_JOBS_INCOMPLETE")
     relevant: dict[str, dict[str, Any]] = {}
     for item in jobs:
         if not isinstance(item, dict):
@@ -208,10 +216,13 @@ def verify_github_ci(
     parameters(repository, run_id, commit_sha)
     if not isinstance(job_profile, str) or job_profile not in JOB_PROFILES:
         raise CIEvidenceError("CI_JOB_PROFILE_INVALID")
+    if job_profile == "sharded" and repository != TESSERA_REPOSITORY:
+        raise CIEvidenceError("CI_JOB_PROFILE_INVALID")
     root = "https://api.github.com/repos/" + repository + "/actions/runs/" + str(run_id)
     try:
         run = request_json(root)
         jobs_data = request_json(root + "/jobs?per_page=100")
+        after = request_json(root) if job_profile == "sharded" else None
     except CIEvidenceError as exc:
         return {
             "schema_version": 1,
@@ -222,7 +233,222 @@ def verify_github_ci(
             "release_readiness": "NOT_VERIFIED",
             "problems": [str(exc)],
         }
+    if job_profile == "sharded":
+        expect = {"repository": repository, "repository_id": TESSERA_REPOSITORY_ID,
+                  "run_id": run_id, "commit_sha": commit_sha, "branch": "main", "event": "push",
+                  "pr_id": None, "pr_number": None, "base_sha": None}
+        review = review_current_ci(expect, run, jobs_data, after)
+        matched = review["status"] == "CI_EVIDENCE_MATCH"
+        observed = run if type(run) is dict else {}
+        attempt = observed.get("run_attempt")
+        return {"schema_version": 1, "repository": repository, "run_id": run_id,
+                "expected_commit_sha": commit_sha, "observed_commit_sha": observed.get("head_sha"),
+                "run_attempt": attempt if type(attempt) is int else None,
+                "job_profile": job_profile, "required_jobs": list(JOB_PROFILES[job_profile]),
+                "ci_status": "PASS" if matched else "BLOCKED", "release_readiness": "NOT_VERIFIED",
+                "problems": [] if matched else [review["reason"]], "observation_review": review}
     return validate_ci_evidence(
         run, jobs_data, repository=repository, run_id=run_id, commit_sha=commit_sha,
         job_profile=job_profile,
     )
+
+
+# Exact TESSERA two-shard workflow, selected from trusted catalog VERSION.
+SHARDED_JOBS = JOB_PROFILES["sharded"]
+ACTIVE = frozenset({"queued", "in_progress", "waiting", "pending", "requested"})
+FAILED = frozenset({"failure", "cancelled", "timed_out", "action_required", "startup_failure", "stale", "neutral", "skipped"})
+
+
+def review_current_ci(expect, before, jobs_data, after):
+    """Classify supplied observations of the current sharded workflow.
+
+    No network, merge, reservation, tag inspection or release authority.
+    Caller independently selects repo/commit/run/PR and captures run/jobs/run.
+    An exact repeat of projected observations does not prove atomicity.
+    """
+    def result(state, code, observed=0):
+        return {"status": state, "reason": code, "observed_jobs": observed,
+                "expected_jobs": len(SHARDED_JOBS), "policy": "SHARDED_EXPLICIT",
+                "write_authorized": False, "merge_authorized": False,
+                "tag_verified": False, "release_readiness": "NOT_VERIFIED",
+                "snapshot_atomicity": "NOT_VERIFIED", "snapshot_freshness": "NOT_VERIFIED",
+                "source_authority": "NOT_VERIFIED"}
+
+    def positive(value):
+        return type(value) is int and value > 0
+
+    def obj(value):
+        return value if type(value) is dict else {}
+
+    def repo(value, full=True):
+        row = obj(value)
+        return (row.get("id"), row.get("full_name")) if full else row.get("id")
+
+    def link(row):
+        row = obj(row)
+        h, b = obj(row.get("head")), obj(row.get("base"))
+        return (row.get("id"), row.get("number"), h.get("ref"), h.get("sha"),
+                repo(h.get("repo"), False), b.get("ref"), b.get("sha"), repo(b.get("repo"), False))
+
+    try:
+        if type(expect) is not dict or set(expect) != {"repository", "repository_id", "run_id", "commit_sha", "branch", "event", "pr_id", "pr_number", "base_sha"}:
+            return result("BLOCKED", "CI_EXPECTATION_INVALID")
+        name, rid, run_id, sha = (expect[k] for k in ("repository", "repository_id", "run_id", "commit_sha"))
+        parameters(name, run_id, sha)
+        branch, event, pr_id, pr_number, base_sha = (expect[k] for k in ("branch", "event", "pr_id", "pr_number", "base_sha"))
+        if not positive(rid) or not isinstance(branch, str) or not 1 <= len(branch) <= 200:
+            return result("BLOCKED", "CI_EXPECTATION_INVALID")
+        if event == "push":
+            if branch != "main" or any(x is not None for x in (pr_id, pr_number, base_sha)):
+                return result("BLOCKED", "CI_EXPECTATION_INVALID")
+        elif event == "pull_request":
+            if branch == "main" or not positive(pr_id) or not positive(pr_number) or not isinstance(base_sha, str) or not SHA.fullmatch(base_sha):
+                return result("BLOCKED", "CI_EXPECTATION_INVALID")
+        else:
+            return result("BLOCKED", "CI_EXPECTATION_INVALID")
+        if type(before) is not dict or type(after) is not dict or type(jobs_data) is not dict:
+            return result("BLOCKED", "CI_DATA_INVALID")
+        def observation(row):
+            prs = row.get("pull_requests")
+            if type(prs) is not list or len(prs) > 100:
+                raise CIEvidenceError("CI_PR_LINK_INVALID")
+            return (row.get("id"), repo(row.get("repository")), repo(row.get("head_repository")),
+                    row.get("head_sha"), row.get("head_branch"), row.get("event"), row.get("path"),
+                    row.get("status"), row.get("conclusion"), row.get("run_attempt"), tuple(map(link, prs)))
+        first, last = observation(before), observation(after)
+        expected_identity = (run_id, (rid, name), (rid, name), sha, branch, event, EXPECTED_WORKFLOW)
+        # Avoid bool/int equality accepting malformed provider identities.
+        for raw, value in ((before, first), (after, last)):
+            if (value[:7] != expected_identity or not positive(raw.get("id")) or
+                    not positive(obj(raw.get("repository")).get("id")) or
+                    not positive(obj(raw.get("head_repository")).get("id")) or not positive(raw.get("run_attempt"))):
+                return result("BLOCKED", "CI_RUN_IDENTITY")
+            if event == "pull_request":
+                expected_link = (pr_id, pr_number, branch, sha, rid, "main", base_sha, rid)
+                if value[-1] != (expected_link,):
+                    return result("BLOCKED", "CI_PR_LINK_INVALID")
+                item = raw["pull_requests"][0]
+                if not all(positive(x) for x in (item.get("id"), item.get("number"), obj(obj(item.get("head")).get("repo")).get("id"), obj(obj(item.get("base")).get("repo")).get("id"))):
+                    return result("BLOCKED", "CI_PR_LINK_INVALID")
+        if first != last:
+            return result("REOBSERVE", "CI_RUN_CHANGED")
+        state, conclusion, attempt = first[7:10]
+        if not isinstance(state, str) or (state not in ACTIVE and state != "completed"):
+            return result("BLOCKED", "CI_STATUS_INVALID")
+        if (state in ACTIVE and conclusion is not None) or (state == "completed" and (not isinstance(conclusion, str) or conclusion not in FAILED | {"success"})):
+            return result("BLOCKED", "CI_STATUS_INVALID")
+        rows, total = jobs_data.get("jobs"), jobs_data.get("total_count")
+        if type(rows) is not list or type(total) is not int or total != len(rows) or not 0 <= total <= len(SHARDED_JOBS):
+            return result("BLOCKED", "CI_JOBS_INCOMPLETE")
+        names, ids, outcomes = set(), set(), {}
+        tag = REQUIRED_JOBS[1]
+        for row in rows:
+            if type(row) is not dict:
+                return result("BLOCKED", "CI_JOB_INVALID")
+            name_j, jid = row.get("name"), row.get("id")
+            if not isinstance(name_j, str) or name_j not in SHARDED_JOBS or name_j in names or not positive(jid) or jid in ids:
+                return result("BLOCKED", "CI_JOB_SET_INVALID")
+            if (not positive(row.get("run_id")) or row["run_id"] != run_id or row.get("head_sha") != sha or
+                    not positive(row.get("run_attempt")) or row["run_attempt"] != attempt):
+                return result("BLOCKED", "CI_JOB_IDENTITY")
+            names.add(name_j); ids.add(jid)
+            status, end = row.get("status"), row.get("conclusion")
+            if not isinstance(status, str) or (status not in ACTIVE and status != "completed"):
+                return result("BLOCKED", "CI_JOB_STATUS_INVALID")
+            if (status in ACTIVE and end is not None) or (status == "completed" and (not isinstance(end, str) or end not in FAILED | {"success"})):
+                return result("BLOCKED", "CI_JOB_STATUS_INVALID")
+            outcomes[name_j] = (status, end)
+        if state in ACTIVE:
+            if any(s == "completed" and c != ("skipped" if event == "pull_request" and n == tag else "success") for n, (s,c) in outcomes.items()):
+                return result("WAIT_CI", "CI_ACTIVE_WITH_UNSUCCESSFUL_JOB", total)
+            return result("WAIT_CI", "CI_ACTIVE", total)
+        if conclusion != "success":
+            return result("CI_FAILED", "CI_RUN_UNSUCCESSFUL", total)
+        if names != set(SHARDED_JOBS):
+            return result("BLOCKED", "CI_REQUIRED_JOB_MISSING", total)
+        if any(outcomes[n] != ("completed", "skipped" if event == "pull_request" and n == tag else "success") for n in SHARDED_JOBS):
+            return result("BLOCKED", "CI_REQUIRED_JOB_NOT_SUCCESSFUL", total)
+        if event == "push":
+            # Reuse the canonical versioned main verifier. Never mutate the input.
+            verified = validate_ci_evidence(before, jobs_data, repository=expect["repository"], run_id=run_id, commit_sha=sha, job_profile="sharded")
+            if verified["ci_status"] != "PASS":
+                return result("BLOCKED", "CI_CORE_REJECTED", total)
+        return result("CI_EVIDENCE_MATCH", "CI_EXACT_OBSERVED", total)
+    except (CIEvidenceError, TypeError, ValueError, KeyError, AttributeError):
+        return result("BLOCKED", "CI_INPUT_INVALID")
+
+
+# Machine interface for the explicit current-workflow review. No transport,
+# persisted state or merge operation is introduced here.
+MAX_REVIEW_INPUT = 256 * 1024
+REVIEW_EXIT_CODES = {"CI_EVIDENCE_MATCH": 0, "BLOCKED": 2, "WAIT_CI": 3,
+                     "CI_FAILED": 4, "REOBSERVE": 5}
+
+
+def parse_review_input(raw):
+    """Decode a bounded, strict UTF-8 envelope from a trusted finite stream."""
+    def pairs(items):
+        value = {}
+        for k, v in items:
+            if k in value:
+                raise CIEvidenceError("CI_REVIEW_DUPLICATE_KEY")
+            value[k] = v
+        return value
+
+    def integer(value):
+        if len(value.lstrip("-")) > 20:
+            raise CIEvidenceError("CI_REVIEW_INTEGER_LIMIT")
+        return int(value)
+
+    def refuse_number(_):
+        raise CIEvidenceError("CI_REVIEW_NUMBER_INVALID")
+
+    if type(raw) is not bytes or not 0 < len(raw) <= MAX_REVIEW_INPUT:
+        raise CIEvidenceError("CI_REVIEW_SIZE")
+    value = json.loads(raw.decode("utf-8"), object_pairs_hook=pairs,
+                       parse_int=integer, parse_float=refuse_number,
+                       parse_constant=refuse_number)
+    if type(value) is not dict or set(value) != {"expect", "before", "jobs", "after"}:
+        raise CIEvidenceError("CI_REVIEW_ENVELOPE")
+    pending = [(value, 0)]
+    while pending:
+        row, depth = pending.pop()
+        if depth > 32:
+            raise CIEvidenceError("CI_REVIEW_DEPTH")
+        if type(row) is dict:
+            pending.extend((v, depth + 1) for v in row.values())
+        elif type(row) is list:
+            pending.extend((v, depth + 1) for v in row)
+    return value
+
+
+def review_current_stream(raw):
+    """Return a fixed diagnostic for invalid input; never echo supplied data."""
+    try:
+        data = parse_review_input(raw)
+        output = review_current_ci(data["expect"], data["before"], data["jobs"], data["after"])
+    except (OSError, UnicodeError, ValueError, TypeError, RecursionError, OverflowError):
+        output = review_current_ci(None, None, None, None)
+        output["reason"] = "CI_REVIEW_INPUT_INVALID"
+    output["snapshot_freshness"] = "NOT_VERIFIED"
+    output["source_authority"] = "NOT_VERIFIED"
+    return output
+
+
+def main(argv=None):
+    import sys
+    args = sys.argv[1:] if argv is None else argv
+    if args != ["review-current"]:
+        print("CI_REVIEW_USAGE: review-current (finite UTF-8 JSON on stdin)", file=sys.stderr)
+        return 2
+    try:
+        raw = b"" if sys.stdin.isatty() else sys.stdin.buffer.read(MAX_REVIEW_INPUT + 1)
+    except (OSError, ValueError):
+        raw = b""
+    output = review_current_stream(raw)
+    print(json.dumps(output, sort_keys=True, ensure_ascii=True))
+    return REVIEW_EXIT_CODES[output["status"]]
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -22,6 +22,8 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from build_catalog_package import package_bytes
 from verify_catalog_package import verify
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from core.release_ci import CIEvidenceError, catalog_job_profile, review_current_ci, validate_ci_evidence
 
 REPO = "TalonSQU/TESSERA"
 REPO_ID = 1469133234
@@ -151,12 +153,34 @@ def check_jobs(payload):
 
 
 def successful_ci(run_id, sha):
-    run = repo_api(f"actions/runs/{run_id}")
+    require(type(run_id) is int and run_id > 0 and isinstance(sha, str)
+            and SHA.fullmatch(sha), "CI_EXPECTATION")
+    route = f"actions/runs/{run_id}"
+    run = repo_api(route)
     check_run(run, sha, CI, "main", "push")
     require(run.get("id") == run_id, "CI_RUN_ID")
     require(run.get("status") == "completed" and run.get("conclusion") == "success",
             "CI_NOT_SUCCESS")
-    check_jobs(repo_api(f"actions/runs/{run_id}/jobs?filter=latest&per_page=100"))
+    # Select policy from the exact trusted target, never from returned job names.
+    try:
+        profile = catalog_job_profile(git_text("show", sha + ":VERSION"))
+    except CIEvidenceError:
+        raise Blocked("CI_PROFILE_UNSUPPORTED") from None
+    require(profile in {"current", "sharded"}, "CI_PROFILE_UNSUPPORTED")
+    jobs = repo_api(route + "/jobs?filter=latest&per_page=100")
+    if profile == "sharded":
+        after = repo_api(route)
+        expected = {"repository": REPO, "repository_id": REPO_ID, "run_id": run_id,
+                    "commit_sha": sha, "branch": "main", "event": "push",
+                    "pr_id": None, "pr_number": None, "base_sha": None}
+        review = review_current_ci(expected, run, jobs, after)
+        require(review["status"] == "CI_EVIDENCE_MATCH", "CI_REQUIRED_JOBS")
+    else:
+        # Keep the controller's existing exact six-job historical policy.
+        check_jobs(jobs)
+        verified = validate_ci_evidence(run, jobs, repository=REPO, run_id=run_id,
+                                        commit_sha=sha, job_profile=profile)
+        require(verified["ci_status"] == "PASS", "CI_REQUIRED_JOBS")
     return run
 
 

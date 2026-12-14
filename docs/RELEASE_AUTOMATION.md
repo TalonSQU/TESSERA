@@ -23,3 +23,7 @@ python -I -B .\tools\release_automation.py owner --repo (Get-Location).Path --cl
 ## Подтверждённая история
 
 Первый публичный [immutable Release v0.1.1](https://github.com/TalonSQU/TESSERA/releases/tag/v0.1.1): release 475481924, asset 856208377, 774703 байта, SHA-256 `a9cd3f67e01ea0535d59d027d8a0f140182094d7a06ac72f70a19a210cffa3f5`. Коммит 99128263d2b3d1202be6be5b4a93c49d02ea23ca, CI 48300819216 PASS, signing 48303261794 PASS. Контроллер 48300819209: gate/sign PASS, publish FAIL IMMUTABILITY_SETTINGS_UNVERIFIED. Владелец успешно завершил выпуск существующей авторизацией gh, без нового PAT. Deployment 8409535123 — операторский success 24376596897, первоначальная ошибка Actions сохранена. [Доказательства #148](https://github.com/TalonSQU/TESSERA/issues/148). Тег v0.1.0 остаётся историческим непубликованным кандидатом; его не изменять. Новый стандарт не меняет исторические workflow или теги.
+
+## Версионная проверка CI (#165)
+
+Контроллер читает VERSION точного target commit через существующий доверенный Git. Профиль current (0.0.76–0.1.19) сохраняет прежний полный набор шести jobs и проверяет их identity через Release Core; sharded (с 0.1.20) использует общий review_current_ci и run/jobs/run. Другие исторические профили по-прежнему не поддержаны контроллером публикации; общий отчёт Release Core сохраняет исторические профили. Отсутствие shard или изменение наблюдения блокирует подготовку, а не приводит к понижению профиля. Никаких изменений intent, публикации, тегов, rulesets или полномочий. См. [RELEASE_CI](RELEASE_CI.md).
