@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.43 — Added Windows CI time headroom
+
+- Increased only the finite Windows job timeout from 10 to 15 minutes; all commands, pins, SHA checks, result gates and required groups retained. 0.1.41 attempt 1 cancelled at 605 seconds, retry 555 seconds; 0.1.42 main PASS at 595 of 600 seconds. New ceiling 900 seconds, 305 seconds of headroom against the latest observation; variance tolerance, not a speedup. Exact job-body comparison and a new regression reject removal or arbitrary change of the limit. Full CI pending. #165 #176.
+
 ## 0.1.42 — Added Design Direction
 
 - Added the sixth portable skill 0.0.1 for project-specific design and implementation in the existing stack. Python standard-library validator: separate scope expectation, declared exact snapshots, alternatives, limited solid sRGB pairs, deterministic CSS on stdout. 34/34 focused Linux tests; four Git blobs match the tested package. Separate owned TESSERA web pilot: 39+17 browser checks PASS, Evidence Core 4 PASS_RECORDED / 4 NOT_VERIFIED, FlowParity 6/10 must-haves verified in the recorded pilot scope; full gate BLOCKED. RU/EN, catalog and independent version. Full CI/tags pending; no production UI, full WCAG/DTCG, native acceptance/originality, automatic activation or Release claim. #164 #183 #187 #203.
