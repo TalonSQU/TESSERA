@@ -4,6 +4,11 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.44 — Added verifiable design archive
+
+- Design Direction 0.0.2: optional local Asset Pack for existing authorized PNG files, external scope and digest, deterministic ZIP and static gallery. 73/73 focused Linux tests (36 existing, 36 new, one end-to-end); five Git blobs match the tested local candidate. Actual 34-image archive, 721714 bytes, previous SHA-256 confirmed; no binary images added to Git. No new third-party dependencies. DRAFT only, not a full handoff or evidence of rights, originality, native acceptance or production. Full CI and new independent tag pending. #164 #187 #183.
+- 0.1.43 accepted: CI 49242128940 8/8 SUCCESS, exact main 327d08be1b78c1e7d086e789cc25f6ccda857002, annotated tag b17b58a97bb18a663c7fc4d5f06d2f1919130aab. Windows PASS 632 seconds, 32 seconds above previous cap.
+
 ## 0.1.43 — Added Windows CI time headroom
 
 - Increased only the finite Windows job timeout from 10 to 15 minutes; all commands, pins, SHA checks, result gates and required groups retained. 0.1.41 attempt 1 cancelled at 605 seconds, retry 555 seconds; 0.1.42 main PASS at 595 of 600 seconds. New ceiling 900 seconds, 305 seconds of headroom against the latest observation; variance tolerance, not a speedup. Exact job-body comparison and a new regression reject removal or arbitrary change of the limit. Full CI pending. #165 #176.

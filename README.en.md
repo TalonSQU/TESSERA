@@ -18,7 +18,7 @@
 
 | Skill | Purpose | Catalog version and support |
 | --- | --- | --- |
-| [Design Direction](skills/design-direction/README.en.md) | Research, project-specific design, contract and narrow color checks | 0.0.1 — candidate; native and production unverified |
+| [Design Direction](skills/design-direction/README.en.md) | Project-specific design, color contract and narrow PNG archive | 0.0.2 — candidate; native and production unverified |
 | [FlowParity](skills/flow-parity/README.en.md) | Functional parity, user journeys, evidence-linked acceptance | 0.0.1 — new independent candidate; native discovery unverified |
 | [Microversion Release](skills/microversion-release/README.en.md) | Microversions, mandatory annotated release tags, portable use across agents | 0.0.13 — updated installation URLs; manual microversioning and tag checks |
 | [Project Audit](skills/project-audit/README.en.md) | Evidence-based audit and metadata/Git inspection | 0.0.9 — updated evidence link; evidence-based audit, no automatic fixes |
