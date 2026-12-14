@@ -4,6 +4,11 @@
 
 Здесь фиксируются изменения **общего каталога**. Истории отдельных навыков могут вестись в их собственных папках.
 
+## 0.1.46 — Добавил Integration Operations
+
+- Седьмой переносимый навык 0.0.1: IO01/IO02, read-only сверка отдельно заданной области и записанных наблюдений Telegram/Cloudflare, опциональный ограниченный Telegram transport с явным --live. Из R3 сохранил 94 адресных теста, общий bounded regular-file loader вместо прежнего простого open, добавил четыре проверки; локально 98/98 PASS в Linux. Четыре runtime scripts, пять test modules и одна fixture совпадают с испытанными Git blobs. Python standard library, без новых обязательных зависимостей. Не выполняет мутации, повторную отправку, rollback, автоматическую установку или production gate. Cloudflare transport, actual Telegram API, native, durable intent и real delivery NOT_VERIFIED. Полный CI и оба тега ожидаются. #209 #165 #162 #183.
+- 0.1.45 принят: main 037e9c6231a7d05ba8606fabbf8a9da45930562d, CI 49255718915 8/8 SUCCESS, annotated tag b7da3afeb2d823c5d0e359a380343b0d6c08649f.
+
 ## 0.1.45 — Зафиксировал переход FlowParity
 
 - Сохранил RU/EN migration notice, точные исторические Git/Release идентификаторы и границы owner-reported backup. Отдельное native-испытание заменено обычным использованием TESSERA по решению владельца; результат native NOT_VERIFIED. Исходный репозиторий не удалён, wiki/потребители требуют сверки. Обновил README и дорожную карту, включая #209; навыки, pins и runtime не менял. Полный CI ожидается. #203 #183 #187.

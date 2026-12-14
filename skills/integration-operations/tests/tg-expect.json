@@ -1,0 +1,21 @@
+{
+  "desired": {
+    "allowed_updates": [
+      "message"
+    ],
+    "max_connections": 1,
+    "url": "https://example.invalid/webhook"
+  },
+  "mode": "GITHUB",
+  "previous": {
+    "url": ""
+  },
+  "profile": "telegram-webhook",
+  "schema_version": 2,
+  "source_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "target": {
+    "bot_id": 123
+  },
+  "valid_from": "2026-12-14T08:00:00Z",
+  "valid_until": "2026-12-14T09:00:00Z"
+}
