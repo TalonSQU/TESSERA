@@ -4,6 +4,11 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.50 — Added semantic evidence adapter
+
+- Project Audit 0.0.10, #160/#165/#162/#183: separate process, exit and semantics for narrow SDK Probe (negative) and OSV/PyPI toolchain formats. Repo/workflow/run/attempt/job/event/base/head/checkout binding; unknown fields prevent positive classification. Strict bounded JSON, exact target/hash/count, controls, order and coverage; no raw log echo. Existing Evidence Core unchanged, register emits OBSERVATION only, never CHECK/PASS or authority. 46/46 Linux Python 3.13.5, two reconstructed public reports and synthetic negative controls; full CI/Windows/native and trusted harvesting pending. No new libraries, skills or network operations.
+- 0.1.49 accepted: main 5f6fe65468d5d374b39d7360eedf7b7b82b31091, CI 49324254775 8/8 SUCCESS, annotated tag b4cb4019b16d3929ab9ba314a97b480880453b7f targets exact main; actual release preparation/publication not performed.
+
 ## 0.1.49 — Fixed versioned CI verification
 
 - #165/#183/#146: aligned Release Core and existing release controller with actual 0.1.19 (6 jobs, CI 48876208392) / 0.1.20 (8 jobs, CI 48885673280) boundary. Exact target VERSION selects policy; from 0.1.20 both history shards are required, run/jobs/run checks identity, attempt, SHA and completeness. Historical current cannot substitute for sharded; prior report profiles retained. Optional offline review-current stdin/JSON, 256 KiB, five fixed exit codes, no writes/authority/publication. 79/79 local methods (exact core, isolated controller functions with mocked GET/Git), full PR/main CI and actual release preparation pending. Four new test modules, no new dependencies or skills. Release intent and permissions unchanged.
