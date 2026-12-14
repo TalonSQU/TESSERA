@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "project_id": "tessera-catalog",
+  "snapshot": "61c2da516e46e7491891212e6026e6bbc093d892",
+  "mode": "GITHUB",
+  "surface": "WEB",
+  "color_applicability": "APPLICABLE",
+  "required_themes": ["dark", "light"]
+}
