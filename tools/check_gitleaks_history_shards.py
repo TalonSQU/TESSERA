@@ -16,8 +16,8 @@ import subprocess
 import sys
 import tempfile
 
-from check_gitleaks_history import (git, inventory, shard_context, history_snapshot,
-                                    SHARD_COUNT, SHARDED_MAX_BLOBS, OID, MAX_SECONDS)
+from check_gitleaks_history import (capture_sharded_inventory, shard_context, history_snapshot,
+                                    SHARD_COUNT, OID, MAX_SECONDS)
 from check_gitleaks_history_container import LIMIT, RULE, MAX_CONTAINERS, DEADLINE, batches
 from check_gitleaks_review import VERSION
 from check_nvidia_tier1 import require
@@ -49,10 +49,10 @@ def read_report(path, prefix=PREFIX):
     return json.loads(raw[len(prefix):], object_pairs_hook=unique)
 
 
-def aggregate(blobs, head, reports):
+def aggregate(blobs, head, refs_sha256, reports):
     require(isinstance(reports, list) and len(reports) == SHARD_COUNT,
             "HISTORY_SHARD_REPORT_COUNT")
-    expected = [shard_context(blobs, index, head) for index in range(SHARD_COUNT)]
+    expected = [shard_context(blobs, index, head, refs_sha256) for index in range(SHARD_COUNT)]
     seen, covered, rules = set(), set(), collections.Counter()
     totals = collections.Counter()
     elapsed, host_elapsed = [], []
@@ -109,6 +109,7 @@ def aggregate(blobs, head, reports):
             and totals["bytes_scanned"] == sum(blobs.values()), "HISTORY_SHARD_FULL_COVERAGE")
     return {"execution": "PASS", "scope": "DISTINCT_REACHABLE_UTF8_BLOBS_SHARDED_DOCKER",
             "version": VERSION, "head": head, "snapshot_sha256": history_snapshot(blobs),
+            "refs_sha256": refs_sha256,
             "shards": SHARD_COUNT, **dict(totals), "findings": sum(rules.values()),
             "verdict": "FINDINGS" if rules else "NO_FINDINGS",
             "by_rule": [{"rule": name, "count": count} for name, count in sorted(rules.items())],
@@ -163,16 +164,16 @@ def accept(repo, paths, expected_head, *, baseline_host=None, baseline_container
         env = fixture_env(pathlib.Path(folder))
         env.update({"GIT_NO_LAZY_FETCH": "1", "CI": "true"})
         def observe():
-            head = git(repo, env, "rev-parse", "HEAD").strip().decode("ascii")
+            head, blobs, refs_sha256 = capture_sharded_inventory(repo, env)
             require(head == expected_head, "HISTORY_SHARD_HEAD")
-            return inventory(repo, env, max_blobs=SHARDED_MAX_BLOBS)
-        before = observe()
-        result = aggregate(before, expected_head, [read_report(path) for path in paths])
+            return blobs, refs_sha256
+        before, refs_sha256 = observe()
+        result = aggregate(before, expected_head, refs_sha256, [read_report(path) for path in paths])
         if baseline_host is not None:
             result.update(compare_baseline(
                 result, read_report(baseline_host, b"GITLEAKS_HISTORY_EXECUTION_PASS: "),
                 read_report(baseline_container, b"GITLEAKS_HISTORY_CONTAINER_PASS: ")))
-        require(observe() == before, "HISTORY_SHARD_REFS_CHANGED")
+        require(observe() == (before, refs_sha256), "HISTORY_SHARD_REFS_CHANGED")
         return result
 
 

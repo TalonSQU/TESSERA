@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.41 — Bound history checks to exact refs
+
+- Added a verifiable refs and HEAD snapshot, frozen OID traversal and full object-set parity with the previous --all HEAD. Shards and the aggregator require the new digest; refs drift with unchanged blobs fails. Existing limits and host/Docker parity remain. 15 local prototype tests PASS; full integration CI pending. Not an atomic GitHub lock or single trusted run producer. #165 #176 #183.
+
 ## 0.1.40 — Integrated FlowParity into the catalog
 
 - Migrated FlowParity from its own MIT repository to `skills/flow-parity` as the fifth skill, retaining exact provenance, license, original workflow and regressions. First TESSERA-scoped independent pin 0.0.1 is not identical to the upstream tag. CLI checks reciprocal flow/test links and shared recorded evidence IDs, bounded reads/depth; recorded gate confers no actual execution or authority. 52 local tests, 51 PASS + 1 platform SKIP. Catalog and RU/EN descriptions updated; historical four-skill fixture retained, current README gate checks exact dynamic set. Full CI and new independent tag pending. No production installation update or Release publication. #203 #164 #156 #160 #183.
