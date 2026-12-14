@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.10 — Added semantic evidence adapter
+
+- Optional offline helper for two explicitly versioned report formats: SDK probe (negative result) and SCA toolchain (OSV/PyPI, coverage, control, lock hash, inventory). Separate process/exit/semantic, exact repo/workflow/run/attempt/job/event/base/head/checkout; unknown bindings prevent positive classification. Bounded strict JSON, no raw echo; register reuses unchanged Evidence Core and emits OBSERVATION only. 46/46 local Linux tests (two reconstructed real reports and synthetic controls), full CI/tag/native pending. No readiness, authenticity, freshness or authority; no requests or writes. #160 #165 #162 #183.
+
 ## 0.0.9 — Updated Windows audit evidence link
 
 - Canonical GitHub issue address updated after owner rename. Inventory code, historical SHAs and results are unchanged; new version requires CI and a new tag.
