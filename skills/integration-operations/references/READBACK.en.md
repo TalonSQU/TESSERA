@@ -2,7 +2,7 @@
 
 [Русский — оригинал](READBACK.md) | **English — translation**
 
-Python standard library. IO01/IO02 #209. Trusted files and parents, no concurrent writers. JSON up to 64 KiB, ordinary final file with one hardlink, symlink/reparse, duplicate key and size checks; not a sandbox or full race guard.
+Python standard library. IO01–IO03 #209. Trusted files and parents, no concurrent writers. JSON up to 64 KiB, ordinary final file with one hardlink, symlink/reparse, duplicate key and size checks; not a sandbox or full race guard.
 
 ## Offline
 
@@ -48,7 +48,19 @@ Only in a trusted process with approved proxy/CA, selected owned test bot and fr
 python -B scripts/telegram_readonly.py --expect expect.json --live
 ```
 
-Fixed HTTPS api.telegram.org, getMe/getWebhookInfo twice (4 calls on completion), verified TLS, redirect refused, SSLKEYLOGFILE refused, JSON up to 64 KiB, 10 s per blocking operation, not total deadline. No network switching or retries. No setWebhook/deleteWebhook/getUpdates/sendMessage. Bot API token has broader rights; code constrains use. Audit hooks, process environment and trusted proxies may see token URL. Output only derived fields, hashes and pending counts, not raw URL/token/error text. Not evidence of delivery, secret header, current source SHA or global convergence. Custom certificates, split traffic, webhooks without explicit allowed_updates/max_connections, arbitrary endpoints and automatic rollback unsupported. Cloudflare live API not implemented. Do not use against production without separate justification and approval.
+Fixed HTTPS api.telegram.org, getMe/getWebhookInfo twice (4 calls on completion), verified TLS, redirect refused, SSLKEYLOGFILE refused, JSON up to 64 KiB, 10 s per blocking operation, not total deadline. No network switching or retries. No setWebhook/deleteWebhook/getUpdates/sendMessage. Bot API token has broader rights; code constrains use. Audit hooks, process environment and trusted proxies may see token URL. Output only derived fields, hashes and pending counts, not raw URL/token/error text. Not evidence of delivery, secret header, current source SHA or global convergence. Custom certificates, split traffic, webhooks without explicit allowed_updates/max_connections, arbitrary endpoints and automatic rollback unsupported. Do not use against production without separate justification and approval.
+
+## Authorized Cloudflare reads
+
+Only an owned authorized test Worker, trusted process/CA/proxy and independent fresh schema v2 expectation (example tests/cf-expect.json). Separate least-scope token: Individual Workers Metadata Read-Only for the selected Worker where available; verify actual permissions separately. Supply the secret through the approved environment as TESSERA_CLOUDFLARE_API_TOKEN, not argv/chat/logs.
+
+```text
+python -B scripts/cloudflare_readonly.py --expect expect.json --live
+```
+
+Fixed HTTPS api.cloudflare.com, GET list page=1/per_page=1, detail by ID of the first deployment, repeat list. The documented first list entry actively serves traffic. Exact detail ID and one version with 100% of traffic required. Verified TLS, redirect refused, SSLKEYLOGFILE refused, strict JSON 64 KiB, 10 s per blocking operation, not total deadline, no retry or network switching. Without --live refuse before network, exit 2. Derived report only; no raw account/deployment IDs, author, annotations, token or error text. HTTP/response mismatch refused; exit 0 TARGET_STATE_RECORDED, 3 review required. Not evidence of attribution, actual token authority, current source SHA, global convergence, real delivery or storage rollback. No split traffic, write, retry or rollback. Never use a production token for demonstration. [List](https://developers.cloudflare.com/api/workers/deployments/methods/list/) · [Detail](https://developers.cloudflare.com/api/workers/deployments/methods/get/) · [Least permissions](https://developers.cloudflare.com/workers/authorization/workers/).
+
+R4: 115/115 Linux Python 3.13.5 tests (98 + 17), 8/8 previously repeated synthetic CLI controls. Exact three new blobs checked; CI/tag/live/native pending.
 
 ## Evidence
 

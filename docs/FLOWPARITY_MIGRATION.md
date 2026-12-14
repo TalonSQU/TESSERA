@@ -20,3 +20,7 @@
 Владелец выбрал удаление старого репозитория после интеграции, вместо архивирования. До удаления: принять этот migration notice в проверенном main; сохранить приватный bundle и release metadata, проверить наличие wiki/неучтённых LFS и старых установок/потребителей; если есть — сохранить или перенести по согласованному плану. Не менять исходный upstream после backup без нового зеркала. Сверить ID и refs непосредственно перед удалением. Операция выполняется владельцем через штатный GitHub UI, не через этот навык. Нативное испытание в составе TESSERA остаётся самостоятельным наблюдением, не отдельным обязательным пилотом. Не заявлять, что удаление произошло, пока оно не подтверждено.
 
 [Issue #203](https://github.com/TalonSQU/TESSERA/issues/203) — актуальные доказательства и открытые условия. [GitHub: backup](https://docs.github.com/en/repositories/archiving-a-github-repository/backing-up-a-repository), [delete](https://docs.github.com/en/repositories/creating-and-managing-repositories/deleting-a-repository).
+
+## 14.12.2026 — завершение
+
+Владелец сообщил об удалении TalonSQU/FlowParity; GitHub API с авторизацией возвращает 404. Совокупность наблюдения и отчёта владельца подтверждает retirement; #203 закрыта. Backup OWNER_REPORTED, внешний перечень потребителей не исчерпывающий, actual native use NOT_VERIFIED. Не восстанавливать отдельный репозиторий или старые pin автоматически.

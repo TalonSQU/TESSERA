@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.2 — Added Cloudflare reads
+
+- IO03: optional narrow Cloudflare GET list/detail/list, explicit --live, independently scoped Worker, scoped read-only token, no write, retry or rollback. 115/115 Linux PASS (98 retained + 17 new), 8 synthetic CLI controls. CI/tag/live API/native pending. No proof of authority or production.
+
 ## 0.0.1 — Added integration reconciliation
 
 - IO01/IO02: common algorithm and provider projections, bound offline readback, narrow Telegram transport. 94 R3 tests plus four common bounded loader regressions, 98/98 PASS Linux. No mutations, automatic retries, rollback or production gate. CI/tag/native/live API pending.

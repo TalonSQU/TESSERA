@@ -4,6 +4,11 @@
 
 Здесь фиксируются изменения **общего каталога**. Истории отдельных навыков могут вестись в их собственных папках.
 
+## 0.1.47 — Добавил чтение развёртываний Cloudflare
+
+- Integration Operations 0.0.2: IO03 R4, три ограниченных GET (list/detail/list), заранее заданная область account/Worker, одна версия со 100% трафика, явный --live, проверенный TLS, без перенаправлений, повторов и мутаций. Сохранил все 98 тестов, добавил 17; 115/115 Linux PASS, три новых Git blob совпадают с испытанным R4. Секреты и исходные ответы не выводятся. Live API, полномочия токена, глобальная сходимость, storage rollback, native NOT_VERIFIED. CI и оба тега ожидаются. #209 #165 #183.
+- 0.1.46 принят: main fc7599590bfeafd336effa23cbf52cabb6c4baee, CI 49269435560 attempt 2 SUCCESS; первая попытка DEP_OSV_UNAVAILABLE, без ослабления gate. Аннотированные теги 4605c2708e7b8f9e9de07f0d4a29c499c11911c8 / 57e80723a34c05f9dc1be8cea570ad5ddefdfc0a указывают на exact main. Уточнил завершение отдельного жизненного цикла FlowParity (#203); native остаётся NOT_VERIFIED.
+
 ## 0.1.46 — Добавил Integration Operations
 
 - Седьмой переносимый навык 0.0.1: IO01/IO02, read-only сверка отдельно заданной области и записанных наблюдений Telegram/Cloudflare, опциональный ограниченный Telegram transport с явным --live. Из R3 сохранил 94 адресных теста, общий bounded regular-file loader вместо прежнего простого open, добавил четыре проверки; локально 98/98 PASS в Linux. Четыре runtime scripts, пять test modules и одна fixture совпадают с испытанными Git blobs. Python standard library, без новых обязательных зависимостей. Не выполняет мутации, повторную отправку, rollback, автоматическую установку или production gate. Cloudflare transport, actual Telegram API, native, durable intent и real delivery NOT_VERIFIED. Полный CI и оба тега ожидаются. #209 #165 #162 #183.
