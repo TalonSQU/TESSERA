@@ -4,6 +4,12 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.42 — Added Design Direction
+
+- Added the sixth portable skill 0.0.1 for project-specific design and implementation in the existing stack. Python standard-library validator: separate scope expectation, declared exact snapshots, alternatives, limited solid sRGB pairs, deterministic CSS on stdout. 34/34 focused Linux tests; four Git blobs match the tested package. Separate owned TESSERA web pilot: 39+17 browser checks PASS, Evidence Core 4 PASS_RECORDED / 4 NOT_VERIFIED, FlowParity 6/10 must-haves verified in the recorded pilot scope; full gate BLOCKED. RU/EN, catalog and independent version. Full CI/tags pending; no production UI, full WCAG/DTCG, native acceptance/originality, automatic activation or Release claim. #164 #183 #187 #203.
+
+- Corrected runtime-package links to excluded test fixtures with two bundled bilingual JSON examples and two exact-parity tests (36/36 focused tests). CI 49230686062 detected the links; CI 49232637994 rejected the English correction commit title. Packaging and microversion policies remain unchanged. Full CI is required again.
+
 ## 0.1.41 — Bound history checks to exact refs
 
 - Added a verifiable refs and HEAD snapshot, frozen OID traversal and full object-set parity with the previous --all HEAD. Shards and the aggregator require the new digest; refs drift with unchanged blobs fails. Existing limits and host/Docker parity remain. 15 local prototype tests PASS; full integration CI pending. Not an atomic GitHub lock or single trusted run producer. #165 #176 #183.
