@@ -2,7 +2,7 @@
 
 [**Русский — оригинал**](CONTRACT.md) | [English — перевод](CONTRACT.en.md)
 
-Формат schema_version: 1. Пример: [contract](../tests/fixtures/contract.json), [отдельное ожидание](../tests/fixtures/expect.json). Это исторический тестовый снимок каталога 0.1.40, не текущие данные.
+Формат schema_version: 1. [Включённые в пакет примеры контракта и отдельного ожидания](EXAMPLE.md). Это исторический тестовый снимок каталога 0.1.40, не текущие данные.
 
 - project: id, заявленный точный SHA-1/SHA-256 snapshot, mode LOCAL/GITHUB/HYBRID, surface WEB/DESKTOP/MOBILE/CLI/DOCS/MEDIA/NONE, purpose, audience, stack.
 - directions: 2–8 концепций с id, composition, typography, color, form, motion, rationale, tradeoff. Уникальные текстовые кортежи не доказывают содержательную новизну. selected и decision записывают выбор.
@@ -11,11 +11,16 @@
 
 Отдельное ожидание: schema_version, project_id, snapshot, mode, surface, color_applicability, required_themes. Получи его из независимо установленной цели, а не из проверяемого JSON. Сравнение точное, порядок тем неважен. Без ожидания NOT_SUPPLIED; при совпадении MATCH_RECORDED, SHA-256 ожидания, authority: NOT_VERIFIED. При несовпадении не выдаётся отчёт/CSS. Удаление темы вместе с декларацией, подмена SHA и необоснованное N/A отклоняются при неизменном ожидании. Явное N/A допустимо при согласованной области.
 
-Из каталога навыка:
+Из каталога навыка, подставив пути к сохранённым файлам в доверенном рабочем каталоге:
 
 ~~~console
-python -B scripts/design_contract.py --contract tests/fixtures/contract.json --expect tests/fixtures/expect.json
-python -B scripts/design_contract.py --contract tests/fixtures/contract.json --expect tests/fixtures/expect.json --css
+python -B scripts/design_contract.py --contract contract.json --expect expect.json
+python -B scripts/design_contract.py --contract contract.json --expect expect.json --css
+~~~
+
+Только для checkout (тесты не входят в runtime-пакет):
+
+~~~console
 python -B -m unittest discover -s tests -v
 ~~~
 

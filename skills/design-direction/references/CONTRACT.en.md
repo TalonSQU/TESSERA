@@ -2,7 +2,7 @@
 
 [Русский — оригинал](CONTRACT.md) | **English — translation**
 
-Schema version 1. Examples: [contract](../tests/fixtures/contract.json), [separate expectation](../tests/fixtures/expect.json). These are historical catalog 0.1.40 fixtures, not current project data.
+Schema version 1. [Bundled examples of contract and separate expectation](EXAMPLE.en.md). These are historical catalog 0.1.40 fixtures, not current project data.
 
 - project: id, declared exact SHA-1/SHA-256 snapshot, LOCAL/GITHUB/HYBRID mode, WEB/DESKTOP/MOBILE/CLI/DOCS/MEDIA/NONE surface, purpose, audience, stack.
 - directions: 2–8 concepts with id, composition, typography, color, form, motion, rationale, tradeoff. Unique text tuples cannot prove substantive originality; selected and decision record the choice.
@@ -11,11 +11,16 @@ Schema version 1. Examples: [contract](../tests/fixtures/contract.json), [separa
 
 Separate expectation: schema_version, project_id, snapshot, mode, surface, color_applicability, required_themes. Obtain from independently established scope, not from the checked JSON. Exact comparison except theme order. No expectation means NOT_SUPPLIED; a match means MATCH_RECORDED with expectation SHA-256 and authority: NOT_VERIFIED. Mismatch blocks both report and CSS. Simultaneous theme/declaration removal, SHA substitution or N/A override fail with unchanged expectation. Explicit N/A can be valid if the scope agrees.
 
-Run from the skill folder:
+Run from the skill folder, replacing the example paths with the saved files in your trusted workspace:
 
 ~~~console
-python -B scripts/design_contract.py --contract tests/fixtures/contract.json --expect tests/fixtures/expect.json
-python -B scripts/design_contract.py --contract tests/fixtures/contract.json --expect tests/fixtures/expect.json --css
+python -B scripts/design_contract.py --contract contract.json --expect expect.json
+python -B scripts/design_contract.py --contract contract.json --expect expect.json --css
+~~~
+
+Checkout only (tests are not shipped in the runtime package):
+
+~~~console
 python -B -m unittest discover -s tests -v
 ~~~
 
