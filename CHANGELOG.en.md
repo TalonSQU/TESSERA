@@ -4,6 +4,11 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.45 — Recorded FlowParity migration
+
+- Added RU/EN migration notice, exact historical Git/Release identifiers and owner-reported backup boundaries. Separate native trial replaced with normal TESSERA use by owner decision; native remains NOT_VERIFIED. Source repository not deleted; wiki/consumers require review. Updated README and roadmap including #209; no skill, pin or runtime changes. Full CI pending. #203 #183 #187.
+- Catalog 0.1.44 / Design Direction 0.0.2 accepted: CI 49247822854 8/8 SUCCESS, exact main 4d3de1fa6a5a88040da6ec7b8f8af8a97caaa980; annotated tags ceb3c99993623642252e01f79d49aa539b654d51 / 06ff127517d3edff07c9f19c2245992ded36c725. Narrow DRAFT pack, not full visual acceptance.
+
 ## 0.1.44 — Added verifiable design archive
 
 - Design Direction 0.0.2: optional local Asset Pack for existing authorized PNG files, external scope and digest, deterministic ZIP and static gallery. 73/73 focused Linux tests (36 existing, 36 new, one end-to-end); five Git blobs match the tested local candidate. Actual 34-image archive, 721714 bytes, previous SHA-256 confirmed; no binary images added to Git. No new third-party dependencies. DRAFT only, not a full handoff or evidence of rights, originality, native acceptance or production. Full CI and new independent tag pending. #164 #187 #183.
