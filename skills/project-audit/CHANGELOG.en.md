@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.11 — Added test fixture integrity checks
+
+- #165/#160/#209/#183: optional fixture_integrity.py helper for trusted local test callbacks. Independent canonical JSON pin, single replacement, exact reason, baseline before/after, refusal on corrupted or mutated fixture. 22/22 local methods and 2/2 cross-skill regressions on accepted IO06a source (9 negative, 10 positive calls, 8 reasons, 2 corruption controls). No network, new dependencies, authority or proof of complete semantic coverage. CI/Windows/native pending.
+
 ## 0.0.10 — Added semantic evidence adapter
 
 - Optional offline helper for two explicitly versioned report formats: SDK probe (negative result) and SCA toolchain (OSV/PyPI, coverage, control, lock hash, inventory). Separate process/exit/semantic, exact repo/workflow/run/attempt/job/event/base/head/checkout; unknown bindings prevent positive classification. Bounded strict JSON, no raw echo; register reuses unchanged Evidence Core and emits OBSERVATION only. 46/46 local Linux tests (two reconstructed real reports and synthetic controls), full CI/tag/native pending. No readiness, authenticity, freshness or authority; no requests or writes. #160 #165 #162 #183.
