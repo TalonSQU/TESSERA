@@ -23,3 +23,7 @@ Controller checks authenticated owner ID via gh api user, exact clean main and o
 ## Verified history
 
 First public [immutable Release v0.1.1](https://github.com/TalonSQU/TESSERA/releases/tag/v0.1.1): release 475481924, asset 856208377, 774703 bytes, SHA-256 `a9cd3f67e01ea0535d59d027d8a0f140182094d7a06ac72f70a19a210cffa3f5`. Commit 99128263d2b3d1202be6be5b4a93c49d02ea23ca, CI 48300819216 PASS, signing 48303261794 PASS. Controller 48300819209: gate/sign PASS, publish FAIL IMMUTABILITY_SETTINGS_UNVERIFIED. Owner completed publication with existing gh authorization, no new PAT. Deployment 8409535123: operator success 24376596897; original Actions failure preserved. [Evidence #148](https://github.com/TalonSQU/TESSERA/issues/148). v0.1.0 remains historical unpublished candidate; never move it. New standard does not rewrite historical workflows or tags.
+
+## Versioned CI verification (#165)
+
+The controller reads VERSION from the exact target commit through the existing trusted Git path. Profile current (0.0.76–0.1.19) retains the previous full six-job set and verifies identities through Release Core; sharded (from 0.1.20) uses shared review_current_ci and run/jobs/run. Other historical profiles remain unsupported by the publication controller; the general Release Core report retains historical profiles. Missing shards or changed observations block preparation rather than downgrading the profile. No intent, publication, tag, ruleset or authority changes. See [RELEASE_CI](RELEASE_CI.en.md).

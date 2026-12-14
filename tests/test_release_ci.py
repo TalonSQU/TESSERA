@@ -86,7 +86,8 @@ class CIEvidenceTests(unittest.TestCase):
         for version, profile in (("0.0.67", "legacy"), ("0.0.68", "parallel"),
                 ("0.0.71", "parallel"), ("0.0.72", "source"), ("0.0.75", "source"),
                 ("0.0.76", "current"), ("0.0.107", "current"), ("0.1.0", "current"),
-                ("1.0.0", "current")):
+                ("0.1.19", "current"), ("0.1.20", "sharded"), ("0.1.48", "sharded"),
+                ("1.0.0", "sharded")):
             self.assertEqual(release_ci.catalog_job_profile(version), profile)
 
     def test_invalid_catalog_version(self):
@@ -376,6 +377,20 @@ class ReportCIIntegrationTests(unittest.TestCase):
             release_report.build_report(self.repo, "0.0.1", skill="demo",
                 verify_ci=True, github_repo=REPO, run_id=RUN_ID)
             self.assertEqual(called.call_args.kwargs["job_profile"], "current")
+
+    def test_skill_report_uses_sharded_catalog_version(self):
+        skill = self.repo / "skills" / "demo"
+        skill.mkdir(parents=True)
+        (skill / "VERSION").write_text("0.0.1\n", encoding="utf-8")
+        (self.repo / "VERSION").write_text("0.1.20\n", encoding="utf-8")
+        self.git("add", ".")
+        self.git("commit", "-qm", "Обновлена версия каталога")
+        self.git("tag", "-a", "demo/v0.0.1", "-m", "Fixture")
+        with mock.patch.object(release_report, "verify_github_ci",
+                               return_value={"ci_status": "PASS", "problems": []}) as called:
+            release_report.build_report(self.repo, "0.0.1", skill="demo",
+                verify_ci=True, github_repo=REPO, run_id=RUN_ID)
+            self.assertEqual(called.call_args.kwargs["job_profile"], "sharded")
 
     def test_failing_ci_blocks_release_evidence(self):
         payload = {"ci_status": "BLOCKED", "problems": ["CI_COMMIT_MISMATCH"]}

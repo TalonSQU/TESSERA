@@ -4,6 +4,11 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.49 — Fixed versioned CI verification
+
+- #165/#183/#146: aligned Release Core and existing release controller with actual 0.1.19 (6 jobs, CI 48876208392) / 0.1.20 (8 jobs, CI 48885673280) boundary. Exact target VERSION selects policy; from 0.1.20 both history shards are required, run/jobs/run checks identity, attempt, SHA and completeness. Historical current cannot substitute for sharded; prior report profiles retained. Optional offline review-current stdin/JSON, 256 KiB, five fixed exit codes, no writes/authority/publication. 79/79 local methods (exact core, isolated controller functions with mocked GET/Git), full PR/main CI and actual release preparation pending. Four new test modules, no new dependencies or skills. Release intent and permissions unchanged.
+- 0.1.48 accepted: main 1e0c2f5b2f8be987b98b044127e22d3939e3930c, CI 49316513412 8/8 SUCCESS, annotated tags a4a01777fb7ac436de6696f4f7ca4e6a33f50126 / 145604a62d79e5f62e4896af9b0e36e8e91a7f77 target exact main. ScopeAnchor Linux 27/27, Windows 26 PASS + FIFO SKIP, actual native NOT_VERIFIED; original repository not deleted.
+
 ## 0.1.48 — Added ScopeAnchor task contract
 
 - Repository Workflow 0.0.7: optional Task Contract from #212, no eighth skill or second registry. Deterministic template/check/compile, 11-field structural validation, bounded read and explicit stdout. No file creation, command execution, model/quota changes or authority grant. Repeated 27/27 focused Linux tests PASS on exact archive; code, test and example match tested blobs. Both MIT copyrights retained; full CI, Windows/native, effectiveness and quota savings unverified. ScopeAnchor upstream unchanged and not deleted. #212 #183.
