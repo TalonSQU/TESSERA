@@ -220,6 +220,63 @@ def same_root(value, root):
         return False
 
 
+def origin_values(result, *, configured):
+    """Parse only the fixed Git output formats; never export URL text."""
+    if not result.ok:
+        return None
+    if configured:
+        if not result.out.endswith("\0"):
+            return None
+        values = result.out[:-1].split("\0")
+    else:
+        text = result.out.replace("\r\n", "\n")
+        if not text.endswith("\n"):
+            return None
+        values = text[:-1].split("\n")
+    if not 1 <= len(values) <= 100 or any(
+            not value or len(value) > 4096 or any(ord(c) < 33 or ord(c) == 127 for c in value)
+            for value in values):
+        return None
+    return values
+
+
+def origin_kind(values):
+    if values is None:
+        return "NOT_VERIFIED"
+    if len(values) != 1:
+        return "MULTIPLE"
+    value = values[0]
+    if value.lower().startswith("https://"):
+        return "HTTPS"
+    if value.lower().startswith("ssh://") or re.fullmatch(r"[^@:/]+@[^:/]+:.+", value):
+        return "SSH"
+    if value.lower().startswith("http://"):
+        return "HTTP"
+    return "UNSUPPORTED"
+
+
+def observe_origin(runner, repo):
+    configured = origin_values(runner.call("git", ["config", "--null", "--get-all", "remote.origin.url"]),
+                               configured=True)
+    effective = origin_values(runner.call("git", ["remote", "get-url", "--all", "origin"]),
+                              configured=False)
+    allowed = {f"https://github.com/{repo}".casefold(), f"https://github.com/{repo}.git".casefold()}
+    canonical = lambda values: values is not None and len(values) == 1 and values[0].casefold() in allowed
+    configured_ok, effective_ok = canonical(configured), canonical(effective)
+    verified = configured_ok and effective_ok
+    report = {
+        "configured_kind": origin_kind(configured),
+        "effective_kind": origin_kind(effective),
+        "configured_count": len(configured) if configured is not None else None,
+        "effective_count": len(effective) if effective is not None else None,
+        "url_rewritten": configured != effective if configured is not None and effective is not None else None,
+        "configured_matches_expected": configured_ok if configured is not None else None,
+        "effective_matches_expected": effective_ok if effective is not None else None,
+        "status": "PASS" if verified else "BLOCKED",
+    }
+    return configured, effective, report
+
+
 def git_probe(runner, repo, branch, expected_name, expected_email):
     if REDIRECT.intersection(k.upper() for k in runner.env):
         return blocked("GIT_CONTEXT_REDIRECTED")
@@ -227,27 +284,28 @@ def git_probe(runner, repo, branch, expected_name, expected_email):
     if not root.ok or not same_root(root.out, runner.root):
         return blocked("CHECKOUT_ROOT_NOT_VERIFIED")
     ident = identity(runner, expected_name, expected_email)
-    remote = runner.call("git", ["remote", "get-url", "--all", "origin"])
-    allowed = {f"https://github.com/{repo}", f"https://github.com/{repo}.git"}
-    if not remote.ok or remote.out.strip().casefold() not in {u.casefold() for u in allowed}:
-        return {**blocked("ORIGIN_NOT_VERIFIED"), "identity": ident}
+    configured, effective, origin = observe_origin(runner, repo)
+    if origin["status"] != "PASS":
+        return {**blocked("ORIGIN_NOT_VERIFIED"), "identity": ident, "origin": origin}
     ref = f"refs/heads/{branch}"
     track = f"refs/remotes/origin/{branch}"
     head = runner.call("git", ["rev-parse", "--verify", "HEAD"])
     local = runner.call("git", ["rev-parse", "--verify", track])
     live = runner.call("git", ["ls-remote", "--exit-code", "--refs", "origin", ref], retry=True)
-    after = runner.call("git", ["remote", "get-url", "--all", "origin"])
+    after_configured, after_effective, after_origin = observe_origin(runner, repo)
     expected = re.fullmatch(r"([0-9a-f]{40})\t" + re.escape(ref) + r"\r?\n?", live.out) if live.ok else None
     observed = expected[1] if expected and valid_oid(expected[1]) else None
     if live.ok and observed is None:
         live = Result(live.code, reason="REMOTE_REF_OUTPUT_INVALID", attempts=live.attempts)
     h = head.out.strip() if head.ok and valid_oid(head.out.strip()) else None
     l = local.out.strip() if local.ok and valid_oid(local.out.strip()) else None
-    if not after.ok or after.out != remote.out:
+    stable = after_origin["status"] == "PASS" and configured == after_configured and effective == after_effective
+    origin["stable_during_probe"] = stable
+    if not stable:
         observed = None
     freshness = "NOT_VERIFIED" if observed is None or l is None else ("MATCH" if l == observed else "STALE")
     return {"status": "PASS" if freshness == "MATCH" and h and ident["status"] == "PASS" else "BLOCKED",
-            "identity": ident, "remote_probe": live.public(), "tracking_freshness": freshness,
+            "identity": ident, "origin": origin, "remote_probe": live.public(), "tracking_freshness": freshness,
             "head": h, "tracking_sha": l, "remote_sha": observed,
             "head_matches_remote": h == observed if h and observed else None,
             "fetch_executed": False}

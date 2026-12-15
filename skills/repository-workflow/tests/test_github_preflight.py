@@ -57,6 +57,7 @@ class FakeRunner:
         self.git(['rev-parse', '--show-toplevel'], str(self.root) + '\n')
         for k in ('AUTHOR', 'COMMITTER'):
             self.git(['var', f'GIT_{k}_IDENT'], IDENT)
+        self.git(['config', '--null', '--get-all', 'remote.origin.url'], f'https://github.com/{REPO}.git\0')
         self.git(['remote', 'get-url', '--all', 'origin'], f'https://github.com/{REPO}.git\n')
         self.git(['rev-parse', '--verify', 'HEAD'], SHA + '\n')
         self.git(['rev-parse', '--verify', 'refs/remotes/origin/main'], SHA + '\n')
@@ -123,6 +124,56 @@ class ProbeTests(unittest.TestCase):
         self.assertEqual(result['reason'], 'ORIGIN_NOT_VERIFIED')
         self.assertNotIn('secret', json.dumps(result))
         self.assertFalse(any('ls-remote' in args for _, args, _ in self.r.calls))
+
+    def test_origin_diagnostics_rewrite_and_multiple_block_before_network(self):
+        for configured, effective, expected in [
+            (f'https://github.com/{REPO}.git\0', f'git@github.com:{REPO}.git\n', ('HTTPS', 'SSH', True, 1, 1)),
+            (f'https://github.com/{REPO}.git\0https://example.invalid/x\0',
+             f'https://github.com/{REPO}.git\nhttps://example.invalid/x\n', ('MULTIPLE', 'MULTIPLE', False, 2, 2)),
+            ('file:///private/canary\0', f'https://github.com/{REPO}.git\n', ('UNSUPPORTED', 'HTTPS', True, 1, 1)),
+            ('http://github.com/example/sample.git\0', 'http://github.com/example/sample.git\n', ('HTTP', 'HTTP', False, 1, 1)),
+        ]:
+            with self.subTest(expected=expected):
+                self.r.calls.clear()
+                self.r.git(['config', '--null', '--get-all', 'remote.origin.url'], configured)
+                self.r.git(['remote', 'get-url', '--all', 'origin'], effective)
+                result = self.git()
+                self.assertEqual(result['reason'], 'ORIGIN_NOT_VERIFIED')
+                origin = result['origin']
+                self.assertEqual(tuple(origin[key] for key in ('configured_kind', 'effective_kind', 'url_rewritten',
+                                 'configured_count', 'effective_count')), expected)
+                self.assertFalse(any('ls-remote' in args for _, args, _ in self.r.calls))
+                self.assertNotIn('private/canary', json.dumps(result))
+                self.assertNotIn('example.invalid/x', json.dumps(result))
+
+    def test_origin_configured_credentials_and_malformed_output_redacted(self):
+        for configured in ['https://private-canary@github.com/example/sample.git\0',
+                           'https://github.com/example/sample.git', '\0',
+                           'https://github.com/example/sample.git\nprivate-canary\0']:
+            with self.subTest(configured=repr(configured)):
+                self.r.calls.clear()
+                self.r.git(['config', '--null', '--get-all', 'remote.origin.url'], configured)
+                result = self.git()
+                self.assertEqual(result['reason'], 'ORIGIN_NOT_VERIFIED')
+                self.assertNotIn('private-canary', json.dumps(result))
+                self.assertFalse(any('ls-remote' in args for _, args, _ in self.r.calls))
+
+    def test_origin_same_repository_rewrite_is_reported_and_crlf_supported(self):
+        self.r.git(['config', '--null', '--get-all', 'remote.origin.url'], f'https://github.com/{REPO}\0')
+        self.r.git(['remote', 'get-url', '--all', 'origin'], f'https://github.com/{REPO}.git\r\n')
+        result = self.git()
+        self.assertEqual(result['status'], 'PASS')
+        self.assertTrue(result['origin']['url_rewritten'])
+        self.assertTrue(result['origin']['stable_during_probe'])
+
+    def test_configured_url_changes_while_effective_unchanged(self):
+        args = ['config', '--null', '--get-all', 'remote.origin.url']
+        self.r.set('git', args, [gp.Result(0, f'https://github.com/{REPO}.git\0'),
+                                gp.Result(0, f'https://github.com/{REPO}\0')])
+        result = self.git()
+        self.assertEqual(result['status'], 'BLOCKED')
+        self.assertIsNone(result['remote_sha'])
+        self.assertFalse(result['origin']['stable_during_probe'])
 
     def test_remote_changes_during_probe(self):
         self.r.set('git', ['remote', 'get-url', '--all', 'origin'], [gp.Result(0, f'https://github.com/{REPO}.git\n'), gp.Result(0, 'https://github.com/other/sample.git\n')])

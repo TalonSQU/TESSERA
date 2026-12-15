@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.54 — Added origin URL diagnostics
+
+- Repository Workflow 0.0.8: separate configured/effective URLs, safe classification and refusal of unverified addresses, repeated observation around network Git probe. No alternative address authorization or remote mutation. #162/#183. CI pending.
+
 ## 0.1.53 — Added version archive compatibility checks
 
 - #165 VC02/#183: actual builder and verifier on nine synthetic versions from legacy 0.0.96 to 1.0.0; PATCH 100+, MINOR/MAJOR transitions, expected update-file membership, historical ZIP reread and refusal of wrong version/SHA. Synthetic SHAs do not establish provenance or real profile recovery. Full CI pending; release policy and skill code unchanged.
