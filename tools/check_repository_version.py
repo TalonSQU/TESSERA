@@ -179,14 +179,20 @@ def check_repository(root: pathlib.Path) -> list[str]:
 PROJECTION_PATHS = ("CATALOG.json", "README.md", "README.en.md")
 PROJECTION_ROW = re.compile(
     r"(?m)^\| \[[^\n]+\]\(skills/([a-z-]+)/README(?:\.en)?\.md\) \| [^\n]+? \| ([0-9]+\.[0-9]+\.[0-9]+) — [^\n]+ \|$")
+PROJECTION_CANDIDATE = re.compile(
+    r"(?mi)^\| \[[^\n]+\]\(skills/([a-z0-9-]+)/README(?:\.en)?\.md\) \|[^\n]*$")
 PROJECTION_LIMIT = 1024 * 1024
 
 
 def readme_projection_errors(expected, bodies):
     errors = []
     for path in PROJECTION_PATHS[1:]:
-        rows = PROJECTION_ROW.findall(bodies[path])
-        if len(rows) != len(expected) or len(dict(rows)) != len(rows):
+        # Semantic text comparison; the report still binds the raw staged blobs.
+        body = bodies[path].replace("\r\n", "\n")
+        rows = PROJECTION_ROW.findall(body)
+        candidates = PROJECTION_CANDIDATE.findall(body)
+        if (len(rows) != len(expected) or len(dict(rows)) != len(rows)
+                or len(candidates) != len(rows)):
             errors.append({"path": path, "reason": "PROJECTION_CARDINALITY"})
         if dict(rows) != expected:
             errors.append({"path": path, "reason": "PROJECTION_MISMATCH"})

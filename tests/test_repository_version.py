@@ -82,8 +82,12 @@ class RepositoryVersionTests(unittest.TestCase):
         row = "| [Example](skills/example/README.md) | Detail | 0.1.0 — candidate |\n"
         clean = {"README.md": row, "README.en.md": row.replace("README.md", "README.en.md")}
         self.assertEqual(module.readme_projection_errors(expected, clean), [])
+        self.assertEqual(module.readme_projection_errors(
+            expected, {p: text.replace("\n", "\r\n") for p, text in clean.items()}), [])
         for bad, reason in [(row.replace("0.1.0", "0.0.99"), "PROJECTION_MISMATCH"),
-                            ("", "PROJECTION_CARDINALITY"), (row + row, "PROJECTION_CARDINALITY")]:
+                            ("", "PROJECTION_CARDINALITY"), (row + row, "PROJECTION_CARDINALITY"),
+                            (row + row.replace("0.1.0", "invalid"), "PROJECTION_CARDINALITY"),
+                            (row + row.replace("skills/example/", "skills/EXAMPLE/"), "PROJECTION_CARDINALITY")]:
             with self.subTest(reason=reason):
                 result = module.readme_projection_errors(expected, {**clean, "README.md": bad})
                 self.assertIn({"path": "README.md", "reason": reason}, result)
