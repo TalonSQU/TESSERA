@@ -188,7 +188,9 @@ class UpdatePackageTests(unittest.TestCase):
         archives = []
         for number, (version, stage, raw_export, rollback) in enumerate(versions, 1):
             with self.subTest(build=version):
-                self.write("VERSION", version + "\n")
+                # Exercise both LF and CRLF on every platform, preserving exact bytes.
+                expected_version_bytes = (version + ("\n" if number % 2 else "\r\n")).encode("ascii")
+                (self.source / "VERSION").write_bytes(expected_version_bytes)
                 # Distinct synthetic commit identities, not actual Git provenance.
                 sha = format(number, "040x")
                 raw = builder.package_bytes(self.source, version, sha)
@@ -198,7 +200,7 @@ class UpdatePackageTests(unittest.TestCase):
                     prefix = "TESSERA-" + version + "/"
                     names = set(zf.namelist())
                     self.assertTrue(all(name.startswith(prefix) for name in names))
-                    self.assertEqual(zf.read(prefix + "VERSION"), (version + "\n").encode())
+                    self.assertEqual(zf.read(prefix + "VERSION"), expected_version_bytes)
                     self.assertEqual(prefix + "tools/gh_stage.py" in names, stage)
                     self.assertEqual(prefix + "tools/catalog_raw.py" in names, raw_export)
                     self.assertEqual(prefix + "tools/profile_rollback.py" in names, rollback)
