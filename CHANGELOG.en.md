@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.55 — Added fast catalog projection check
+
+- #165/#183: existing checker validates staged CATALOG and current RU/EN README tables, exact blob OIDs, repeated index observation and machine-readable refusal reasons. Historical pins and required CI retained. Narrow initial Version Projection Gate implementation; new tests and CI pending.
+
 ## 0.1.54 — Added origin URL diagnostics
 
 - Repository Workflow 0.0.8: separate configured/effective URLs, safe classification and refusal of unverified addresses, repeated observation around network Git probe. No alternative address authorization or remote mutation. #162/#183. CI pending.
