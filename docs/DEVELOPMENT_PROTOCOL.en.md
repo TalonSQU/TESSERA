@@ -42,3 +42,19 @@ Use by trigger: Repository Workflow for queue/CI/conflicts; Microversion Release
 Continue TESSERA under AGENTS.md and the roadmap. Algorithm First: select the next available verifiable goal, use existing tools and skills, resolve blocking debt; while an independent check runs, handle the next authorized task within budget. Save a checkpoint, evidence, microversion and RU/EN documentation. Do not expand the approved current goal or change historical first-release criteria; report owner actions and stop when no useful work is available.
 
 /goal Bring the next priority TESSERA stage to a proven result while preserving all mandatory gates.
+
+## PD12 — Context reading route
+
+Do not repeat a large prompt at every step. Keep stable rules in applicable AGENTS.md and existing project documents, the active objective in native Goal (if available) and the task contract, and changing facts in the current checkpoint and task registry. A historical prompt is not a live observation or new authority. First read common rules and recover the actual queue, then apply the existing planner.
+
+```bash
+python tools/plan_work.py --tasks <task-snapshot.json> --context <context-map.json>
+```
+
+Example reference map for a snapshot with streams core and design:
+
+```json
+{"schema_version":1,"common":["AGENTS.md","CHECKPOINT.md"],"streams":{"core":["docs/roadmap.md"],"design":["docs/design-system.md"]}}
+```
+
+The map only associates existing streams with additional documents. Locate the current equivalents when names differ; the stream set must match the snapshot exactly. Preserve order; at most 64 distinct paths and 64 KiB JSON. Reject duplicates within a list or between common and additional, case/NFC aliases, unsafe relative paths and unknown streams. The same exact path may be used by different streams. The context_plan result contains common and additional only for selected tasks. For NO_READY_WORK, selected is empty. This routing adapter opens neither referenced files, Git nor network; it reads only the two supplied input JSON files from a trusted directory. READ_PLAN_ONLY, source_verified=false, files_read=false, execution_authorized=false. Before use separately verify exact root/repository/SHA, file existence and freshness, applicable nested instructions, permissions and actual queue. The map does not replace AGENTS.md, Goal, ScopeAnchor, Evidence Core, the planner or resource locks; it does not prove requirement coverage, skill activation or token savings. LOCAL/GITHUB/HYBRID use the same relative-reference format but different actual observation sources. No automatic writes or task execution.

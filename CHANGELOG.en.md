@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.56 — Added context reading routes
+
+- #162/#183: plan_work.py accepts an optional map of common and specialized documents and returns references only for selected streams. Validates bounds, duplicates and path aliases. Does not read documents or grant authority. 7/7 local tests, CI pending.
+
 ## 0.1.55 — Added fast catalog projection check
 
 - #165/#183: existing checker validates staged CATALOG and current RU/EN README tables, exact blob OIDs, repeated index observation and machine-readable refusal reasons. Historical pins and required CI retained. Narrow initial Version Projection Gate implementation; new tests and CI pending.
