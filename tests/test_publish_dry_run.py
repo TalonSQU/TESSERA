@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("dry_run", ROOT / "tools" / "run_publish_dry_run.py")
@@ -58,11 +59,24 @@ class SkillDryRunTests(unittest.TestCase):
             self.assertNotIn("GITHUB_TOKEN", env)
             self.assertNotIn("GH_HOST", env)
             self.assertEqual(env["GH_PROMPT_DISABLED"], "1")
+            self.assertEqual(env["GH_TELEMETRY"], "false")
+            self.assertEqual(env["DO_NOT_TRACK"], "true")
             self.assertEqual(kwargs["stdin"], subprocess.DEVNULL)
             self.assertTrue(kwargs["capture_output"])
             self.assertFalse(kwargs["check"])
         self.assertNotIn("invalid-other-skill",
                          (self.skill / "SKILL.md").read_text(encoding="utf-8"))
+
+    def test_telemetry_opt_out_overrides_inherited_settings_only_in_children(self):
+        with mock.patch.dict(os.environ, {"GH_TELEMETRY": "enabled", "DO_NOT_TRACK": "0"}):
+            result = module.run(self.root, pathlib.Path(sys.executable), runner=self.fake_runner)
+            self.assertEqual(result["status"], "PASS")
+            self.assertEqual(os.environ["GH_TELEMETRY"], "enabled")
+            self.assertEqual(os.environ["DO_NOT_TRACK"], "0")
+        self.assertTrue(self.calls)
+        for _, kwargs in self.calls:
+            self.assertEqual(kwargs["env"]["GH_TELEMETRY"], "false")
+            self.assertEqual(kwargs["env"]["DO_NOT_TRACK"], "true")
 
     def test_unknown_version_rejected_without_publish(self):
         def invalid(argv, **kwargs):
