@@ -126,6 +126,10 @@ def run(root: pathlib.Path, cli: pathlib.Path, *,
         env.update({
             "GH_PROMPT_DISABLED": "1",
             "GH_NO_UPDATE_NOTIFIER": "1",
+            # The pinned CLI can spawn a detached telemetry sender even for local commands.
+            # Opt out for this child only; do not modify the user configuration.
+            "GH_TELEMETRY": "false",
+            "DO_NOT_TRACK": "true",
             "GH_CONFIG_DIR": str(base / "config"),
             "HOME": str(base / "home"),
             "GIT_CONFIG_NOSYSTEM": "1",
