@@ -167,6 +167,62 @@ class UpdatePackageTests(unittest.TestCase):
         with self.assertRaisesRegex(builder.PackageError, "PACKAGE_INVALID_FILE"):
             self.build()
 
+    def test_cross_boundary_packages_and_historical_readback(self):
+        # The old ZIPs survive source advancement. Expected versions and
+        # representative membership are specified independently of the policy.
+        versions = (
+            ("0.0.96", False, False, False),
+            ("0.0.98", True, False, False),
+            ("0.0.99", True, False, False),
+            ("0.0.100", True, False, False),
+            ("0.1.0", True, True, True),
+            ("0.1.99", True, True, True),
+            ("0.2.0", True, True, True),
+            ("0.99.99", True, True, True),
+            ("1.0.0", True, True, True),
+        )
+        self.index["repository"] = "TalonSQU/TESSERA"
+        self.write_index()
+        for name in sorted(TRANSACTION_FILES | {"tools/gh_stage.py", "tools/catalog_raw.py"}):
+            self.write(name, "# test-only fixture\n")
+        archives = []
+        for number, (version, stage, raw_export, rollback) in enumerate(versions, 1):
+            with self.subTest(build=version):
+                self.write("VERSION", version + "\n")
+                # Distinct synthetic commit identities, not actual Git provenance.
+                sha = format(number, "040x")
+                raw = builder.package_bytes(self.source, version, sha)
+                archive = self.root / ("TESSERA-catalog-v" + version + ".zip")
+                archive.write_bytes(raw)
+                with zipfile.ZipFile(archive) as zf:
+                    prefix = "TESSERA-" + version + "/"
+                    names = set(zf.namelist())
+                    self.assertTrue(all(name.startswith(prefix) for name in names))
+                    self.assertEqual(zf.read(prefix + "VERSION"), (version + "\n").encode())
+                    self.assertEqual(prefix + "tools/gh_stage.py" in names, stage)
+                    self.assertEqual(prefix + "tools/catalog_raw.py" in names, raw_export)
+                    self.assertEqual(prefix + "tools/profile_rollback.py" in names, rollback)
+                archives.append((version, sha, archive, hashlib.sha256(raw).hexdigest()))
+        self.assertEqual(len(archives), len(versions))
+        self.assertEqual((self.source / "VERSION").read_text(encoding="utf-8").strip(), "1.0.0")
+        for version, sha, archive, digest in archives:
+            with self.subTest(historical_read=version):
+                result = verifier.verify(archive, version=version, source_commit=sha)
+                self.assertEqual(result["status"], "PASS")
+                self.assertEqual(result["catalog_version"], version)
+                self.assertEqual(result["source_commit_sha_claim"], sha)
+                self.assertEqual(result["archive_sha256"], digest)
+                self.assertEqual(result["attestation"], "NOT_VERIFIED")
+                with self.assertRaisesRegex(verifier.VerificationError, "CATALOG_MANIFEST_MISMATCH"):
+                    verifier.verify(archive, version=version, source_commit="f" * 40)
+                if version != "1.0.0":
+                    with self.assertRaisesRegex(verifier.VerificationError, "CATALOG_ENTRY_UNSAFE"):
+                        verifier.verify(archive, version="1.0.0", source_commit=sha)
+                # Re-read after the refusals: verifying does not mutate the archive.
+                self.assertEqual(hashlib.sha256(archive.read_bytes()).hexdigest(), digest)
+                self.assertEqual(verifier.verify(archive, version=version, source_commit=sha)["status"],
+                                 "PASS")
+
     def test_version_gate(self):
         for version in ("0.0.21", "0.0.96"):
             self.assertFalse(requires_update_files(version))

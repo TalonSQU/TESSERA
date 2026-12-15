@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.53 — Added version archive compatibility checks
+
+- #165 VC02/#183: actual builder and verifier on nine synthetic versions from legacy 0.0.96 to 1.0.0; PATCH 100+, MINOR/MAJOR transitions, expected update-file membership, historical ZIP reread and refusal of wrong version/SHA. Synthetic SHAs do not establish provenance or real profile recovery. Full CI pending; release policy and skill code unchanged.
+
 ## 0.1.52 — Added test fixture integrity checks
 
 - Project Audit 0.0.11, #165/#160/#209/#183: optional Test Fixture Integrity, independent pin, single replacement of an existing node, exact reason and positive baseline before/after negative cases. 22/22 focused + 2/2 root cross-skill Linux tests on accepted IO06a source, 9 negative/10 positive calls, 8 reasons and two corruption controls. Four exact blobs; no new runtime/dependencies/authority. Full semantic coverage, CI/Windows/native pending.
