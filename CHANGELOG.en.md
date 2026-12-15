@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.57 — Added CI divergence diagnosis
+
+- #165/#183: structured-evidence classifier distinguishes product, artifact, environment and incomplete-evidence findings, checks scope and a shared attempt, recommends bounded full rerun only for isolated drift. 8/8 local tests, CI pending. Required gates unchanged.
+
 ## 0.1.56 — Added context reading routes
 
 - #162/#183: plan_work.py accepts an optional map of common and specialized documents and returns references only for selected streams. Validates bounds, duplicates and path aliases. Does not read documents or grant authority. 7/7 local tests, CI pending.
