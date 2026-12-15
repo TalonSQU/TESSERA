@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import pathlib
 import re
@@ -173,13 +174,108 @@ def check_repository(root: pathlib.Path) -> list[str]:
     return errors
 
 
+# Fixed current-catalog projection contract. Historical installation pins are
+# deliberately excluded; a catalog pin may precede the skill source version.
+PROJECTION_PATHS = ("CATALOG.json", "README.md", "README.en.md")
+PROJECTION_ROW = re.compile(
+    r"(?m)^\| \[[^\n]+\]\(skills/([a-z-]+)/README(?:\.en)?\.md\) \| [^\n]+? \| ([0-9]+\.[0-9]+\.[0-9]+) — [^\n]+ \|$")
+PROJECTION_LIMIT = 1024 * 1024
+
+
+def readme_projection_errors(expected, bodies):
+    errors = []
+    for path in PROJECTION_PATHS[1:]:
+        rows = PROJECTION_ROW.findall(bodies[path])
+        if len(rows) != len(expected) or len(dict(rows)) != len(rows):
+            errors.append({"path": path, "reason": "PROJECTION_CARDINALITY"})
+        if dict(rows) != expected:
+            errors.append({"path": path, "reason": "PROJECTION_MISMATCH"})
+    return errors
+
+
+def staged_catalog_projections(root):
+    """Observe selected stage-zero blobs without writing an index/tree or running generators."""
+    report = {"schema_version": 1, "snapshot": "INDEX", "status": "BLOCKED",
+              "scope": "CURRENT_CATALOG_README", "release_authorized": False,
+              "problems": [], "blob_oids": {}}
+    class Refused(ValueError):
+        pass
+    def require(condition, reason):
+        if not condition:
+            raise Refused(reason)
+    # Do not silently replace inherited Git context or tracing.
+    redirect = {"GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE",
+                "GIT_NAMESPACE", "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+                "GIT_CONFIG", "GIT_CONFIG_COUNT", "GIT_CONFIG_PARAMETERS"}
+    def run(*args):
+        env = dict(os.environ)
+        env.update(GIT_NO_LAZY_FETCH="1", GIT_OPTIONAL_LOCKS="0", GIT_TERMINAL_PROMPT="0")
+        result = subprocess.run(["git", "--no-replace-objects", *args], cwd=root, env=env,
+                                stdin=subprocess.DEVNULL, capture_output=True, timeout=15, check=False)
+        require(result.returncode == 0, "PROJECTION_GIT_FAILED")
+        return result.stdout
+    def index():
+        raw = run("ls-files", "--stage", "-z", "--", *PROJECTION_PATHS)
+        require(len(raw) <= 8192 and raw.endswith(b"\0"), "PROJECTION_INDEX_INVALID")
+        found = {}
+        for record in raw[:-1].split(b"\0"):
+            match = re.fullmatch(rb"100(?:644|755) ([0-9a-f]{40}|[0-9a-f]{64}) 0\t([^\0]+)", record)
+            require(match is not None, "PROJECTION_INDEX_INVALID")
+            name = match[2].decode("utf-8")
+            require(name in PROJECTION_PATHS and name not in found, "PROJECTION_INDEX_INVALID")
+            found[name] = match[1].decode("ascii")
+        require(set(found) == set(PROJECTION_PATHS), "PROJECTION_INDEX_MISSING")
+        return found
+    try:
+        require(not any(k.upper() in redirect or k.upper().startswith("GIT_TRACE")
+                        for k in os.environ), "PROJECTION_GIT_CONTEXT")
+        top = run("rev-parse", "--show-toplevel").decode("utf-8").rstrip("\r\n")
+        require(bool(top) and pathlib.Path(top).resolve() == root.resolve(), "PROJECTION_ROOT")
+        first = index()
+        blobs = {}
+        for path, oid in first.items():
+            size = int(run("cat-file", "-s", oid))
+            require(0 < size <= PROJECTION_LIMIT, "PROJECTION_BLOB_SIZE")
+            raw = run("cat-file", "blob", oid)
+            require(len(raw) == size, "PROJECTION_BLOB_SIZE")
+            blobs[path] = raw
+        require(index() == first, "PROJECTION_INDEX_CHANGED")
+        # Reuse the catalog's own validated schema, not a second version policy.
+        if __package__:
+            from .catalog_index import parse_index
+        elif __name__ == "__main__":
+            from catalog_index import parse_index
+        else:
+            from tools.catalog_index import parse_index
+        rows = parse_index(blobs["CATALOG.json"])
+        expected = {row["id"]: row["version"] for row in rows}
+        require({"microversion-release", "project-audit", "repository-workflow", "project-cleanup"}
+                <= set(expected), "PROJECTION_REQUIRED_SKILLS")
+        bodies = {path: blobs[path].decode("utf-8") for path in PROJECTION_PATHS[1:]}
+        report["blob_oids"] = first
+        report["problems"] = readme_projection_errors(expected, bodies)
+        report["expected_rows_per_readme"] = len(expected)
+        report["status"] = "BLOCKED" if report["problems"] else "PASS"
+    except Refused as exc:
+        report["problems"] = [{"reason": str(exc)}]
+    except (OSError, ValueError, UnicodeError, RecursionError, subprocess.SubprocessError):
+        report["problems"] = [{"reason": "PROJECTION_INPUT_UNVERIFIED"}]
+    return report
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--root", type=pathlib.Path, default=ROOT,
         help="Корень репозитория (по умолчанию каталог скрипта/../)"
     )
+    parser.add_argument("--catalog-projections", action="store_true",
+                        help="Read-only staged CATALOG/README RU/EN consistency check")
     args = parser.parse_args()
+    if args.catalog_projections:
+        report = staged_catalog_projections(args.root.resolve())
+        print(json.dumps(report, sort_keys=True))
+        return 0 if report["status"] == "PASS" else 1
     errors = check_repository(args.root.resolve())
     if errors:
         for error in errors:
