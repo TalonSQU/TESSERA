@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.13 — Strengthened monetary precision checks
+
+- Project Audit 0.0.13: additional file-backed SQLite monetary precision regression: independent TEXT/NUMERIC/REAL readback, two collisions and three exact loss cases; targeted Linux test using the verified evaluator 1/1 PASS, full CI pending. Actual SDK/storage not verified. #160 #183.
+
 ## 0.0.12 — Added semantic preservation gate
 
 - Ten mandatory semantic control kinds; explicit presence, seconds/nanos, decimal amount/unit/currency, request context, multiset events. Exact snapshot/contract match, BLOCKED on missing or undeclared loss, DECLARED_LOSS_REVIEW on exact declared deviations. 16 prepared methods, actual file-backed SQLite test plan and reuse of Fixture Integrity. Actual SDK/persistence and CI pending. #160 #183.

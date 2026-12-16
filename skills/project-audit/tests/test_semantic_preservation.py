@@ -233,6 +233,69 @@ class PreservationTests(unittest.TestCase):
         self.assertIn("SEMANTIC_OBSERVATION_MISSING", result["problems"])
         self.assertEqual(item(data, "money", "storage")["status"], "NOT_RUN")
 
+    def test_sqlite_numeric_affinity_decimal_collision(self):
+        # Independent decimal strings, including two distinct values that
+        # collapse to the same binary64 value. Other stages are synthetic.
+        data = packet()
+        values = {
+            "money": "100.25",
+            "money-precision": "100.250000000000001",
+            "money-large-a": "9007199254740992.01",
+            "money-large-b": "9007199254740992.02",
+        }
+        original = next(row for row in data["expect"]["cases"] if row["id"] == "money")
+        for key, amount in values.items():
+            if key == "money":
+                continue
+            row = copy.deepcopy(original)
+            row["id"] = key
+            row["value"]["amount"] = amount
+            data["expect"]["cases"].append(row)
+            data["observed"]["cases"].append({"id": key, "stages": {
+                stage: {"status": "OBSERVED", "value": copy.deepcopy(row["value"])}
+                for stage in s.STAGES}})
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        path = Path(temp.name) / "affinity.sqlite"
+        with closing(sqlite3.connect(path)) as writer:
+            writer.execute("CREATE TABLE amounts (id TEXT PRIMARY KEY, exact TEXT, approximate NUMERIC, real_value REAL)")
+            writer.executemany("INSERT INTO amounts VALUES (?,?,?,?)",
+                               [(key, amount, amount, amount) for key, amount in values.items()])
+            writer.commit()
+
+        def readback(column):
+            for key in values:
+                item(data, key, "storage").update(status="NOT_RUN", value=None)
+            # Fixed SQL identifiers only, never caller input.
+            query = {
+                "exact": "SELECT id, exact FROM amounts",
+                "approximate": "SELECT id, approximate FROM amounts",
+                "real_value": "SELECT id, real_value FROM amounts",
+            }[column]
+            observed = {}
+            with closing(sqlite3.connect(path)) as reader:
+                for key, amount in reader.execute(query):
+                    observed[key] = amount
+                    # Normalize numeric text, without recovering lost digits
+                    # from the oracle. repr/str alone may hide binary rounding.
+                    value = {"amount": format(s.Decimal(str(amount)), "f"),
+                             "unit": "MONEY", "currency": "RUB"}
+                    item(data, key, "storage").update(status="OBSERVED", value=value)
+            return observed, s.evaluate(data)
+
+        exact, result = readback("exact")
+        self.assertEqual(exact, values)
+        self.assertEqual(result["status"], "OBSERVATIONS_MATCH")
+        for column in ("approximate", "real_value"):
+            with self.subTest(column=column):
+                observed, result = readback(column)
+                self.assertEqual(observed["money"], observed["money-precision"])
+                self.assertEqual(observed["money-large-a"], observed["money-large-b"])
+                self.assertEqual(result["status"], "BLOCKED")
+                losses = {row["id"] for row in result["cases"]
+                          if row["stages"]["storage"] == "UNDECLARED_LOSS"}
+                self.assertEqual(losses, set(values) - {"money"})
+
     def test_cli_bounded_and_no_raw_values(self):
         def run(raw):
             return subprocess.run([sys.executable, "-B", str(ROOT / "scripts/semantic_preservation.py")],
