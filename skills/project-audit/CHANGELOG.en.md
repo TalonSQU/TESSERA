@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.12 — Added semantic preservation gate
+
+- Ten mandatory semantic control kinds; explicit presence, seconds/nanos, decimal amount/unit/currency, request context, multiset events. Exact snapshot/contract match, BLOCKED on missing or undeclared loss, DECLARED_LOSS_REVIEW on exact declared deviations. 16 prepared methods, actual file-backed SQLite test plan and reuse of Fixture Integrity. Actual SDK/persistence and CI pending. #160 #183.
+
 ## 0.0.11 — Added test fixture integrity checks
 
 - #165/#160/#209/#183: optional fixture_integrity.py helper for trusted local test callbacks. Independent canonical JSON pin, single replacement, exact reason, baseline before/after, refusal on corrupted or mutated fixture. 22/22 local methods and 2/2 cross-skill regressions on accepted IO06a source (9 negative, 10 positive calls, 8 reasons, 2 corruption controls). No network, new dependencies, authority or proof of complete semantic coverage. CI/Windows/native pending.
