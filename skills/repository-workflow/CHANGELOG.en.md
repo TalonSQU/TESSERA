@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.9 — Added version boundary coverage
+
+- VBC01: bounded stdin-only profile comparison; exact scope/version/commit/run/attempt, required stage/case IDs, contract and evidence digests, explicit blocking on omissions or nonpassing cases. 13 prepared test methods; CI and actual collector pending; no authority or execution proof. #183.
+
 ## 0.0.8 — Added origin URL diagnostics
 
 - Separate configured/effective fetch URL observations, types, counts, rewrite detection and repeated observation. No URL disclosure, automatic changes or alternative transport authorization. Linux/Windows CI pending.

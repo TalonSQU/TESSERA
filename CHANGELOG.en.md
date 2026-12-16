@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.60 — Added version boundary coverage
+
+- Repository Workflow 0.0.9: optional bounded comparison of mandatory stage/case records against an independently selected baseline and exact candidate identity; missing/skipped/changed contracts block, no exit-code-only acceptance. Synthetic regressions, actual producer integration pending. #183 #146. ScopeAnchor standalone retirement confirmed by owner and API 404; known hosted consumers migrated; local/native evidence remains open. #212.
+
 ## 0.1.59 — Added Deep Research
 
 - #181/#183: independent skill 0.0.1 with portable bilingual research workflow, bounded claim/source map validation, conflict preservation and declared provenance groups. 10 prepared test methods; full CI pending. Does not verify truth, search completeness, source independence or native activation. No new dependencies.
