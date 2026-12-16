@@ -18,6 +18,7 @@
 
 | Skill | Purpose | Catalog version and support |
 | --- | --- | --- |
+| [Deep Research](skills/deep-research/README.en.md) | Source research, claim mapping and conflicting evidence | 0.0.1 — candidate; actual research and native acceptance pending |
 | [Design Direction](skills/design-direction/README.en.md) | Project-specific design, color contract and narrow PNG archive | 0.0.2 — accepted into catalog; native and production unverified |
 | [FlowParity](skills/flow-parity/README.en.md) | Functional parity, user journeys, evidence-linked acceptance | 0.0.1 — accepted into catalog; native discovery unverified |
 | [Integration Operations](skills/integration-operations/README.en.md) | Integration reconciliation, narrow Telegram Bot API, Cloudflare deployment reads and Mutation Recovery | 0.0.3 — verified pin; live/native unverified |
@@ -26,7 +27,7 @@
 | [Repository Workflow](skills/repository-workflow/README.en.md) | Local Git and GitHub, independent tasks, CI, integration, technical debt and ScopeAnchor | 0.0.8 — candidate; planning, task contract and origin diagnostics |
 | [Project Cleanup](skills/project-cleanup/README.en.md) | Inventory, safe local/GitHub cleanup, growth control | 0.0.5 — verified pin; read-only inventory and REVIEW plan |
 
-The table matches the current CATALOG.json; four historical pins are retained and FlowParity, Design Direction and Integration Operations are added. [FlowParity migration](https://github.com/TalonSQU/TESSERA/blob/main/docs/FLOWPARITY_MIGRATION.en.md): TESSERA is canonical, separate pilot replaced with normal owner use; source repository retired by the owner (owner report + API 404, #203 closed). Published Release v0.1.1 does not include the three new skills. Microversion Release has documentation-only changes; Project Audit adds an optional semantic adapter. Client trials refer to the historical v0.0.133 baseline. Use new pins only after CI and annotated tags are verified. [Historical pins and SHAs](https://github.com/TalonSQU/TESSERA/blob/v0.1.1/docs/AGENT_PILOT.en.md).
+The table matches the current CATALOG.json; four historical pins are retained and FlowParity, Design Direction, Integration Operations and Deep Research are added. [FlowParity migration](https://github.com/TalonSQU/TESSERA/blob/main/docs/FLOWPARITY_MIGRATION.en.md): TESSERA is canonical, separate pilot replaced with normal owner use; source repository retired by the owner (owner report + API 404, #203 closed). Published Release v0.1.1 does not include the four new skills. Microversion Release has documentation-only changes; Project Audit adds an optional semantic adapter. Client trials refer to the historical v0.0.133 baseline. Use new pins only after CI and annotated tags are verified. [Historical pins and SHAs](https://github.com/TalonSQU/TESSERA/blob/v0.1.1/docs/AGENT_PILOT.en.md).
 
 ## 02 / Quick start
 

@@ -1,0 +1,19 @@
+# Research citation map
+
+[Русский — оригинал](CITATION_MAP.md) | **English — translation**
+
+Optional read-only Python 3.10+ helper, no network or third-party dependencies. Supply trusted bounded JSON via stdin: `python scripts/citation_map.py < map.json` (in a shell supporting stdin redirection). No secrets or private paths. Do not automatically create a file; stdout is the result, fixed error codes go to stderr.
+
+Version 1:
+
+```json
+{"schema_version":1,"as_of":"2026-12-16","sources":[{"id":"s1","origin":"group1","locator":"fixture:s1","access":"FULL","observed_on":"2026-12-16"}],"claims":[{"id":"c1","support":["s1"],"counter":[]}]}
+```
+
+IDs are non-private labels. locator is an exact link/identifier/section where possible; availability is not checked. origin is a declared common provenance group, not independent provenance proof. FULL denotes reported inspection of relevant source material; PARTIAL/UNAVAILABLE do not count as full support. Dates are observation calendar dates in a consistently declared timezone; as_of is not trusted time. Retain supporting and contrary links separately for each claim. A source in both groups of one claim requires clarification and is rejected. An empty source set is allowed; claims must be nonempty.
+
+SUPPORT_RECORDED, COUNTER_RECORDED, CONFLICT_RECORDED and NO_FULL_SOURCE_RECORDED describe supplied links only. Incomplete sources are unresolved; identical origin counts once on each side. SUPPORT_RECORDED does not prove a claim. Compare with an independently defined set of material claims and inspect the sources separately. Out of scope: authenticity, freshness, relevance, real independence, citation quality and search completeness. Do not create a mandatory second register; use a temporary projection of the existing research register. Evidence Core records separate checks and is not replaced by this tool.
+
+Limits: 256 KiB input, 512 sources and claims of each kind, 64 references per side of a claim; duplicate keys/IDs, unknown links, invalid dates and observations after as_of are rejected. SHA-256 binds canonical JSON, with array order significant. Exit 0 means accepted structure including conflicts; 2 means invalid input. Output excludes locator. Absence of evidence is not disproof.
+
+Method references: [PRISMA-S](https://www.prisma-statement.org/prisma-search) — adapted transparent search reporting, not formal systematic review compliance; [Agent Skills evals](https://developers.openai.com/blog/eval-skills) — independent agent behavior evaluation, not replaced by validator tests.

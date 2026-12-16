@@ -3,6 +3,12 @@
   "repository": "TalonSQU/TESSERA",
   "skills": [
     {
+      "id": "deep-research",
+      "path": "skills/deep-research",
+      "version": "0.0.1",
+      "ref": "refs/tags/deep-research/v0.0.1"
+    },
+    {
       "id": "design-direction",
       "path": "skills/design-direction",
       "version": "0.0.2",
