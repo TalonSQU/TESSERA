@@ -23,7 +23,7 @@
 | [FlowParity](skills/flow-parity/README.en.md) | Functional parity, user journeys, evidence-linked acceptance | 0.0.1 — accepted into catalog; native discovery unverified |
 | [Integration Operations](skills/integration-operations/README.en.md) | Integration reconciliation, narrow Telegram Bot API, Cloudflare deployment reads and Mutation Recovery | 0.0.3 — verified pin; live/native unverified |
 | [Microversion Release](skills/microversion-release/README.en.md) | Microversions, mandatory annotated release tags, portable use across agents | 0.0.13 — updated installation URLs; manual microversioning and tag checks |
-| [Project Audit](skills/project-audit/README.en.md) | Evidence-based audit, metadata/Git inspection and report semantics and fixture integrity | 0.0.11 — candidate; evidence-based audit, no automatic fixes |
+| [Project Audit](skills/project-audit/README.en.md) | Evidence-based audit, metadata/Git inspection and report semantics and fixture integrity | 0.0.12 — candidate; evidence and semantic preservation, no automatic fixes |
 | [Repository Workflow](skills/repository-workflow/README.en.md) | Local Git and GitHub, independent tasks, CI, integration, technical debt and ScopeAnchor | 0.0.10 — candidate; portable continuation, task contract, origin and coverage diagnostics |
 | [Project Cleanup](skills/project-cleanup/README.en.md) | Inventory, safe local/GitHub cleanup, growth control | 0.0.5 — verified pin; read-only inventory and REVIEW plan |
 

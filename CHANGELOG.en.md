@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.62 — Added semantic preservation controls
+
+- Project Audit 0.0.12: bounded comparison of ten mandatory semantic control kinds across protocol, SDK, application and storage; missing or undeclared loss blocks, declared loss requires review. Reuses Semantic Evidence and Fixture Integrity; temporary file-backed SQLite readback includes rollback and missing-row controls. 16 prepared test methods, CI pending. No actual product SDK/storage or automatic approval. #160 #183.
+
 ## 0.1.61 — Added portable continuation cycle
 
 - Repository Workflow 0.0.10: moved the existing write-budget algorithm into the distributable skill, preserved the catalog adapter; optional cycle chooses one review/fix/independent task, then a queued read-only research question or stops. Advisory only. 11 added test methods, CI pending. #162 #183.
