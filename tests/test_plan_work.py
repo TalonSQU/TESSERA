@@ -19,6 +19,10 @@ def snapshot(*rows):
 
 
 class WorkBudgetTests(unittest.TestCase):
+    def test_catalog_adapter_reuses_portable_budget(self):
+        from plan_tasks import plan_work as portable
+        self.assertIs(plan_work, portable)
+
     def test_default_budget(self):
         data = snapshot(task("a", "core"), task("b", "one"), task("c", "two"))
         before = copy.deepcopy(data)

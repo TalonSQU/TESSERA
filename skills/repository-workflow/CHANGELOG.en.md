@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.10 — Added portable continuation cycle
+
+- Reused the catalog write-budget algorithm. Optional --max-active and --cycle: review one candidate, resume failed CI, choose core/skill within held scopes and budget, research only when delivery cannot proceed. Stop rather than invent work. 10 skill methods and one root parity method prepared; CI pending. #162 #183.
+
 ## 0.0.9 — Added version boundary coverage
 
 - VBC01: bounded stdin-only profile comparison; exact scope/version/commit/run/attempt, required stage/case IDs, contract and evidence digests, explicit blocking on omissions or nonpassing cases. 13 prepared test methods; CI and actual collector pending; no authority or execution proof. #183.

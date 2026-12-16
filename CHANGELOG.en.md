@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.61 — Added portable continuation cycle
+
+- Repository Workflow 0.0.10: moved the existing write-budget algorithm into the distributable skill, preserved the catalog adapter; optional cycle chooses one review/fix/independent task, then a queued read-only research question or stops. Advisory only. 11 added test methods, CI pending. #162 #183.
+
 ## 0.1.60 — Added version boundary coverage
 
 - Repository Workflow 0.0.9: optional bounded comparison of mandatory stage/case records against an independently selected baseline and exact candidate identity; missing/skipped/changed contracts block, no exit-code-only acceptance. Synthetic regressions, actual producer integration pending. #183 #146. ScopeAnchor standalone retirement confirmed by owner and API 404; known hosted consumers migrated; local/native evidence remains open. #212.
