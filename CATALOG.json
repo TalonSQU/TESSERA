@@ -35,8 +35,8 @@
     {
       "id": "project-audit",
       "path": "skills/project-audit",
-      "version": "0.0.13",
-      "ref": "refs/tags/project-audit/v0.0.13"
+      "version": "0.0.14",
+      "ref": "refs/tags/project-audit/v0.0.14"
     },
     {
       "id": "project-cleanup",
