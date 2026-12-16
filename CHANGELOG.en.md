@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.59 — Added Deep Research
+
+- #181/#183: independent skill 0.0.1 with portable bilingual research workflow, bounded claim/source map validation, conflict preservation and declared provenance groups. 10 prepared test methods; full CI pending. Does not verify truth, search completeness, source independence or native activation. No new dependencies.
+
 ## 0.1.58 — Added root hygiene checks
 
 - #126/#183: extended the existing storage gate with an exact source-root allowlist and separate observation of immediate worktree entries, including ignored and hidden ones; type checks and refusal for links/reparse points. Approved output areas are not recursively checked. No deletion, CI workflow change or proof of file provenance. Candidate tests await CI.
