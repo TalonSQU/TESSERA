@@ -2,6 +2,8 @@
 import os
 from pathlib import Path
 import re
+import stat
+import tempfile
 import subprocess
 import unittest
 
@@ -16,6 +18,61 @@ GENERATED = frozenset({
 SUFFIXES = (b".pyc", b".pyo", b".tmp", b".log", b".exe", b".dll",
             b".pyd", b".whl", b".zip", b".tar", b".tar.gz", b".bak")
 OID = re.compile(rb"(?:[0-9a-f]{40}|[0-9a-f]{64})\Z")
+
+# Exact TESSERA policy, not a generic project template. New permanent root
+# entries require a reviewed policy change; generated areas are not Git source.
+ROOT_FILES = frozenset({
+    ".gitattributes", ".gitignore", "AGENTS.en.md", "AGENTS.md", "CATALOG.json",
+    "CHANGELOG.en.md", "CHANGELOG.md", "CODE_OF_CONDUCT.en.md",
+    "CODE_OF_CONDUCT.md", "CONTRIBUTING.en.md", "CONTRIBUTING.md", "LICENSE",
+    "README.en.md", "README.md", "SECURITY.en.md", "SECURITY.md", "UPDATE.en.md",
+    "UPDATE.md", "VERSION", "release-checks.json",
+    "release-checks-microversion-release.json", "release-checks-project-audit.json",
+    "release-checks-project-cleanup.json", "release-checks-repository-workflow.json",
+})
+ROOT_DIRS = frozenset({".github", "core", "docs", "skills", "tests", "tools"})
+WORKTREE_DIRS = frozenset({".external", ".tmp", ".tessera-local", "dist"})
+
+
+def committed_root_allowed(path):
+    head, sep, _ = path.partition(b"/")
+    allowed = ROOT_DIRS if sep else ROOT_FILES
+    return head in {name.encode("ascii") for name in allowed}
+
+
+def assess_worktree_root(root):
+    """Observe immediate entries, including ignored ones; never follow or delete.
+
+    Existing approved output directories are not recursively validated here.
+    Counts/codes only, no unexpected file names or contents in CI logs.
+    """
+    violations = []
+    entries = 0
+    with os.scandir(root) as children:
+        for entry in children:
+            entries += 1
+            try:
+                info = entry.stat(follow_symlinks=False)
+            except OSError:
+                violations.append("ROOT_ENTRY_UNREADABLE")
+                continue
+            mode = info.st_mode
+            reparse = getattr(info, "st_file_attributes", 0) & 0x400
+            if reparse or stat.S_ISLNK(mode):
+                violations.append("ROOT_LINK_OR_REPARSE")
+            elif entry.name == ".git":
+                if not (stat.S_ISDIR(mode) or stat.S_ISREG(mode)):
+                    violations.append("ROOT_ENTRY_TYPE")
+            elif entry.name in ROOT_FILES:
+                if not stat.S_ISREG(mode):
+                    violations.append("ROOT_ENTRY_TYPE")
+            elif entry.name in ROOT_DIRS or entry.name in WORKTREE_DIRS:
+                if not stat.S_ISDIR(mode):
+                    violations.append("ROOT_ENTRY_TYPE")
+            else:
+                violations.append("ROOT_UNEXPECTED_ENTRY")
+    return {"entries": entries, "violations": sorted(violations),
+            "deletion_authorized": False}
 
 
 def assess(raw):
@@ -34,6 +91,8 @@ def assess(raw):
         if not OID.fullmatch(oid):
             raise ValueError("STORAGE_TREE_OID_INVALID")
         names.add(path)
+        if not committed_root_allowed(path):
+            violations.append("STORAGE_UNEXPECTED_ROOT")
         if kind != b"blob" or mode not in {b"100644", b"100755"}:
             violations.append("STORAGE_NON_SOURCE_ENTRY")
             continue
@@ -56,13 +115,14 @@ def record(path, size, mode=b"100644", kind=b"blob"):
 
 class StorageHygieneTests(unittest.TestCase):
     def test_policy_rejects_generated_and_oversized(self):
-        raw = record(b"src/code.py", 50) + record(b"build/file", 1) + record(b"src/a.PYC", 1)
-        raw += record(b"big.txt", MAX_BLOB + 1)
+        raw = record(b"tools/code.py", 50) + record(b"build/file", 1) + record(b"tools/a.PYC", 1)
+        raw += record(b"docs/big.txt", MAX_BLOB + 1)
         self.assertEqual(assess(raw)["violations"], [
-            "STORAGE_GENERATED_FILE", "STORAGE_GENERATED_FILE", "STORAGE_BLOB_BUDGET"])
+            "STORAGE_UNEXPECTED_ROOT", "STORAGE_GENERATED_FILE",
+            "STORAGE_GENERATED_FILE", "STORAGE_BLOB_BUDGET"])
 
     def test_policy_preserves_source_and_reports_bytes(self):
-        result = assess(record(b"src/a.py", 12) + record(b"README.md", 8))
+        result = assess(record(b"tools/a.py", 12) + record(b"README.md", 8))
         self.assertEqual(result["logical_blob_bytes"], 20)
         self.assertEqual(result["violations"], [])
         self.assertFalse(result["deletion_authorized"])
@@ -71,8 +131,46 @@ class StorageHygieneTests(unittest.TestCase):
         for raw in (b"", record(b"a", 1)[:-1], record(b"a", 1) * 2, b"bad\0"):
             with self.assertRaises(ValueError):
                 assess(raw)
-        self.assertEqual(assess(record(b"link", 1, mode=b"120000"))["violations"],
+        self.assertEqual(assess(record(b"tools/link", 1, mode=b"120000"))["violations"],
                          ["STORAGE_NON_SOURCE_ENTRY"])
+
+    def test_committed_root_policy(self):
+        for path in (b"unknown.txt", b"README.md/x", b"tools", b"TOOLS/a.py",
+                     b".tmp/a", b"dist/a", b".env"):
+            with self.subTest(path=path):
+                self.assertIn("STORAGE_UNEXPECTED_ROOT", assess(record(path, 1))["violations"])
+
+    def test_worktree_root_ignored_hidden_and_wrong_type(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / ".git").write_text("gitdir: fixture", encoding="utf-8")
+            (root / "README.md").write_text("fixture", encoding="utf-8")
+            (root / "tools").mkdir()
+            (root / "dist").mkdir()
+            self.assertEqual(assess_worktree_root(root)["violations"], [])
+            (root / ".env").write_text("fixture", encoding="utf-8")
+            (root / "VERSION").mkdir()
+            (root / "docs").write_text("wrong type", encoding="utf-8")
+            result = assess_worktree_root(root)
+            self.assertEqual(result["violations"], [
+                "ROOT_ENTRY_TYPE", "ROOT_ENTRY_TYPE", "ROOT_UNEXPECTED_ENTRY"])
+            self.assertFalse(result["deletion_authorized"])
+            self.assertTrue((root / ".env").is_file())
+            self.assertEqual(assess_worktree_root(root), result)
+
+    def test_worktree_root_link(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "docs").mkdir()
+            try:
+                (root / "tools").symlink_to(root / "docs", target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("symlink creation unavailable")
+            self.assertEqual(assess_worktree_root(root)["violations"],
+                             ["ROOT_LINK_OR_REPARSE"])
+
+    def test_exact_worktree_root(self):
+        self.assertEqual(assess_worktree_root(ROOT)["violations"], [])
 
     def test_exact_checked_out_tree(self):
         # Trusted CI checkout only; do not discard inherited Git restrictions.

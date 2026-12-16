@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.58 — Added root hygiene checks
+
+- #126/#183: extended the existing storage gate with an exact source-root allowlist and separate observation of immediate worktree entries, including ignored and hidden ones; type checks and refusal for links/reparse points. Approved output areas are not recursively checked. No deletion, CI workflow change or proof of file provenance. Candidate tests await CI.
+
 ## 0.1.57 — Added CI divergence diagnosis
 
 - #165/#183: structured-evidence classifier distinguishes product, artifact, environment and incomplete-evidence findings, checks scope and a shared attempt, recommends bounded full rerun only for isolated drift. 8/8 local tests, CI pending. Required gates unchanged.

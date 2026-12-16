@@ -237,3 +237,13 @@ Verified four independent annotated tags and skill trees against catalog v0.0.11
 ## TD17 accepted — 8 December 2026
 
 #81 closed after the real least-privilege Windows Codex CLI trial; see [evidence](https://github.com/TalonSQU/TESSERA/issues/81#issuecomment-7512114999) and the [current release checkpoint](RELEASE_0_1_0.en.md). TD06/T13 (actual skill activation, Stop hook, Desktop/Harness enforcement) and TD05/G09 remain open; the scoped verification result does not close them.
+
+## Cumulative problem and automation register
+
+Canonical record in this register (RU, EN translation), not a parallel task list. Repeated observations update the same ID; linked Issues remain the task source. Record symptom, established cause or hypothesis, solution, automation, verification, effect and limitations; no raw logs or secrets.
+
+| ID | Problem and cause | Solution and automation | Evidence / status |
+| --- | --- | --- | --- |
+| PA-001 | The storage gate saw only the committed tree: ignored and unknown immediate worktree-root entries were outside its observation. Actual owner machine pollution was not checked. | Exact source allowlist, separate no-follow immediate-entry inventory, type checks, rejection of unknown entries; no deletion. .external, .tmp, .tessera-local and dist are explicit temporary output areas, not cleanup permission. | #126/#183; tests/test_storage_hygiene.py, baseline 236278f6bc0496fe3c74db14745019fce73074e1; candidate, CI pending. Time and local-byte effect NOT_MEASURED. |
+
+Next #126/PC05 gap: per-command side-effect attribution — before/after snapshots, run ID, isolated execution, observation after nonzero exit/interruption. Deltas with concurrent writers do not prove producer identity. Do not present the hypothesis as implemented. Growth budgets and safe revalidation remain in PC05/PC03 respectively.
