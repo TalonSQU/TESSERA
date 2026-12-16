@@ -125,6 +125,129 @@ def plan(data):
             "scope": "ADVISORY_SNAPSHOT_NOT_A_LOCK"}
 
 
+def plan_work(data, max_active=2):
+    if type(max_active) is not int or not 1 <= max_active <= 1000:
+        raise PlanError("WORK_BUDGET_INVALID")
+    result = plan(data)
+    rows = {row["id"]: row for row in data["tasks"]}
+    held = {name for name, row in rows.items()
+            if row["status"] in HELD and not row["read_only"]}
+    initial = len(held)
+    accepted_new = set()
+    budget_full = len(held) >= max_active
+    for item in result["selection"]:
+        name = item["id"]
+        row = rows[name]
+        if not row["read_only"] and name not in held:
+            if initial + len(accepted_new) >= max_active:
+                budget_full = True
+                continue
+            accepted_new.add(name)
+
+    if budget_full:
+        # Reuse the canonical planner after removing only new writes that cannot
+        # fit. This lets its normal priority/conflict logic find a read-only
+        # fallback in the same stream without duplicating that logic here.
+        prior_deferred = result["deferred"]
+        planning_data = dict(data)
+        planning_data["tasks"] = []
+        excluded = []
+        for row in data["tasks"]:
+            candidate = dict(row)
+            if (candidate["status"] in {"READY", "CI_FAILED"} and
+                    not candidate["read_only"] and candidate["id"] not in held and
+                    candidate["id"] not in accepted_new):
+                candidate["status"] = "BACKLOG"
+                excluded.append(candidate["id"])
+            planning_data["tasks"].append(candidate)
+        result = plan(planning_data)
+        for name in excluded:
+            details = dict(prior_deferred.get(name, {}))
+            details.update(result["deferred"].get(name, {}))
+            details.update({"reason": "WRITE_BUDGET"})
+            result["deferred"][name] = details
+
+    after_selection = initial + sum(
+        not rows[item["id"]]["read_only"] and item["id"] not in held
+        for item in result["selection"])
+    result["status"] = "READY_WORK" if result["selection"] else "NO_READY_WORK"
+    result["write_budget"] = {"max_active": max_active, "held": initial,
+                              "after_selection": after_selection}
+    return result
+
+
+def plan_cycle(data, max_active=2, research_stream=None):
+    """Choose one next advisory action; the caller must refresh after each step.
+
+    Observed statuses and evidence are supplied by the existing task source,
+    not acquired or authenticated here. Never merge, retry, or claim work.
+    """
+    base = plan_work(data, max_active)
+    rows = data["tasks"]
+    streams = data["streams"]
+    require(research_stream is None or
+            (isinstance(research_stream, str) and research_stream in streams),
+            "CYCLE_RESEARCH_STREAM")
+    research = [r for r in rows if research_stream is not None and
+                r["stream"] == research_stream]
+    require(all(r["read_only"] for r in research), "CYCLE_RESEARCH_WRITE")
+    research_ids = {r["id"] for r in research}
+    by_id = {r["id"]: r for r in rows}
+    held_streams = {r["stream"] for r in rows
+                    if r["status"] in HELD and not r["read_only"]}
+    order = lambda r: (streams.index(r["stream"]), PRIORITIES.index(r["priority"]), r["id"])
+
+    def projection(allowed):
+        return {"streams": streams, "tasks": [
+            {**r, "status": "BACKLOG"}
+            if r["status"] == "READY" and not allowed(r) else dict(r)
+            for r in rows]}
+
+    def response(action, reason, plan_result=None):
+        budget = dict(base["write_budget"])
+        budget["after_selection"] = budget["held"] + int(
+            action is not None and action["action"] == "START" and
+            not by_id[action["id"]]["read_only"])
+        return {"next_action": action, "reason": reason,
+                "waiting": base["waiting"], "write_budget": budget,
+                "scope": "ADVISORY_SNAPSHOT_NOT_A_LOCK",
+                "snapshot_freshness": "NOT_VERIFIED",
+                "execution_authorized": False, "reobserve_before_action": True,
+                "plan": plan_result}
+
+    # Review a completed candidate before starting more work. This is a
+    # read-only review recommendation, not permission to integrate.
+    ready = sorted((r for r in rows if r["status"] == "READY_TO_INTEGRATE"
+                    and r["id"] not in research_ids), key=order)
+    for r in ready:
+        if r["evidence"] and all(by_id[d]["status"] == "COMPLETE" for d in r["depends_on"]):
+            return response({"id": r["id"], "stream": r["stream"],
+                             "action": "REVIEW_INTEGRATION"}, "COMPLETED_CHECK_REVIEW")
+    # Resume failed checks first. CI_FAILED already holds its write slot.
+    failures = plan_work(projection(lambda _: False), max_active)
+    for item in failures["selection"]:
+        if item["action"] == "FIX_CI" and item["id"] not in research_ids:
+            return response(item, "RESUME_FAILED_CHECK", failures)
+    # No new write within an occupied stream. Independent streams may proceed.
+    delivery = plan_work(projection(lambda r: r["id"] not in research_ids and
+                         (r["read_only"] or r["stream"] not in held_streams)), max_active)
+    for item in delivery["selection"]:
+        if item["id"] not in research_ids:
+            return response(item, "INDEPENDENT_READY_WORK", delivery)
+    if ready:
+        r = ready[0]
+        return response({"id": r["id"], "stream": r["stream"],
+                         "action": "RECONCILE"}, "INTEGRATION_EVIDENCE_OR_DEPENDENCY_MISSING")
+    # Only an explicitly queued research question may fill otherwise idle time.
+    # Preserve every holding state/resource and dependency in the projection.
+    if research:
+        fallback = plan_work(projection(lambda r: r["id"] in research_ids), max_active)
+        for item in fallback["selection"]:
+            if item["id"] in research_ids:
+                return response({**item, "action": "RESEARCH"}, "NO_DELIVERY_READY", fallback)
+    return response(None, "NO_AUTHORIZED_READY_WORK", delivery)
+
+
 def unique_pairs(pairs):
     result = {}
     for key, value in pairs:
@@ -136,12 +259,23 @@ def unique_pairs(pairs):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--tasks", type=Path, required=True)
+    parser.add_argument("--max-active", type=int, help="Optional write budget (cycle default: 2)")
+    parser.add_argument("--cycle", action="store_true", help="Recommend exactly one next action")
+    parser.add_argument("--research-stream", help="Explicit read-only research stream; requires --cycle")
     args = parser.parse_args()
+    if args.research_stream is not None and not args.cycle:
+        parser.error("--research-stream requires --cycle")
     try:
         with args.tasks.open("rb") as source:
             raw = source.read(MAX_BYTES + 1)
         require(len(raw) <= MAX_BYTES, "PLAN_SIZE")
-        result = plan(json.loads(raw, object_pairs_hook=unique_pairs))
+        data = json.loads(raw, object_pairs_hook=unique_pairs)
+        if args.cycle:
+            result = plan_cycle(data, 2 if args.max_active is None else args.max_active, args.research_stream)
+        elif args.max_active is not None:
+            result = plan_work(data, args.max_active)
+        else:
+            result = plan(data)
     except (OSError, UnicodeError, ValueError, TypeError) as exc:
         print(str(exc) if isinstance(exc, PlanError) else "PLAN_INPUT_INVALID", file=sys.stderr)
         return 1

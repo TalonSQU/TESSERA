@@ -5,7 +5,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
-from plan_tasks import PlanError, plan
+from plan_tasks import PlanError, plan, plan_work, plan_cycle
 
 
 def task(name, stream="core", status="READY", deps=(), scope=None, resources=(), priority="P1", read_only=False, evidence=()):
@@ -113,6 +113,94 @@ class PlannerTests(unittest.TestCase):
             run(task("a", status="COMPLETE"))
         with self.assertRaisesRegex(PlanError, "COMPLETE_DEPENDENCY_OPEN"):
             run(task("a"), task("b", status="COMPLETE", deps=["a"], evidence=["receipt"]))
+
+
+
+class ContinuationTests(unittest.TestCase):
+    def cycle(self, *rows, limit=2, research="research"):
+        data = {"streams": ["core", "skill-a", "skill-b", "research"], "tasks": list(rows)}
+        return plan_cycle(data, limit, research)
+
+    def test_portable_budget_and_legacy_compatibility(self):
+        data = {"streams": ["core", "skill-a", "skill-b"], "tasks": [
+            task("c"), task("a", "skill-a"), task("b", "skill-b")]}
+        self.assertEqual(selected(plan(data)), ["c", "a", "b"])
+        self.assertEqual(selected(plan_work(data)), ["c", "a"])
+
+    def test_main_then_next_skill_during_ci(self):
+        first = self.cycle(task("c"), task("a", "skill-a"))
+        self.assertEqual(first["next_action"]["id"], "c")
+        self.assertEqual(first["write_budget"]["after_selection"], 1)
+        result = self.cycle(task("c", status="WAIT_CI"), task("a", "skill-a"),
+                            task("b", "skill-b"))
+        self.assertEqual(result["next_action"]["id"], "a")
+        self.assertFalse(result["execution_authorized"])
+
+    def test_occupied_stream_does_not_start_second_write(self):
+        result = self.cycle(task("held", status="WAIT_CI"), task("another"),
+                            task("a", "skill-a"))
+        self.assertEqual(result["next_action"]["id"], "a")
+
+    def test_review_completed_before_new_work(self):
+        result = self.cycle(task("c", status="READY_TO_INTEGRATE", evidence=["run-1"]),
+                            task("a", "skill-a"))
+        self.assertEqual(result["next_action"]["action"], "REVIEW_INTEGRATION")
+        self.assertTrue(result["reobserve_before_action"])
+
+    def test_no_review_without_evidence_or_complete_dependencies(self):
+        result = self.cycle(task("c", status="READY_TO_INTEGRATE"),
+                            task("a", "skill-a"))
+        self.assertEqual(result["next_action"]["id"], "a")
+        result = self.cycle(task("c", status="READY_TO_INTEGRATE", evidence=["run-1"], deps=["d"]),
+                            task("d", "skill-a", status="WAIT_CI"))
+        self.assertEqual(result["next_action"]["action"], "RECONCILE")
+
+    def test_failed_ci_priority_and_no_new_slot(self):
+        result = self.cycle(task("c", priority="P0"),
+                            task("a", "skill-a", status="CI_FAILED"),
+                            task("b", "skill-b", status="WAIT_CI"))
+        self.assertEqual(result["next_action"]["action"], "FIX_CI")
+        self.assertEqual(result["next_action"]["id"], "a")
+
+    def test_research_only_after_delivery_and_with_explicit_question(self):
+        r = task("q", "research", scope=[], read_only=True, priority="P0")
+        self.assertEqual(self.cycle(task("c"), r)["next_action"]["id"], "c")
+        result = self.cycle(task("c", status="WAIT_CI"),
+                            task("a", "skill-a", status="WAIT_CI"), task("b", "skill-b"), r)
+        self.assertEqual(result["next_action"], {"id": "q", "stream": "research", "action": "RESEARCH"})
+        self.assertIsNone(self.cycle(task("c", status="WAIT_CI"),
+                                     task("a", "skill-a", status="WAIT_CI"),
+                                     task("b", "skill-b"))["next_action"])
+
+    def test_research_cannot_write_or_override_dependency_and_resource(self):
+        with self.assertRaisesRegex(PlanError, "CYCLE_RESEARCH_WRITE"):
+            self.cycle(task("q", "research"))
+        result = self.cycle(task("c", status="WAIT_CI", resources=["gpu"]),
+                            task("q", "research", scope=[], read_only=True, resources=["GPU"]))
+        self.assertIsNone(result["next_action"])
+        result = self.cycle(task("c", status="WAIT_CI"),
+                            task("q", "research", scope=[], read_only=True, deps=["c"]))
+        self.assertIsNone(result["next_action"])
+
+    def test_no_mutation_and_unknown_research_stream(self):
+        import copy
+        data = {"streams": ["core"], "tasks": [task("c")]}
+        before = copy.deepcopy(data)
+        plan_cycle(data)
+        self.assertEqual(data, before)
+        with self.assertRaisesRegex(PlanError, "CYCLE_RESEARCH_STREAM"):
+            plan_cycle(data, research_stream="missing")
+
+    def test_cli_cycle(self):
+        import json
+        runner = pathlib.Path(__file__).resolve().parents[1] / "scripts" / "plan_tasks.py"
+        with tempfile.TemporaryDirectory() as temp:
+            path = pathlib.Path(temp) / "tasks.json"
+            path.write_text(json.dumps({"streams": ["core"], "tasks": [task("c")]}), encoding="utf-8")
+            proc = subprocess.run([sys.executable, "-B", str(runner), "--tasks", str(path),
+                                   "--cycle"], capture_output=True, text=True, timeout=10)
+            self.assertEqual(proc.returncode, 0)
+            self.assertEqual(json.loads(proc.stdout)["next_action"]["id"], "c")
 
 
 if __name__ == "__main__":
