@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.63 — Strengthened monetary precision checks
+
+- Project Audit 0.0.13: additional file-backed SQLite monetary precision regression: independent TEXT/NUMERIC/REAL readback, two collisions and three exact loss cases; targeted Linux test using the verified evaluator 1/1 PASS, full CI pending. Actual SDK/storage not verified. #160 #183.
+
 ## 0.1.62 — Added semantic preservation controls
 
 - Project Audit 0.0.12: bounded comparison of ten mandatory semantic control kinds across protocol, SDK, application and storage; missing or undeclared loss blocks, declared loss requires review. Reuses Semantic Evidence and Fixture Integrity; temporary file-backed SQLite readback includes rollback and missing-row controls. 16 prepared test methods, CI pending. No actual product SDK/storage or automatic approval. #160 #183.
