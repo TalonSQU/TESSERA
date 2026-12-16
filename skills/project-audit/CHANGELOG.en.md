@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.14 — Added runtime symbol provenance checks
+
+- Project Audit 0.0.14: Runtime Symbol Provenance — bounded comparison of Python dataclass identity, independent roles and wire descriptions; rejects reused observations. Adds a stale bytecode cache regression. Targeted Linux checks cover 16 methods and 9 scenarios; full CI pending. Actual SDK, loaded-code provenance and production readiness NOT_VERIFIED. #160 #183.
+
 ## 0.0.13 — Strengthened monetary precision checks
 
 - Project Audit 0.0.13: additional file-backed SQLite monetary precision regression: independent TEXT/NUMERIC/REAL readback, two collisions and three exact loss cases; targeted Linux test using the verified evaluator 1/1 PASS, full CI pending. Actual SDK/storage not verified. #160 #183.

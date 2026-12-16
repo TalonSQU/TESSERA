@@ -2,13 +2,13 @@
 
 [Русский — оригинал](README.md) | **English — translation**
 
-**Source version: [0.0.13](VERSION).** Catalog 0.1.0 boundary: manual evidence-based audit of the selected project, without automatic fixes. Start with [SKILL.md](SKILL.md) or [English translation](references/SKILL.en.md), then [directions](references/DIRECTIONS.en.md), [evidence](references/EVIDENCE.en.md), [report](references/REPORT.en.md), [acceptance](references/ACCEPTANCE.en.md) and [roadmap](references/ROADMAP.en.md). New version requires CI and annotated tag.
+**Source version: [0.0.14](VERSION).** Catalog 0.1.0 boundary: manual evidence-based audit of the selected project, without automatic fixes. Start with [SKILL.md](SKILL.md) or [English translation](references/SKILL.en.md), then [directions](references/DIRECTIONS.en.md), [evidence](references/EVIDENCE.en.md), [report](references/REPORT.en.md), [acceptance](references/ACCEPTANCE.en.md) and [roadmap](references/ROADMAP.en.md). New version requires CI and annotated tag.
 
-Install the entire skill directory according to your Agent Skills host. P04 explicitly applied in Codex CLI at catalog 0.0.132 (pin 0.0.7); automatic activation and full client acceptance NOT_VERIFIED; no mandatory third-party libraries.
+Install the entire skill directory according to your Agent Skills host. P04 explicitly applied in Codex CLI at catalog 0.0.142 (pin 0.0.7); automatic activation and full client acceptance NOT_VERIFIED; no mandatory third-party libraries.
 
 Optional [Inventory Engine](references/INVENTORY.en.md) works without network or Git. Linux candidate Inventory Engine unit tests 21/21; historical Windows v0.0.74 failure (#80) fixed and accepted in native v0.0.76 CI; TOCTOU remains open. Do not substitute metadata for a content hash.
 
-From a trusted TESSERA checkout root: `python -B tools/run_skill_tests.py --skill project-audit` runs only Project Audit tests. For independent preflight with `--skill`: `python core/release_preflight.py --repo . --skill project-audit --version 0.0.13 --config release-checks-project-audit.json --plan`. Use `--execute` only with authorization. No GitHub required; this creates no tag and does not prove agent behavior. Release Core was accepted in v0.0.70; v0.0.78 CI verified; separate preflight execution is not proven by catalog CI alone.
+From a trusted TESSERA checkout root: `python -B tools/run_skill_tests.py --skill project-audit` runs only Project Audit tests. For independent preflight with `--skill`: `python core/release_preflight.py --repo . --skill project-audit --version 0.0.14 --config release-checks-project-audit.json --plan`. Use `--execute` only with authorization. No GitHub required; this creates no tag and does not prove agent behavior. Release Core was accepted in v0.0.70; v0.0.78 CI verified; separate preflight execution is not proven by catalog CI alone.
 
 Optional [Git Inspector](references/GIT_INSPECTOR.en.md): 13/13 local Linux tests, status and ref counts without emitting names or remote URLs. Trusted Git checkout only. Not an integrity check; for a non-Git project use Inventory Engine and other available evidence.
 
@@ -21,3 +21,5 @@ Optional [Semantic Evidence Adapter](references/SEMANTIC_EVIDENCE.en.md) is a ca
 Optional [Test Fixture Integrity](references/FIXTURE_INTEGRITY.en.md): 22/22 focused and 2/2 cross-skill local tests, exact refusal reason and baseline controls before/after. No new test framework. Full CI, tag and native pending.
 
 Optional [Semantic Preservation Gate](references/SEMANTIC_PRESERVATION.en.md) compares supplied independent controls across protocol/SDK/application/storage. Declared loss is review, not PASS; synthetic controls including temporary SQLite, actual producer/native acceptance pending.
+
+Optional [Runtime Symbol Provenance](references/RUNTIME_SYMBOL.en.md) compares trusted Python dataclass identity and supplied wire descriptions; reused observations block. Does not establish package provenance, actual execution or independent acquisition.

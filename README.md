@@ -23,7 +23,7 @@
 | [FlowParity](skills/flow-parity/README.md) | Функциональный паритет, пользовательские сценарии, доказательная приёмка | 0.0.1 — принят в каталог; native discovery не подтверждён |
 | [Integration Operations](skills/integration-operations/README.md) | Сверка интеграций, ограниченное чтение Telegram Bot API, Cloudflare deployments и Mutation Recovery | 0.0.3 — проверенный pin; live/native не подтверждены |
 | [Microversion Release](skills/microversion-release/README.md) | Микроверсии, обязательные аннотированные Git-теги релизов, переносимость между агентами | 0.0.13 — обновлены адреса установки; ручная микроверсионность и проверка тегов |
-| [Project Audit](skills/project-audit/README.md) | Доказательный аудит, инвентаризация метаданных и Git, семантика отчётов и контроль фикстур | 0.0.13 — кандидат; доказательный аудит и сохранение семантики без автоматических исправлений |
+| [Project Audit](skills/project-audit/README.md) | Доказательный аудит, инвентаризация метаданных и Git, семантика отчётов и контроль фикстур | 0.0.14 — кандидат; доказательный аудит и сохранение семантики без автоматических исправлений |
 | [Repository Workflow](skills/repository-workflow/README.md) | Локальный Git и GitHub, независимые задачи, CI, интеграция, технический долг и ScopeAnchor | 0.0.10 — кандидат; переносимое продолжение, контракт задач, диагностика origin и покрытия |
 | [Project Cleanup](skills/project-cleanup/README.md) | Инвентаризация, безопасная очистка локального проекта и GitHub, контроль роста | 0.0.5 — проверенный pin; read-only инвентаризация и REVIEW-план |
 
