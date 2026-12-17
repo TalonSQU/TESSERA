@@ -4,6 +4,11 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.66 — Added a project bootstrap foundation
+
+- Project Bootstrap 0.0.1: portable workflow from requirements and stack selection to a verifiable vertical slice; bounded read-only check of planned new files against a supplied snapshot. Regression tests and two executable synthetic scenarios (CLI and static HTML) prepared. CI, actual agent acceptance and observation completeness remain unverified. No generator, automatic Git initialization or new dependencies. #163 #183.
+- CI: after catalog_checks cancellation in run 49989468448 (20-minute limit), set an explicit 30-minute bound and add regression coverage. All required checks, scanners and the fail-closed gate are preserved. Renewed CI pending.
+
 ## 0.1.65 — Added task snapshot builder
 
 - Repository Workflow 0.0.11: canonical snapshot of two normalized GitHub issue/PR observations, completeness, identity and drift checks, explicit task assignments, existing plan_cycle. 10/10 targeted Linux tests and actual bounded pilot with 23 issues + 1 PR; full CI pending. Not a network collector, lock or authorization. #162 #183.
