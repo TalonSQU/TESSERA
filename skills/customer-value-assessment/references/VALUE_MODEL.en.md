@@ -1,0 +1,29 @@
+# Monthly value model
+
+[Русский — оригинал](VALUE_MODEL.md) | **English — translation**
+
+One UTF-8 JSON document from stdin, ≤2 MiB:
+
+```bash
+python -B scripts/calculate_value.py < scenario.json
+```
+
+Exact fields: schema_version=1, currency (three uppercase ASCII letters, supplier verifies code/scale), minor_unit_exponent (0–4), cashflow_complete (boolean), opening_costs (list), months (1–120 consecutive months starting at 1). All money is integer minor units of one currency, never float; do not mix currencies. RUB exponent=2, 5000000 = 50000.00 RUB. Use exact integer arithmetic in downstream consumers as well, not IEEE-754 floats.
+
+Every cash item: effect_id (1–64 ASCII letters/digits/_.-, starting with letter/digit), kind, amount_minor (0..10^15 or null), basis=MEASURED|ASSUMPTION|UNKNOWN, evidence_ref (1–256 printable characters). UNKNOWN requires null; other bases require a value. Use refs/IDs rather than private documents or secrets. Up to 64 items per list. Case-insensitive IDs are unique in opening and within each month across both benefits and costs; opening IDs cannot recur in months. IDs may repeat across months for recurring flows; different IDs/periods describing the same effect require semantic review. Empty lists with cashflow_complete=true explicitly assert no applicable entries, not missing data.
+
+Benefit kinds: cash_saving, avoided_hiring, incremental_contribution, other_cash_benefit. Cost kinds: implementation, labor, license, infrastructure, data, training, quality, security, maintenance, other_cost. Cash effects must be incremental against the agreed baseline; adverse effects are costs. Never count revenue as contribution or monetize time without a supported mechanism; allocate capacity without double-counting. Opening is upfront costs only at time 0.
+
+Each month: month, volume, affected, before_minutes, after_minutes, capacity_basis, capacity_evidence_ref, benefits, costs. Four capacity numbers are integers 0..10^9 or null; affected≤volume. UNKNOWN if any null. Before/after are full-cycle minutes per affected task including human review and rework, not model time alone. Freed minutes = affected × (before − after), may be negative. No automatic monetization. Unknown capacity makes aggregate capacity null; financial arithmetic is independent.
+
+## Output
+
+CALCULATED/exit 0 means an arithmetically complete supplied scenario, not verified benefit; INSUFFICIENT_DATA/exit 1 means unknown capacity and/or cash membership; BLOCKED/exit 2 means invalid input, including duplicate JSON keys. Unknown cash item or cashflow_complete=false makes financial summary and every monthly cash field null, not partial sums as TCO. assumption_present reflects declared assumptions. Always evidence_authenticity and overlap_review NOT_VERIFIED, decision_authorized=false. No raw evidence refs in output.
+
+TCO = opening + sum monthly costs; cash benefit = sum benefits; net = benefit − TCO; ROI% = 100×net/TCO (exact numerator/denominator, null if TCO=0). cumulative_minor starts at minus opening. Payback_month is first nonnegative month-end after first observed negative balance (including time 0); sustained_payback_month is first after last deficit if final balance is nonnegative. NO_OBSERVED_DEFICIT does not mean demonstrated payback; NOT_REACHED means no crossing. Only month-end balances observed, not intramonth dates. Break-even benefits = TCO; shortfall = max(0,TCO−benefits); max break-even TCO = benefits if unchanged. Undiscounted scenario; NPV, tax, rates, minimum volume and cross-scenario optimization require separate models and are not implied by these thresholds.
+
+Control: 12 months, 100 tasks/month, 480→60 min, 100 affected. 700 h/month, 8400 h in horizon. Only when the absence of cash benefits is established may benefits be set to zero regardless of minutes; lack of verification or unknown cash input is not zero. With 50000 RUB avoided costs/month, 120000 RUB upfront and 20000 RUB/month: 600000 RUB benefits, TCO=360000 RUB, net=240000 RUB, ROI=200/3%, payback month 4. Synthetic, not a forecast. Repeat the model with justified inputs; sources, sample, demand, quality and actual costs require pilot verification.
+
+## Basis
+
+[HM Treasury Green Book 2026](https://www.gov.uk/government/publications/the-green-book--2/the-green-book-2026) — separate monetary/nonmonetary appraisal, baseline, scenarios and sensitivity; [GAO-20-195G](https://www.gao.gov/products/gao-20-195g) — transparent life-cycle cost estimates. Adapt principles, not government rates or mandates; do not equate social CBA with private ROI. Reviewed 2026-12-17. Existing Deep Research, Quality Card and Skill Lift support evidence, not cash-flow calculation. #139 #183.

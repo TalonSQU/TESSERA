@@ -1,0 +1,170 @@
+#!/usr/bin/env python3
+"""Compare supplied incremental cash flows; do not monetize freed time automatically."""
+from __future__ import annotations
+
+import json
+import re
+import sys
+
+MAX_BYTES = 2 * 1024 * 1024
+MAX_AMOUNT = 10**15
+MAX_MONTHS = 120
+MAX_ITEMS = 64
+ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,63}\Z")
+CURRENCY = re.compile(r"[A-Z]{3}\Z")
+BENEFITS = {"cash_saving", "avoided_hiring", "incremental_contribution", "other_cash_benefit"}
+COSTS = {"implementation", "labor", "license", "infrastructure", "data", "training",
+         "quality", "security", "maintenance", "other_cost"}
+
+
+class ValueErrorInput(ValueError):
+    pass
+
+
+def require(ok, reason):
+    if not ok:
+        raise ValueErrorInput(reason)
+
+
+def fields(value, expected):
+    require(type(value) is dict and set(value) == expected, "SCHEMA_INVALID")
+
+
+def integer(value, maximum, nullable=False):
+    if nullable and value is None:
+        return
+    require(type(value) is int and 0 <= value <= maximum, "NUMBER_INVALID")
+
+
+def evidence(value):
+    require(type(value) is str and 0 < len(value) <= 256 and bool(value.strip())
+            and value.isprintable(), "EVIDENCE_INVALID")
+
+
+def amounts(items, kinds, seen):
+    require(type(items) is list and len(items) <= MAX_ITEMS, "ITEM_LIMIT")
+    total = 0
+    unknown = 0
+    assumed = False
+    for item in items:
+        fields(item, {"effect_id", "kind", "amount_minor", "basis", "evidence_ref"})
+        key = item["effect_id"]
+        require(type(key) is str and ID.fullmatch(key), "EFFECT_INVALID")
+        key = key.casefold()
+        require(key not in seen, "DUPLICATE_EFFECT")
+        seen.add(key)
+        require(type(item["kind"]) is str and item["kind"] in kinds, "KIND_INVALID")
+        value, basis = item["amount_minor"], item["basis"]
+        integer(value, MAX_AMOUNT, nullable=True)
+        require(basis in ("MEASURED", "ASSUMPTION", "UNKNOWN")
+                and (basis == "UNKNOWN") == (value is None), "BASIS_INVALID")
+        evidence(item["evidence_ref"])
+        if value is None:
+            unknown += 1
+        else:
+            total += value
+        assumed |= basis == "ASSUMPTION"
+    return total, unknown, assumed
+
+
+def calculate(document):
+    fields(document, {"schema_version", "currency", "minor_unit_exponent",
+                      "cashflow_complete", "opening_costs", "months"})
+    require(type(document["schema_version"]) is int and document["schema_version"] == 1,
+            "SCHEMA_INVALID")
+    require(type(document["currency"]) is str and CURRENCY.fullmatch(document["currency"]),
+            "CURRENCY_INVALID")
+    integer(document["minor_unit_exponent"], 4)
+    require(type(document["cashflow_complete"]) is bool, "SCHEMA_INVALID")
+    months = document["months"]
+    require(type(months) is list and 0 < len(months) <= MAX_MONTHS, "MONTH_LIMIT")
+    opening_ids = set()
+    opening, missing, assumed = amounts(document["opening_costs"], COSTS, opening_ids)
+    benefit_total, cost_total, minutes_total = 0, opening, 0
+    balance = -opening
+    balances = [balance]
+    result_months = []
+    capacity_missing = 0
+    for number, row in enumerate(months, 1):
+        fields(row, {"month", "volume", "affected", "before_minutes", "after_minutes",
+                     "capacity_basis", "capacity_evidence_ref", "benefits", "costs"})
+        require(type(row["month"]) is int and row["month"] == number, "MONTH_ORDER")
+        keys = ("volume", "affected", "before_minutes", "after_minutes")
+        for key in keys:
+            integer(row[key], 10**9, nullable=True)
+        capacity_unknown = any(row[key] is None for key in keys)
+        basis = row["capacity_basis"]
+        require(basis in ("MEASURED", "ASSUMPTION", "UNKNOWN")
+                and (basis == "UNKNOWN") == capacity_unknown, "BASIS_INVALID")
+        evidence(row["capacity_evidence_ref"])
+        if row["affected"] is not None and row["volume"] is not None:
+            require(row["affected"] <= row["volume"], "CAPACITY_INVALID")
+        saved = None if capacity_unknown else row["affected"] * (row["before_minutes"] - row["after_minutes"])
+        capacity_missing += int(capacity_unknown)
+        if saved is not None:
+            minutes_total += saved
+        seen = set(opening_ids)
+        benefits, mb, ab = amounts(row["benefits"], BENEFITS, seen)
+        costs, mc, ac = amounts(row["costs"], COSTS, seen)
+        missing += mb + mc
+        assumed |= ab or ac or basis == "ASSUMPTION"
+        benefit_total += benefits
+        cost_total += costs
+        balance += benefits - costs
+        balances.append(balance)
+        result_months.append({"month": number, "freed_minutes": saved,
+                              "benefits_minor": benefits, "costs_minor": costs,
+                              "cumulative_minor": balance})
+    complete = document["cashflow_complete"] and missing == 0
+    financial = None
+    if complete:
+        net = benefit_total - cost_total
+        deficit = next((i for i, b in enumerate(balances) if b < 0), None)
+        first = (next((i for i in range(deficit + 1, len(balances)) if balances[i] >= 0), None)
+                 if deficit is not None else None)
+        sustained = (max(i for i, b in enumerate(balances) if b < 0) + 1
+                     if deficit is not None and balance >= 0 else None)
+        financial = {"benefits_minor": benefit_total, "tco_minor": cost_total,
+                     "net_minor": net, "roi_percent": {"numerator": 100 * net, "denominator": cost_total} if cost_total else None,
+                     "payback_status": "NO_OBSERVED_DEFICIT" if deficit is None else ("NOT_REACHED" if first is None else "REACHED"),
+                     "payback_month": first, "sustained_payback_month": sustained,
+                     "break_even_benefits_minor": cost_total,
+                     "benefit_shortfall_minor": max(0, -net),
+                     "max_break_even_tco_minor": benefit_total}
+    else:
+        for row in result_months:
+            for key in ("benefits_minor", "costs_minor", "cumulative_minor"):
+                row[key] = None
+    return {"status": "CALCULATED" if complete and not capacity_missing else "INSUFFICIENT_DATA",
+            "currency": document["currency"], "minor_unit_exponent": document["minor_unit_exponent"],
+            "financial": financial, "freed_minutes": None if capacity_missing else minutes_total,
+            "unknown_cash_items": missing, "unknown_capacity_months": capacity_missing,
+            "assumption_present": assumed, "months": result_months,
+            "evidence_authenticity": "NOT_VERIFIED", "overlap_review": "NOT_VERIFIED",
+            "decision_authorized": False}
+
+
+def unique(pairs):
+    result = {}
+    for key, value in pairs:
+        require(key not in result, "DUPLICATE_KEY")
+        result[key] = value
+    return result
+
+
+def main():
+    try:
+        raw = sys.stdin.buffer.read(MAX_BYTES + 1)
+        require(len(raw) <= MAX_BYTES, "INPUT_LIMIT")
+        result = calculate(json.loads(raw.decode("utf-8"), object_pairs_hook=unique))
+        code = 0 if result["status"] == "CALCULATED" else 1
+    except ValueErrorInput as exc:
+        result, code = {"status": "BLOCKED", "reason": str(exc), "decision_authorized": False}, 2
+    except (ValueError, UnicodeError, RecursionError, OSError):
+        result, code = {"status": "BLOCKED", "reason": "INPUT_INVALID", "decision_authorized": False}, 2
+    print(json.dumps(result, sort_keys=True))
+    return code
+
+
+if __name__ == "__main__":
+    sys.exit(main())

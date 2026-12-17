@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.68 — Added project value calculation
+
+- Customer Value Assessment 0.0.1: portable business-case and pilot workflow, exact monthly cash model, TCO, ROI, first and sustained payback, separate freed capacity, unknowns and duplicate ID checks. 12/12 targeted Linux tests and 1132/1132 additional independent arithmetic-oracle comparisons; full CI, Windows, business inputs and customer pilot NOT_VERIFIED. No dependencies or mandatory APIs. #139 #183.
+
 ## 0.1.67 — Added backup manifest comparison
 
 - Project Cleanup 0.0.6: separate runtime/recovery manifests, independent expected-manifest pin, exact path, size, SHA-256 and identity comparison, separate legacy runtime-only result. Negative regressions and a local file fixture prepared; CI pending. Does not read archives or project data, authorize deletion or verify recovery. #126 #183.
