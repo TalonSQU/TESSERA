@@ -39,6 +39,12 @@
       "ref": "refs/tags/microversion-release/v0.0.13"
     },
     {
+      "id": "naming-studio",
+      "path": "skills/naming-studio",
+      "version": "0.0.1",
+      "ref": "refs/tags/naming-studio/v0.0.1"
+    },
+    {
       "id": "project-audit",
       "path": "skills/project-audit",
       "version": "0.0.14",

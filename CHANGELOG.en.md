@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.69 — Added a naming foundation
+
+- Naming Studio 0.0.1: semantic brief, alternatives, portable ID checks and normalized matches in a supplied snapshot, decision handoff. Targeted Linux fixture 10/10 PASS; positive and negative CLI on the current catalog. No registration, automatic renaming or mandatory dependencies. External availability, legal review, Windows, full CI and native NOT_VERIFIED. #182 #183.
+
 ## 0.1.68 — Added project value calculation
 
 - Customer Value Assessment 0.0.1: portable business-case and pilot workflow, exact monthly cash model, TCO, ROI, first and sustained payback, separate freed capacity, unknowns and duplicate ID checks. 12/12 targeted Linux tests and 1132/1132 additional independent arithmetic-oracle comparisons; full CI, Windows, business inputs and customer pilot NOT_VERIFIED. No dependencies or mandatory APIs. #139 #183.
