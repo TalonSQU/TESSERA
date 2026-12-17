@@ -10,6 +10,7 @@ This file tracks changes to the **shared catalog**. Individual skills may mainta
 
 - Targeted Linux fixture: 12/12 methods PASS, exact new source/test blobs; isolated reproduction of the existing path-validation dependency. Full PC02 integration and CI pending.
 - Full original PC02/PC01 import confirmed by the repeated targeted Linux fixture (12/12, 4.111 s, all four Git blobs verified); Windows/full CI pending.
+- CI: both attempts of run 49998297256 exposed incomplete static coverage of two new RU/EN reference pages (26/28 Project Cleanup files, 92.9%; command_word_boundary). Clarified schema and canonical JSON notation without changing the contract; added redacted version/incomplete/receipt diagnostics. Pins, complete coverage, isolation and fail-closed gates retained. Renewed CI required. #165 #126.
 
 ## 0.1.66 — Added a project bootstrap foundation
 
