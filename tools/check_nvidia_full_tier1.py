@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 from check_nvidia_tier1 import VERSION, REPORT, NAME, require
 from check_official_local_install import fixture_env, tree_fingerprint, InstallCheckError
@@ -101,6 +102,31 @@ def summary(report, rc):
             "coverage": "PARTIAL" if incomplete else "ALL_VALIDATOR_ROWS",
             "scanner_versions": {**{s: v for s, v in SCANNERS.values()}, "semgrep": SEMGREP_VERSION},
             "semgrep": "EXECUTED", "certification": "NOT_VERIFIED"}
+
+
+def skillspector_diagnostic(report, skill_name, receipt_count, elapsed_ms):
+    """Fixed diagnostic vocabulary; never echo report text, paths or scanner strings."""
+    rows = report.get("results") if isinstance(report, dict) else None
+    matching = ([r for r in rows if isinstance(r, dict)
+                 and r.get("validator") == "Security Scan"]
+                if isinstance(rows, list) and len(rows) <= len(VALIDATORS) else [])
+    row = matching[0] if len(matching) == 1 else {}
+    scanners = row.get("scanners")
+    version = scanners.get("skillspector") if isinstance(scanners, dict) else None
+    version_state = ("MISSING" if version is None or version == "" else
+                     "EXPECTED" if version == SCANNERS["Security Scan"][1] else "OTHER")
+    status = row.get("status")
+    if status not in ("passed", "failed", "skipped", "incomplete"):
+        status = "unknown"
+    incomplete = row.get("incomplete_scans")
+    skipped = row.get("skipped")
+    return {"skill": skill_name if isinstance(skill_name, str) and len(skill_name) <= 64
+            and NAME.fullmatch(skill_name) else "unknown",
+            "security_row": "PRESENT" if len(matching) == 1 else "UNAVAILABLE",
+            "version_state": version_state, "status": status.upper(),
+            "incomplete": bool(incomplete) if isinstance(incomplete, list) else None,
+            "skipped": skipped if type(skipped) is bool else None,
+            "scan_receipts": receipt_count, "elapsed_ms": elapsed_ms}
 
 
 def executable(path):
@@ -375,16 +401,28 @@ def accept(repo, cli, skillspector, bandit, gitleaks, semgrep, semgrep_rules, ba
                     if p.name in ("pyproject.toml", "Pipfile", "Pipfile.lock", "setup.py", "setup.cfg")
                     or p.name.startswith("requirements")), "FULL_TIER1_DEPENDENCY_MANIFEST")
             out = temp / "reports" / skill.name
+            started = time.monotonic()
             result = run(cli, ["tier1", str(skill), "--no-llm", "--checks", CHECKS,
                                "--min-score", "70", "-r", "json", "-o", str(out)], 180)
             report = out / REPORT
             require(report.is_file() and not report.is_symlink()
                     and 0 < report.stat().st_size <= MAX_REPORT, "FULL_TIER1_REPORT_MISSING")
-            results[skill.name] = summary(json.loads(report.read_text(encoding="utf-8")), result.returncode)
-            require(any(x.name.startswith(skill.name + "-") for x in receipts.iterdir()),
-                    "FULL_TIER1_BANDIT_RECEIPT")
-            require(any(x.name.startswith(skill.name + "-") for x in sp_receipts.iterdir()),
-                    "FULL_TIER1_SP_RECEIPT")
+            report_data = json.loads(report.read_text(encoding="utf-8"))
+            sp_count = sum(x.name.startswith(skill.name + "-") for x in sp_receipts.iterdir())
+            try:
+                results[skill.name] = summary(report_data, result.returncode)
+                require(any(x.name.startswith(skill.name + "-") for x in receipts.iterdir()),
+                        "FULL_TIER1_BANDIT_RECEIPT")
+                require(sp_count > 0, "FULL_TIER1_SP_RECEIPT")
+            except InstallCheckError as exc:
+                if str(exc) in ("FULL_TIER1_SCANNER_VERSION:skillspector",
+                               "FULL_TIER1_SCANNER_INCOMPLETE:skillspector",
+                               "FULL_TIER1_SP_RECEIPT"):
+                    diagnostic = skillspector_diagnostic(
+                        report_data, skill.name, sp_count, round((time.monotonic() - started) * 1000))
+                    print("FULL_TIER1_SP_DIAGNOSTIC: " + json.dumps(diagnostic, sort_keys=True),
+                          file=sys.stderr)
+                raise
             require(len([x for x in semgrep_receipts.iterdir()
                          if x.name.startswith(skill.name + "-")]) == 1,
                     "FULL_TIER1_SEMGREP_RECEIPT")

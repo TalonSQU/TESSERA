@@ -2,6 +2,14 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.6 — Added backup manifest comparison
+
+- Bounded read-only runtime/recovery membership contract, independent expected-manifest pin, path, SHA-256, size and identity differences, legacy runtime-only. Regressions and file fixture prepared. CI and actual recovery NOT_VERIFIED.
+
+Targeted Linux fixture: 12/12 test methods PASS, Python 3.13.5, 4.740 s. Exact source and test Git blobs matched (f2cc92b53d6ffc30e5b1e7b70fbe66054799ca9b and 8d23a2c961935a34ff6182baeaeab5014ba0f12b); the path_parts/PlanError dependency was reproduced in an isolated module from inspected PC02. Import of the full original PC02 module, Windows and CI remain NOT_VERIFIED; no actual backup modified.
+
+Repeated targeted Linux fixture: 12/12 PASS, Python 3.13.5, 4.111 s. All four complete Git blobs matched: recovery_manifest.py f2cc92b53d6ffc30e5b1e7b70fbe66054799ca9b, test_recovery_manifest.py 8d23a2c961935a34ff6182baeaeab5014ba0f12b, cleanup_plan.py 4c8349456a95bfabc2d498ef68e71e0ff2f0b5f6, inventory.py 2059692d550fd4b380cae3e8fe24540bf5c9ffe0. Actual imports of original PC02/PC01, no stub. Windows, full catalog CI, client activation and live recovery NOT_VERIFIED. No real data modified.
+
 ## 0.0.5 — Clarified first release boundaries
 
 - First release limited to read-only inventory and REVIEW plan; execution deferred, PC03 disposable only. Helper code unchanged; CI pending.

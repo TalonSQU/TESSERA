@@ -45,6 +45,42 @@ class FullTier1Tests(unittest.TestCase):
         with self.assertRaisesRegex(f.InstallCheckError, "SCANNER_VERSION"):
             f.summary(r, 0)
 
+    def test_sp_failure_diagnostic_distinguishes_version_and_receipts(self):
+        for version, state, count in ((None, "MISSING", 0), ("2.13.7", "EXPECTED", 1),
+                                      ("2.13.6", "OTHER", 1)):
+            with self.subTest(state=state):
+                report = self.report()
+                row = next(r for r in report["results"] if r["validator"] == "Security Scan")
+                row["scanners"] = {"skillspector": version}
+                row["incomplete_scans"] = ["private diagnostic"]
+                row["status"] = "incomplete"
+                actual = f.skillspector_diagnostic(report, "fixture", count, 1234)
+                self.assertEqual(actual, {"skill": "fixture", "security_row": "PRESENT",
+                    "version_state": state, "status": "INCOMPLETE", "incomplete": True,
+                    "skipped": False, "scan_receipts": count, "elapsed_ms": 1234})
+
+    def test_sp_failure_diagnostic_redacts_untrusted_data(self):
+        report = self.report()
+        row = next(r for r in report["results"] if r["validator"] == "Security Scan")
+        row.update(scanners={"skillspector": "private version"}, status="private status",
+                   skipped="private flag", incomplete_scans={"private": "details"})
+        row["findings"] = [{"message": "private report"}]
+        actual = f.skillspector_diagnostic(report, "/private/path", 0, 10)
+        self.assertEqual(actual["version_state"], "OTHER")
+        self.assertEqual(actual["status"], "UNKNOWN")
+        self.assertIsNone(actual["skipped"])
+        self.assertIsNone(actual["incomplete"])
+        self.assertEqual(actual["skill"], "unknown")
+        self.assertNotIn("private", json.dumps(actual))
+
+    def test_sp_failure_diagnostic_handles_ambiguous_security_rows(self):
+        report = self.report()
+        row = next(r for r in report["results"] if r["validator"] == "Security Scan")
+        for bad in ({}, {"results": [row, row]}, {"results": "raw"}):
+            actual = f.skillspector_diagnostic(bad, "fixture", 0, 10)
+            self.assertEqual(actual["security_row"], "UNAVAILABLE")
+            self.assertEqual(actual["version_state"], "MISSING")
+
     def test_incomplete_scanner_rejected(self):
         r = self.report()
         next(x for x in r["results"] if x["validator"] == "Secrets Detection")["incomplete_scans"] = ["gitleaks"]
