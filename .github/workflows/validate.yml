@@ -12,7 +12,7 @@ permissions:
 jobs:
   catalog_checks:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     # Signing also runs tests before the package build: keep both paths clean.
     env:
       PYTHONDONTWRITEBYTECODE: '1'

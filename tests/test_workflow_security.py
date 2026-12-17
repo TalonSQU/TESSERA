@@ -83,6 +83,18 @@ class WorkflowSecurityTests(unittest.TestCase):
                     changed = WORKFLOW.replace("  " + key + ":\n", "  " + key + ":\n    " + flag + "\n")
                     self.assertIn("PARALLEL_CHECK_GROUP_UNSAFE", module.validate_workflow(changed))
 
+    def test_catalog_timeout_is_explicit_and_bounded(self):
+        old = "  catalog_checks:\n    runs-on: ubuntu-latest\n    timeout-minutes: 30\n"
+        self.assertIn(old, WORKFLOW)
+        for minutes in (1, 20, 29, 31, 60, 360):
+            with self.subTest(minutes=minutes):
+                changed = WORKFLOW.replace(old, old.replace("30", str(minutes)))
+                self.assertIn("PARALLEL_CATALOG_TIMEOUT_INVALID", module.validate_workflow(changed))
+        self.assertIn("PARALLEL_CATALOG_TIMEOUT_INVALID",
+                      module.validate_workflow(WORKFLOW.replace(old, old.replace("    timeout-minutes: 30\n", ""))))
+        self.assertIn("PARALLEL_CATALOG_TIMEOUT_INVALID",
+                      module.validate_workflow(WORKFLOW.replace(old, old + "    timeout-minutes: 30\n")))
+
     def test_windows_timeout_is_explicit_and_bounded(self):
         old = "  windows_skill_checks:\n    runs-on: windows-latest\n    timeout-minutes: 15\n"
         self.assertIn(old, WORKFLOW)

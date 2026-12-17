@@ -38,6 +38,8 @@ def parallel_gate_errors(section: str) -> list[str]:
         return ["PARALLEL_JOB_LAYOUT_INVALID"]
     groups = dict(zip(parts[1::2], parts[2::2], strict=True))
     catalog, source = groups["catalog_checks"], groups["source_secret_checks"]
+    if re.findall(r"(?m)^    timeout-minutes: (.*)$", catalog) != ["30"]:
+        errors.append("PARALLEL_CATALOG_TIMEOUT_INVALID")
     shards = [groups["history_shard_" + str(index)] for index in range(2)]
     history = groups["history_checks"]
     if ("  windows_skill_checks:\n" + groups["windows_skill_checks"]).strip() != WINDOWS_GROUP.strip():
