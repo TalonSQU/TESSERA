@@ -3,6 +3,12 @@
   "repository": "TalonSQU/TESSERA",
   "skills": [
     {
+      "id": "capability-discovery",
+      "path": "skills/capability-discovery",
+      "version": "0.0.1",
+      "ref": "refs/tags/capability-discovery/v0.0.1"
+    },
+    {
       "id": "customer-value-assessment",
       "path": "skills/customer-value-assessment",
       "version": "0.0.1",

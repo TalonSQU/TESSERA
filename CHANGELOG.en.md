@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.70 — Added capability discovery and adoption
+
+- Capability Discovery 0.0.1: portable external-solution research workflow and an empty Evidence Core plan for isolated experiment/integration bound to baseline, candidate and context. 9/9 targeted Linux tests, 6/6 composition cases with accepted Evidence Core, actual read-only OpenSSF Scorecard assessment plan. No installation, new database, scanner or mandatory dependencies. External experiment, Windows, full CI and native NOT_VERIFIED. #166 #183.
+
 ## 0.1.69 — Added a naming foundation
 
 - Naming Studio 0.0.1: semantic brief, alternatives, portable ID checks and normalized matches in a supplied snapshot, decision handoff. Targeted Linux fixture 10/10 PASS; positive and negative CLI on the current catalog. No registration, automatic renaming or mandatory dependencies. External availability, legal review, Windows, full CI and native NOT_VERIFIED. #182 #183.
