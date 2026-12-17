@@ -4,6 +4,13 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.67 — Added backup manifest comparison
+
+- Project Cleanup 0.0.6: separate runtime/recovery manifests, independent expected-manifest pin, exact path, size, SHA-256 and identity comparison, separate legacy runtime-only result. Negative regressions and a local file fixture prepared; CI pending. Does not read archives or project data, authorize deletion or verify recovery. #126 #183.
+
+- Targeted Linux fixture: 12/12 methods PASS, exact new source/test blobs; isolated reproduction of the existing path-validation dependency. Full PC02 integration and CI pending.
+- Full original PC02/PC01 import confirmed by the repeated targeted Linux fixture (12/12, 4.111 s, all four Git blobs verified); Windows/full CI pending.
+
 ## 0.1.66 — Added a project bootstrap foundation
 
 - Project Bootstrap 0.0.1: portable workflow from requirements and stack selection to a verifiable vertical slice; bounded read-only check of planned new files against a supplied snapshot. Regression tests and two executable synthetic scenarios (CLI and static HTML) prepared. CI, actual agent acceptance and observation completeness remain unverified. No generator, automatic Git initialization or new dependencies. #163 #183.

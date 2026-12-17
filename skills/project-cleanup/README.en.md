@@ -2,7 +2,7 @@
 
 [Русский — оригинал](README.md) | **English — translation**
 
-**Source version: [0.0.5](VERSION).** Catalog 0.1.0 boundary: metadata inventory and REVIEW plan only; actual deletion and movement unsupported. Use an exact verified pin; new version requires CI and annotated tag.
+**Source version: [0.0.6](VERSION).** Catalog 0.1.0 boundary: metadata inventory and REVIEW plan only; actual deletion and movement unsupported. Use an exact verified pin; new version requires CI and annotated tag.
 
 Historical version 0.0.4 included: PC01/PC02 and bounded fixture-only PC03 stage/restore; 0.0.1 accepted by independent tag. A standalone skill for local and GitHub hygiene, storage measurement and growth prevention. Install the entire directory; see [SKILL](references/SKILL.en.md). No paid APIs or external packages required.
 
@@ -26,3 +26,7 @@ Scope hardening: known credential-store directories are not enumerated; excluded
 ## PC03: reversible execution
 
 [PC03](references/CLEANUP_EXECUTION.en.md) stages one confirmed file in `.cleanup-quarantine` and restores it without overwriting. There is no permanent deletion and no physical reclaim claim. Synthetic fixtures cover the positive path, refusals, conflicts and recovery; native CI for this candidate and use on a real project remain NOT_VERIFIED.
+
+## Backup manifest comparison
+
+[Recovery Manifest](references/RECOVERY_MANIFEST.en.md) — optional read-only helper comparing separately supplied runtime/recovery manifests against independently pinned expectations. Does not prove provenance, observation completeness or recoverability and never authorizes deletion. Candidate CI pending.

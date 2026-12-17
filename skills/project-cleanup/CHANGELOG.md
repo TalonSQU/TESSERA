@@ -2,6 +2,14 @@
 
 [**Русский — оригинал**](CHANGELOG.md) | [English — перевод](CHANGELOG.en.md)
 
+## 0.0.6 — Добавил сверку резервных копий
+
+- Ограниченный read-only контракт полного состава runtime/recovery, независимый pin ожидаемого манифеста, различия путей, SHA-256, размеров и идентичности, legacy runtime-only. Регрессии и файловая fixture подготовлены. CI и реальные восстановления NOT_VERIFIED.
+
+Адресная Linux fixture: 12/12 тестовых методов PASS, Python 3.13.5, 4.740 с. Точные Git blobs исходника и тестов сверены (f2cc92b53d6ffc30e5b1e7b70fbe66054799ca9b и 8d23a2c961935a34ff6182baeaeab5014ba0f12b); dependency path_parts/PlanError воспроизведена в изолированном модуле из прочитанного PC02. Полный import оригинального PC02, Windows и CI ещё NOT_VERIFIED; настоящий backup не изменялся.
+
+Повторная адресная Linux fixture: 12/12 PASS, Python 3.13.5, 4.111 с. Все четыре полных Git blobs сверены: recovery_manifest.py f2cc92b53d6ffc30e5b1e7b70fbe66054799ca9b, test_recovery_manifest.py 8d23a2c961935a34ff6182baeaeab5014ba0f12b, cleanup_plan.py 4c8349456a95bfabc2d498ef68e71e0ff2f0b5f6, inventory.py 2059692d550fd4b380cae3e8fe24540bf5c9ffe0. Реальный импорт оригинальных PC02/PC01; без stub. Windows, полный каталоговый CI, клиентская активация и живое восстановление NOT_VERIFIED. Настоящие данные не изменялись.
+
 ## 0.0.5 — Уточнены границы первого выпуска
 
 - Первый выпуск ограничен read-only inventory и REVIEW-планом; исполнение отложено, PC03 только disposable. Код помощников не изменён; CI ожидается.
