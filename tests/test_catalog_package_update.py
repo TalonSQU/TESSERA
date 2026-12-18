@@ -141,6 +141,8 @@ class UpdatePackageTests(unittest.TestCase):
         # Build with the real library sources but a synthetic skill catalog.
         self.VERSION = "0.1.79"
         self.prefix = "TESSERA-" + self.VERSION + "/"
+        self.index["repository"] = "TalonSQU/TESSERA"
+        self.write_index()
         self.write("VERSION", self.VERSION + "\n")
         tools = pathlib.Path(builder.__file__).resolve().parent
         for name in sorted(update_files(self.VERSION) - UPDATE_FILES):
