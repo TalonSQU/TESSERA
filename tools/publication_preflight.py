@@ -50,3 +50,23 @@ def validate_vk_wall(message, attachments, today):
     if any(type(x) is not str or not x.strip() for x in attachments):
         result["errors"].append("attachment_type")
     return dict(result, rules="FAIL" if result["errors"] else "DECLARED_SCHEMA_PASS")
+
+
+def validate_telegram_story_photo(photo, today):
+    """Bot API InputStoryContentPhoto metadata only; new multipart upload."""
+    if type(today) is not date:
+        raise ValueError("invalid input")
+    result = {"publication": "NOT_RUN", "file_verified": "NOT_VERIFIED",
+              "native_preview": "NOT_VERIFIED", "permissions": "NOT_VERIFIED",
+              "source": SOURCE + "#inputstorycontentphoto", "errors": []}
+    if not 0 <= (today - CHECKED).days <= 30:
+        return dict(result, rules="STALE")
+    errors = result["errors"]
+    if type(photo) is not dict or set(photo) != {"width", "height", "bytes"} or any(type(v) is not int or v <= 0 for v in photo.values()):
+        errors.append("photo_metadata")
+    else:
+        if (photo["width"], photo["height"]) != (1080, 1920):
+            errors.append("photo_dimensions")
+        if photo["bytes"] > 10000000:
+            errors.append("conservative_byte_limit")
+    return dict(result, rules="FAIL" if errors else "DECLARED_LIMITS_PASS")
