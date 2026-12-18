@@ -4,6 +4,9 @@
 
 **First release 0.1.0 boundary:** explicit use and evidence-based audit of the selected object only. Do not supplement it with user memory, other projects or profiles; automatic activation is unverified.
 
+
+For supplied Python source, optionally use `scripts/python_stub_analysis.py` under the [contract](PYTHON_STUB_ANALYSIS.en.md). Candidates require intent and reachability review.
+
 ## Goal
 Establish the actual state of the selected project: what is implemented, verified and still missing. An audit does not authorize modification or publication. Report length does not establish completeness.
 
