@@ -1,5 +1,7 @@
 import unittest
 from datetime import date
+import struct
+import zlib
 from tools.publication_review import review
 
 class ReviewTests(unittest.TestCase):
@@ -27,3 +29,18 @@ class ReviewTests(unittest.TestCase):
         for crop in ((20,10,1,1,[]), (), 1):
             with self.subTest(crop=crop), self.assertRaises(ValueError):
                 review(*args,photo=photo,crop=crop)
+
+    def test_png_crop_binding(self):
+        def chunk(kind, data):
+            return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xffffffff)
+        png = (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0))
+               + chunk(b"IDAT", zlib.compress(b"\0\xff\0\0")) + chunk(b"IEND", b""))
+        args=(("s","telegram","channel","public"),[],[],"text",date(2026,12,18))
+        r=review(*args,png_bytes=png,crop=(1,1,1,1,[]))
+        self.assertEqual(r["media"]["png_structure"],"PASS")
+        self.assertEqual(r["rules"]["rules"],"DECLARED_LIMITS_PASS")
+        self.assertEqual(r["publication"],"NOT_RUN")
+        with self.assertRaises(ValueError):
+            review(*args,png_bytes=png,crop=(2,1,1,1,[]))
+        with self.assertRaises(ValueError):
+            review(*args,png_bytes=png,photo={"width":1,"height":1,"bytes":len(png)})
