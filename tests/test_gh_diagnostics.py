@@ -105,6 +105,22 @@ class GhDiagnosticTests(unittest.TestCase):
             with self.assertRaisesRegex(c.CatalogError, "^CATALOG_API_FAILED_HTTP_REPORTED_429_ENDPOINT_REPOSITORY$"):
                 c.gh_transport(pathlib.Path(sys.executable).absolute())("")
 
+    def test_transport_framed_response(self):
+        for status, stderr, expected in (
+            (403, b"gh: private (HTTP 403)", "CATALOG_API_FAILED_HTTP_REPORTED_403_ENDPOINT_REPOSITORY_LIMIT_PRIMARY_LIMIT_REPORTED"),
+            (403, b"gh: private (HTTP 429)", "CATALOG_API_FAILED_HTTP_REPORTED_429_ENDPOINT_REPOSITORY"),
+        ):
+            run = self.result(stderr)
+            run.stdout = f"HTTP/2 {status}\r\nX-RateLimit-Remaining: 0\r\n\r\n{{}}".encode()
+            with mock.patch.object(c.subprocess, "run", return_value=run) as runner:
+                with self.assertRaisesRegex(c.CatalogError, "^" + expected + "$"):
+                    c.gh_transport(pathlib.Path(sys.executable).absolute())("")
+                self.assertEqual(runner.call_count, 1)
+        run = self.result(b"", 0)
+        run.stdout = b'HTTP/2 200\r\nContent-Type: application/json\r\n\r\n{"ok":true}'
+        with mock.patch.object(c.subprocess, "run", return_value=run):
+            self.assertEqual(c.gh_transport(pathlib.Path(sys.executable).absolute())(""), {"ok": True})
+
     def test_transport_timeout_and_launch_failure(self):
         for exc, suffix in ((subprocess.TimeoutExpired(["private-path"], 20), "TIMEOUT"),
                             (OSError("private-path"), "PROCESS_UNAVAILABLE")):

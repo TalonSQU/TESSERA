@@ -1,0 +1,15 @@
+import unittest
+from tools.catalog_http_frame import split_response
+
+class HttpFrameTests(unittest.TestCase):
+    def test_success(self):
+        for nl in (b"\r\n", b"\n"):
+            raw = nl.join([b"HTTP/2.0 200 OK", b"Content-Type: application/json", b"", b'{"ok":true}'])
+            self.assertEqual(split_response(raw, 100), (200, [], b'{"ok":true}'))
+    def test_redaction(self):
+        raw = b"HTTP/2 403\nAuthorization: private\nRetry-After: 30\n\n{}"
+        self.assertEqual(split_response(raw, 100), (403, [("Retry-After", "30")], b"{}"))
+    def test_invalid(self):
+        for raw in (b"{}", b"HTTP/2 200\n bad: x\n\n{}", b"HTTP/2 200\n\n12345"):
+            with self.subTest(raw=raw), self.assertRaises(ValueError):
+                split_response(raw, 4)

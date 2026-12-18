@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.79
+
+- Added bounded HTTP header diagnostics without retries.
+
 ## 0.1.78
 
 - Improved catalog API failure diagnostics.

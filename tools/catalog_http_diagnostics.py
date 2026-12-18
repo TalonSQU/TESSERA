@@ -1,0 +1,40 @@
+"""Bounded classification of observed GitHub HTTP response headers.
+
+Caller must supply headers from the failing response, not a quota probe.
+No retry authority, raw values, or response body are returned.
+"""
+import re
+
+def classify(status, headers):
+    result = {"classification": "UNKNOWN", "retry_authorized": False}
+    if type(status) is not int or status not in (403, 429):
+        return result
+    if type(headers) is not list or len(headers) > 128:
+        return result
+    allowed = {"x-ratelimit-remaining": "remaining", "x-ratelimit-reset": "reset",
+               "retry-after": "retry_after"}
+    seen = set()
+    counters = {}
+    for pair in headers:
+        if type(pair) not in (list, tuple) or len(pair) != 2:
+            return result
+        name, value = pair
+        if type(name) is not str or len(name) > 128:
+            return result
+        key = allowed.get(name.lower())
+        if key is None:
+            continue
+        if key in seen or type(value) is not str or not re.fullmatch(r"[0-9]{1,10}", value):
+            return result
+        seen.add(key)
+        counters[key] = int(value)
+    result.update(counters)
+    if counters.get("remaining") == 0:
+        result["classification"] = "PRIMARY_LIMIT_REPORTED"
+    elif status == 429:
+        result["classification"] = "RATE_LIMIT_REPORTED"
+    elif "retry_after" in counters:
+        result["classification"] = "COOLDOWN_REPORTED"
+    else:
+        result["classification"] = "RATE_OR_ACCESS_UNKNOWN"
+    return result
