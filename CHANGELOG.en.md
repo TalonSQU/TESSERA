@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.75 — Added offline publication review
+
+- Optional VK and Telegram draft checks, claim scope, bounded PNG and crop simulation. CI and native acceptance pending. #228.
+
 ## 0.1.74 — Added Python stub syntax analysis
 
 - Project Audit 0.0.17: bounded AST analysis of supplied Python without execution. Reports stub candidates and declaration hints. Seven targeted tests and self-use on the byte verifier. Full CI pending. #160 #183.
