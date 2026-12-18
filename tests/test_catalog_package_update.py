@@ -14,7 +14,7 @@ import zipfile
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "tools"))
 import build_catalog_package as builder
 import verify_catalog_package as verifier
-from catalog_package_policy import TRANSACTION_FILES, UPDATE_FILES, requires_update_files, update_files
+from catalog_package_policy import HTTP_FILES, TRANSACTION_FILES, UPDATE_FILES, requires_update_files, update_files
 
 
 class UpdatePackageTests(unittest.TestCase):
@@ -184,6 +184,8 @@ class UpdatePackageTests(unittest.TestCase):
             ("0.0.99", True, False, False),
             ("0.0.100", True, False, False),
             ("0.1.0", True, True, True),
+            ("0.1.78", True, True, True),
+            ("0.1.79", True, True, True),
             ("0.1.99", True, True, True),
             ("0.2.0", True, True, True),
             ("0.99.99", True, True, True),
@@ -191,7 +193,7 @@ class UpdatePackageTests(unittest.TestCase):
         )
         self.index["repository"] = "TalonSQU/TESSERA"
         self.write_index()
-        for name in sorted(TRANSACTION_FILES | {"tools/gh_stage.py", "tools/catalog_raw.py"}):
+        for name in sorted(TRANSACTION_FILES | {"tools/gh_stage.py", "tools/catalog_raw.py"} | HTTP_FILES):
             self.write(name, "# test-only fixture\n")
         archives = []
         for number, (version, stage, raw_export, rollback) in enumerate(versions, 1):
@@ -212,6 +214,9 @@ class UpdatePackageTests(unittest.TestCase):
                     self.assertEqual(prefix + "tools/gh_stage.py" in names, stage)
                     self.assertEqual(prefix + "tools/catalog_raw.py" in names, raw_export)
                     self.assertEqual(prefix + "tools/profile_rollback.py" in names, rollback)
+                    for helper in HTTP_FILES:
+                        self.assertEqual(prefix + helper in names,
+                                         tuple(map(int, version.split("."))) >= (0, 1, 79))
                 archives.append((version, sha, archive, hashlib.sha256(raw).hexdigest()))
         self.assertEqual(len(archives), len(versions))
         self.assertEqual((self.source / "VERSION").read_text(encoding="utf-8").strip(), "1.0.0")
