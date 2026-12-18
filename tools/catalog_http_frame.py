@@ -11,10 +11,19 @@ def split_response(raw, max_body):
     if not match:
         raise ValueError("HTTP_FRAME_INVALID")
     header_block = raw[:match.start()]
-    if b"\r" in header_block.replace(b"\r\n", b""):
-        raise ValueError("HTTP_FRAME_INVALID")
-    newline = b"\r\n" if match.group() == b"\r\n\r\n" else b"\n"
+    # gh v2.106.1 prints the status with LF, then headers and terminator
+    # with CRLF. Permit that exact asymmetry, not arbitrary mixed headers.
+    newline = b"\r\n" if match.group().endswith(b"\r\n") else b"\n"
+    if newline == b"\r\n":
+        first, sep, rest = header_block.partition(b"\n")
+        if sep:
+            first = first.removesuffix(b"\r")
+            header_block = first + b"\r\n" + rest
     if b"\n" in header_block.replace(newline, b"") or b"\r" in header_block.replace(newline, b""):
+        raise ValueError("HTTP_FRAME_INVALID")
+    if match.group() not in (b"\n\n", b"\r\n\r\n", b"\n\r\n"):
+        raise ValueError("HTTP_FRAME_INVALID")
+    if match.group() == b"\n\r\n" and b"\n" in header_block:
         raise ValueError("HTTP_FRAME_INVALID")
     lines = header_block.split(newline)
     status = re.fullmatch(rb"HTTP/(?:1\.[01]|2(?:\.0)?|3(?:\.0)?) ([2-5][0-9]{2})(?: [\x20-\x7e]*)?", lines[0]) if lines else None

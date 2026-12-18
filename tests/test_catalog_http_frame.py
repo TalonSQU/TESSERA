@@ -7,6 +7,11 @@ class HttpFrameTests(unittest.TestCase):
             self.assertEqual(split_response(nl.join([b"HTTP/2 200", b"", b"{}"]), 100), (200, [], b"{}"))
             raw = nl.join([b"HTTP/2.0 200 OK", b"Content-Type: application/json", b"", b'{"ok":true}'])
             self.assertEqual(split_response(raw, 100), (200, [], b'{"ok":true}'))
+    def test_pinned_gh_output(self):
+        for raw in (b"HTTP/2.0 200 OK\nContent-Type: application/json\r\n\r\n{}",
+                    b"HTTP/2.0 200 OK\n\r\n{}"):
+            self.assertEqual(split_response(raw, 100), (200, [], b"{}"))
+
     def test_redaction(self):
         raw = b"HTTP/2 403\nAuthorization: private\nRetry-After: 30\n\n{}"
         self.assertEqual(split_response(raw, 100), (403, [("Retry-After", "30")], b"{}"))
