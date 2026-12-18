@@ -2,9 +2,13 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.17 — Added Python stub analysis
+
+- AST identifies syntactic candidates without execution and records abstractmethod and overload hints. Seven tests and self-use on the byte verifier. Findings require review. #160.
+
 ## 0.0.16 — Added supplied-byte verification
 
-- Checks byte length and SHA-256 against Coverage Ledger, bounds input and rejects incomplete ledgers. Six targeted tests, Inventory Engine composition. Provenance and audit execution remain unverified. #160.
+- Checks byte length and SHA-256 against Coverage Ledger, bounds input and rejects incomplete ledgers. Seven targeted tests, Inventory Engine composition. Provenance and audit execution remain unverified. #160.
 
 ## 0.0.15 — Added per-file coverage reconciliation
 

@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.74 — Added Python stub syntax analysis
+
+- Project Audit 0.0.17: bounded AST analysis of supplied Python without execution. Reports stub candidates and declaration hints. Seven targeted tests and self-use on the byte verifier. Full CI pending. #160 #183.
+
 ## 0.1.73 — Added supplied-byte verification
 
 - Project Audit 0.0.16 checks supplied byte lengths and SHA-256 against Coverage Ledger without proving provenance or audit execution. Six targeted tests and Inventory Engine composition. Full CI and native acceptance pending. #160 #183.
@@ -456,7 +460,7 @@ This file tracks changes to the **shared catalog**. Individual skills may mainta
 ## 0.0.110 — Added Codex Git context diagnostics
 
 - PR #116 passed CI 46143569272 and was merged. Main verification and tag pending.
-- Added indexed Git configuration diagnostics for real Codex (#81). python -B tools/codex_context_probe.py runs no Git, writes no files and never reads GIT_CONFIG_VALUE_n. Reports only fixed known labels from KEY_n or OTHER; unknown names and paths are not emitted. Checks pair shape and completeness. Six tests; CI pending. WELL_FORMED is not a trusted context or release authorization. Run in the original Codex session with release_tag.py context from Microversion Release 0.0.7; return only JSON, exit codes and versions. Changed policy or cleaned environment does not count. Positive adapter, provenance and actual tagging remain open.
+- Added indexed Git configuration diagnostics for real Codex (#81). python -B tools/codex_context_probe.py runs no Git, writes no files and never reads GIT_CONFIG_VALUE_n. Reports only fixed known labels from KEY_n or OTHER; unknown names and paths are not emitted. Checks pair shape and completeness. Seven tests; CI pending. WELL_FORMED is not a trusted context or release authorization. Run in the original Codex session with release_tag.py context from Microversion Release 0.0.7; return only JSON, exit codes and versions. Changed policy or cleaned environment does not count. Positive adapter, provenance and actual tagging remain open.
 
 ## 0.0.109 — Increased history scan capacity
 
