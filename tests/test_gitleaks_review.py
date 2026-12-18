@@ -1,4 +1,5 @@
 """Offline checks for Gitleaks' bounded, redacted report contract."""
+import collections
 import json
 import pathlib
 import re
@@ -24,6 +25,25 @@ class GitleaksReviewTests(unittest.TestCase):
                     g.check_deadline(0)
         with patch.object(g.time, "monotonic", return_value=g.MAX_SECONDS - 0.01):
             g.check_deadline(0)
+
+    def test_inventory_preserves_coverage_and_scopes(self):
+        def fake_scan(cli, temp, env, data):
+            return collections.Counter({"example": 1}), b"", b""
+
+        with patch.object(g, "scan", side_effect=fake_scan):
+            counts, scanned, empty, size = g.scan_inventory(
+                None, None, None, {"tests/a": b"abc", "src/b": b"xy", "empty": b""},
+                g.time.monotonic())
+        self.assertEqual(counts, {("tests", "example"): 1, ("other", "example"): 1})
+        self.assertEqual((scanned, empty, size), (2, 1, 5))
+
+    def test_inventory_failure_stops_later_windows(self):
+        with patch.object(g, "scan", side_effect=g.InstallCheckError("SCAN_FAILED")) as scan:
+            with self.assertRaisesRegex(g.InstallCheckError, "SCAN_FAILED"):
+                g.scan_inventory(None, None, None,
+                                 {str(i): b"x" for i in range(g.WORKERS * 2)},
+                                 g.time.monotonic())
+            self.assertLessEqual(scan.call_count, g.WORKERS)
 
     def test_fixed_scan_arguments(self):
         cli = pathlib.Path("gitleaks")
