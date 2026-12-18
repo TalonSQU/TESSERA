@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.72 — Added per-file coverage reconciliation
+
+- Project Audit 0.0.15: Coverage Ledger (PA03), 8/8 targeted Linux tests and 3/3 composition checks with Inventory Engine; no content reads or automatic acceptance. Windows, full CI and native pending. #160 #183.
+
 ## 0.1.71 — Added Release Manager composition
 
 - First read-only prototype #140: plan using four pinned skills, strict step ordering, supplied pin and capability checks, rejection of writes/publication. 7/7 targeted Linux tests PASS; native execution, host authority and integration CI NOT_VERIFIED. No separate registry, executor or dependencies.
