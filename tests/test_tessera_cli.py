@@ -189,7 +189,7 @@ class CliPreviewTests(unittest.TestCase):
     def test_release_transport_is_explicit_and_get_only(self):
         gh = pathlib.Path(sys.executable).absolute()
         with mock.patch.object(ci.subprocess, "run", return_value=subprocess.CompletedProcess(
-                [], 0, stdout=b"HTTP/2 200\\r\\n\\r\\n{}", stderr=b"")) as run:
+                [], 0, stdout=b"HTTP/2 200\r\n\r\n{}", stderr=b"")) as run:
             with self.assertRaisesRegex(ci.CatalogError, "CATALOG_ENDPOINT"):
                 ci.gh_transport(gh)("releases/latest")
             run.assert_not_called()
