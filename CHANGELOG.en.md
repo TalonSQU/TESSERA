@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.78
+
+- Improved catalog API failure diagnostics.
+
 ## 0.1.77
 
 - Added Telegram photo story metadata validation.
