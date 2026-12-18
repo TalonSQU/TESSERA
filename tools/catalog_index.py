@@ -12,6 +12,9 @@ import subprocess
 import sys
 import time
 
+from catalog_http_frame import split_response
+from catalog_http_diagnostics import classify
+
 REPO = "TalonSQU/TESSERA"
 # Old immutable catalogs are verified as historical data, not used as API destinations.
 LEGACY_REPO = "Sashido01/TESSERA"
@@ -514,16 +517,29 @@ def gh_transport(executable, *, env=None, cwd=None, releases=False):
         require(remaining > 0, "CATALOG_TIMEOUT")
         try:
             run = subprocess.run([str(executable), "api", "--hostname", "github.com",
-                                  "--method", "GET", "repos/" + REPO + ("/" + path if path else "")],
+                                  "--method", "GET", "--include", "repos/" + REPO + ("/" + path if path else "")],
                                  stdin=subprocess.DEVNULL, capture_output=True,
                                  timeout=min(20, remaining), check=False, env=env, cwd=cwd)
         except subprocess.TimeoutExpired as exc:
             raise CatalogError("CATALOG_API_FAILED_TIMEOUT") from exc
         except OSError as exc:
             raise CatalogError("CATALOG_API_FAILED_PROCESS_UNAVAILABLE") from exc
-        require(run.returncode == 0, gh_failure_code("CATALOG_API_FAILED", run) + "_ENDPOINT_" + endpoint_category(path))
+        if run.returncode != 0:
+            code = gh_failure_code("CATALOG_API_FAILED", run) + "_ENDPOINT_" + endpoint_category(path)
+            try:
+                status, headers, _ = split_response(run.stdout, MAX_REPLY)
+            except ValueError:
+                raise CatalogError(code) from None
+            if status in (403, 429) and gh_failure_code("CATALOG_API_FAILED", run) == f"CATALOG_API_FAILED_HTTP_REPORTED_{status}":
+                code += "_LIMIT_" + classify(status, headers)["classification"]
+            raise CatalogError(code)
+        try:
+            status, _, body = split_response(run.stdout, MAX_REPLY)
+        except ValueError:
+            raise CatalogError("CATALOG_HTTP_FRAME_INVALID") from None
+        require(200 <= status < 300, "CATALOG_HTTP_STATUS_MISMATCH")
         require(time.monotonic() < deadline, "CATALOG_TIMEOUT")
-        return decode(run.stdout, MAX_REPLY)
+        return decode(body, MAX_REPLY)
     return get
 
 
