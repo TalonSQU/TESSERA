@@ -131,9 +131,15 @@ class UpdatePackageTests(unittest.TestCase):
         for version in ("0.0.125", "0.1.0", "1.0.0"):
             self.assertTrue(TRANSACTION_FILES <= update_files(version))
 
+    def test_http_helpers_version_gate(self):
+        self.assertNotIn("tools/catalog_http_frame.py", update_files("0.1.78"))
+        self.assertNotIn("tools/catalog_http_diagnostics.py", update_files("0.1.78"))
+        self.assertIn("tools/catalog_http_frame.py", update_files("0.1.79"))
+        self.assertIn("tools/catalog_http_diagnostics.py", update_files("0.1.79"))
+
     def test_transaction_package_contains_import_closure(self):
         # Build with the real library sources but a synthetic skill catalog.
-        self.VERSION = "0.1.0"
+        self.VERSION = "0.1.79"
         self.prefix = "TESSERA-" + self.VERSION + "/"
         self.write("VERSION", self.VERSION + "\n")
         tools = pathlib.Path(builder.__file__).resolve().parent
