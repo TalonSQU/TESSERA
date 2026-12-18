@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.15 — Added per-file coverage reconciliation
+
+- PA03: reconcile declarations with metadata, missing and duplicate entries, separate exclusions and unknown denominator. 8/8 Linux tests and 3/3 composition checks. Content and native acceptance unverified. #160.
+
 ## 0.0.14 — Added runtime symbol provenance checks
 
 - Project Audit 0.0.14: Runtime Symbol Provenance — bounded comparison of Python dataclass identity, independent roles and wire descriptions; rejects reused observations. Adds a stale bytecode cache regression. Targeted Linux checks cover 16 methods and 9 scenarios; full CI pending. Actual SDK, loaded-code provenance and production readiness NOT_VERIFIED. #160 #183.
