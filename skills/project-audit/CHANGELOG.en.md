@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.18 — Added requirement link checks
+
+- Validate declared links and preserve Evidence Core states; hash the links. #160.
+
 ## 0.0.17 — Added Python stub analysis
 
 - AST identifies syntactic candidates without execution and records abstractmethod and overload hints. Seven tests and self-use on the byte verifier. Findings require review. #160.

@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.76 — Added requirement link checks
+
+- Project Audit 0.0.18: declared requirement, implementation, test and Evidence Core criterion links. Semantic verification remains unverified. #160.
+
 ## 0.1.75 — Added offline publication review
 
 - Optional VK and Telegram draft checks, claim scope, bounded PNG and crop simulation. CI and native acceptance pending. #228.
