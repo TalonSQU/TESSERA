@@ -484,6 +484,20 @@ def observe_floating_main(get, *, skill, skill_version, anchor_version, recorded
             "snapshot_atomic": False, "api_calls": observer.calls}
 
 
+def endpoint_category(path):
+    """Fixed diagnostic labels; never emit ref names, hashes or URLs."""
+    if path == "":
+        return "REPOSITORY"
+    for prefix, category in (("git/matching-refs/", "MATCHING_REFS"),
+                             ("git/ref/", "REF"), ("git/tags/", "TAG"),
+                             ("git/commits/", "COMMIT"), ("git/trees/", "TREE"),
+                             ("git/blobs/", "BLOB"), ("compare/", "COMPARE"),
+                             ("releases/", "RELEASE")):
+        if path.startswith(prefix):
+            return category
+    return "UNKNOWN"
+
+
 def gh_transport(executable, *, env=None, cwd=None, releases=False):
     require(executable.is_absolute() and executable.is_file(), "CATALOG_GH_PATH")
     deadline = time.monotonic() + MAX_SECONDS
@@ -507,7 +521,7 @@ def gh_transport(executable, *, env=None, cwd=None, releases=False):
             raise CatalogError("CATALOG_API_FAILED_TIMEOUT") from exc
         except OSError as exc:
             raise CatalogError("CATALOG_API_FAILED_PROCESS_UNAVAILABLE") from exc
-        require(run.returncode == 0, gh_failure_code("CATALOG_API_FAILED", run))
+        require(run.returncode == 0, gh_failure_code("CATALOG_API_FAILED", run) + "_ENDPOINT_" + endpoint_category(path))
         require(time.monotonic() < deadline, "CATALOG_TIMEOUT")
         return decode(run.stdout, MAX_REPLY)
     return get

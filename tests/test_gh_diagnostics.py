@@ -102,7 +102,7 @@ class GhDiagnosticTests(unittest.TestCase):
     def test_transport_returns_only_fixed_failure_code(self):
         with mock.patch.object(c.subprocess, "run",
                                return_value=self.result(b"gh: private-fixture (HTTP 429)")):
-            with self.assertRaisesRegex(c.CatalogError, "^CATALOG_API_FAILED_HTTP_REPORTED_429$"):
+            with self.assertRaisesRegex(c.CatalogError, "^CATALOG_API_FAILED_HTTP_REPORTED_429_ENDPOINT_REPOSITORY$"):
                 c.gh_transport(pathlib.Path(sys.executable).absolute())("")
 
     def test_transport_timeout_and_launch_failure(self):
