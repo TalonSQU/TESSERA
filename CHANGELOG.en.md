@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.77
+
+- Added Telegram photo story metadata validation.
+
 ## 0.1.76 — Added requirement link checks
 
 - Project Audit 0.0.18: declared requirement, implementation, test and Evidence Core criterion links. Semantic verification remains unverified. #160.
