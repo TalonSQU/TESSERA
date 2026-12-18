@@ -7,6 +7,8 @@
 
 For supplied Python source, optionally use `scripts/python_stub_analysis.py` under the [contract](PYTHON_STUB_ANALYSIS.en.md). Candidates require intent and reachability review.
 
+Optionally reconcile declared requirement links with Evidence Core using `scripts/requirement_trace.py` ([contract](REQUIREMENT_TRACE.en.md)). A declared link does not prove implementation.
+
 ## Goal
 Establish the actual state of the selected project: what is implemented, verified and still missing. An audit does not authorize modification or publication. Report length does not establish completeness.
 
