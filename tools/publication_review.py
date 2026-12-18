@@ -11,8 +11,14 @@ def review(scope, claims, permissions, text, today, attachments=None, photo=None
             raise ValueError("ambiguous photo source")
         media = inspect_png(png_bytes)
         photo = {k: media[k] for k in ("width", "height", "bytes")}
-        if crop is not None and tuple(crop[:2]) != (media["width"], media["height"]):
-            raise ValueError("crop source mismatch")
+    if crop is not None:
+        if type(crop) not in (tuple, list) or len(crop) != 5:
+            raise ValueError("invalid crop")
+        if photo is not None:
+            if type(photo) is not dict or any(type(photo.get(k)) is not int or photo[k] <= 0 for k in ("width", "height")):
+                raise ValueError("invalid photo dimensions")
+            if tuple(crop[:2]) != (photo["width"], photo["height"]):
+                raise ValueError("crop source mismatch")
     privacy = check(scope, claims, permissions)
     _, platform, surface, _ = scope
     if platform == "vk" and surface == "wall" and photo is None:

@@ -20,3 +20,5 @@ Sources to recheck before implementation: https://core.telegram.org/bots/api ; h
 
 ## Prototype
 Run `python -m unittest discover -s tests -p 'test_publication_*.py' -v` from the repository root. The review helper accepts supplied claim IDs, optional PNG bytes and explicit crop geometry. No native preview, semantic verification or publishing authority.
+
+`rules.file_verified` belongs to the platform metadata check and remains `NOT_VERIFIED`. Separately, `media.png_structure=PASS` confirms only the bounded PNG structure, not native acceptance.
