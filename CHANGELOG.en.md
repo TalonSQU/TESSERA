@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.71 — Added Release Manager composition
+
+- First read-only prototype #140: plan using four pinned skills, strict step ordering, supplied pin and capability checks, rejection of writes/publication. 7/7 targeted Linux tests PASS; native execution, host authority and integration CI NOT_VERIFIED. No separate registry, executor or dependencies.
+
 ## 0.1.70 — Added capability discovery and adoption
 
 - Capability Discovery 0.0.1: portable external-solution research workflow and an empty Evidence Core plan for isolated experiment/integration bound to baseline, candidate and context. 9/9 targeted Linux tests, 6/6 composition cases with accepted Evidence Core, actual read-only OpenSSF Scorecard assessment plan. No installation, new database, scanner or mandatory dependencies. External experiment, Windows, full CI and native NOT_VERIFIED. #166 #183.

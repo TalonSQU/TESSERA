@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import collections
+import concurrent.futures
 import hashlib
 import json
 import os
@@ -23,6 +24,7 @@ FINDINGS_EXIT = 10
 MAX_FILE = 2 * 1024 * 1024
 MAX_TOTAL = 64 * 1024 * 1024
 MAX_REPORT = 4 * 1024 * 1024
+WORKERS = 2  # Match the isolated scanner's bounded concurrency.
 MAX_SECONDS = 300  # Bounded host acceptance budget; job timeout remains 20 min.
 
 
@@ -118,6 +120,31 @@ def check_deadline(started):
     require(time.monotonic() - started < MAX_SECONDS, "GITLEAKS_TOTAL_TIMEOUT")
 
 
+def scan_inventory(cli, temp, env, original, started):
+    """Scan each file independently with a bounded number of subprocesses."""
+    def one(item):
+        name, content = item
+        check_deadline(started)
+        rules, _, _ = scan(cli, temp, env, content)
+        check_deadline(started)
+        group = "tests" if "tests" in pathlib.PurePosixPath(name).parts else "other"
+        return group, rules, len(content)
+
+    records = [(name, content) for name, content in original.items() if content]
+    counts = collections.Counter()
+    bytes_scanned = 0
+    with concurrent.futures.ThreadPoolExecutor(max_workers=WORKERS) as pool:
+        # Submit bounded windows so a failure prevents subsequent submissions.
+        for offset in range(0, len(records), WORKERS):
+            check_deadline(started)
+            for group, rules, size in pool.map(one, records[offset:offset + WORKERS]):
+                bytes_scanned += size
+                for rule, count in rules.items():
+                    counts[group, rule] += count
+    check_deadline(started)
+    return counts, len(records), len(original) - len(records), bytes_scanned
+
+
 def accept(repo, cli):
     repo, cli = repo.resolve(strict=True), cli.resolve(strict=True)
     require(cli.is_file() and os.access(cli, os.X_OK), "GITLEAKS_CLI_MISSING")
@@ -151,22 +178,7 @@ def accept(repo, cli):
         require(negative.get("aws-access-token", 0) > 0, "GITLEAKS_NEGATIVE_NOT_DETECTED")
         require(marker not in stdout and marker not in stderr, "GITLEAKS_REDACTION_FAILED")
         require(set(temp.iterdir()) == fixture_entries, "GITLEAKS_FIXTURE_UNEXPECTED_FILE")
-        counts = collections.Counter()
-        scanned = 0
-        empty = 0
-        bytes_scanned = 0
-        for name, content in original.items():
-            if not content:
-                empty += 1
-                continue
-            check_deadline(started)
-            rules, _, _ = scan(cli, temp, env, content)
-            check_deadline(started)
-            scanned += 1
-            bytes_scanned += len(content)
-            group = "tests" if "tests" in pathlib.PurePosixPath(name).parts else "other"
-            for rule, count in rules.items():
-                counts[group, rule] += count
+        counts, scanned, empty, bytes_scanned = scan_inventory(cli, temp, env, original, started)
         require(scanned > 0 and scanned + empty == len(original)
                 and bytes_scanned == sum(map(len, original.values())),
                 "GITLEAKS_TOTAL_COVERAGE_MISMATCH")
