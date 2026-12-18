@@ -19,3 +19,10 @@ Content/binary review requires supplied nonzero SHA-256 digests of the reviewed 
 scoped_denominator is the supplied file count only for SCOPED_COMPLETE without unresolved gaps or pending directories; otherwise null. Excluded subtrees and individually excluded files are separate, never treated as reviewed. Do not compute a percentage for an unknown denominator or zero files. LEDGER_RECONCILED only means all supplied paths are classified, including EXCLUDED/NOT_VERIFIED. Exit 0 — declaration reconciliation in the declared complete scope, 1 — missing declarations or incomplete traversal, 2 — invalid input. No exit establishes actual audit acceptance.
 
 Keep the input list private: paths and evidence may be confidential. Establish content integrity, repeat observations and criterion status separately with independent observations and [Evidence Core](EVIDENCE_CORE.en.md). Metadata can remain unchanged after byte substitution; this tool cannot detect that. GitHub/HYBRID adapters, actual content reads and semantic verification remain open.
+
+
+## Supplied-byte verification
+
+`python scripts/verify_coverage_bytes.py` reads JSON `{ledger, contents}`. `ledger` follows the contract above, and `contents` contains `{path, base64}` records only for CONTENT_REVIEW and BINARY_REVIEW. It checks exact paths, lengths and SHA-256. Limits are 16 MiB of input JSON, 1 MiB per file and 8 MiB of decoded data in total. Output excludes contents and paths. Supply authorized data only.
+
+Exit 0 means BYTES_MATCH for all declared content reviews with a complete inventory and ledger. Exit 1 means incomplete data or no declared content reviews. Exit 2 means invalid input or mismatch. Matching bytes do not establish provenance, semantic review or audit completion. The script does not read project files or access the network.

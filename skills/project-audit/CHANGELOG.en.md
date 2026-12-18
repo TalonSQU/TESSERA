@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.16 — Added supplied-byte verification
+
+- Checks byte length and SHA-256 against Coverage Ledger, bounds input and rejects incomplete ledgers. Six targeted tests, Inventory Engine composition. Provenance and audit execution remain unverified. #160.
+
 ## 0.0.15 — Added per-file coverage reconciliation
 
 - PA03: reconcile declarations with metadata, missing and duplicate entries, separate exclusions and unknown denominator. 8/8 Linux tests and 3/3 composition checks. Content and native acceptance unverified. #160.

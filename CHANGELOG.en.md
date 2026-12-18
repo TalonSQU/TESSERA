@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.73 — Added supplied-byte verification
+
+- Project Audit 0.0.16 checks supplied byte lengths and SHA-256 against Coverage Ledger without proving provenance or audit execution. Six targeted tests and Inventory Engine composition. Full CI and native acceptance pending. #160 #183.
+
 ## 0.1.72 — Added per-file coverage reconciliation
 
 - Project Audit 0.0.15: Coverage Ledger (PA03), 8/8 targeted Linux tests and 3/3 composition checks with Inventory Engine; no content reads or automatic acceptance. Windows, full CI and native pending. #160 #183.
