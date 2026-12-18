@@ -38,6 +38,7 @@ class ReviewTests(unittest.TestCase):
         args=(("s","telegram","channel","public"),[],[],"text",date(2026,12,18))
         r=review(*args,png_bytes=png,crop=(1,1,1,1,[]))
         self.assertEqual(r["media"]["png_structure"],"PASS")
+        self.assertEqual(r["rules"]["file_verified"],"NOT_VERIFIED")
         self.assertEqual(r["rules"]["rules"],"DECLARED_LIMITS_PASS")
         self.assertEqual(r["publication"],"NOT_RUN")
         with self.assertRaises(ValueError):
