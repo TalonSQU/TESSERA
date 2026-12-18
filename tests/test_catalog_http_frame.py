@@ -4,6 +4,7 @@ from tools.catalog_http_frame import split_response
 class HttpFrameTests(unittest.TestCase):
     def test_success(self):
         for nl in (b"\r\n", b"\n"):
+            self.assertEqual(split_response(nl.join([b"HTTP/2 200", b"", b"{}"]), 100), (200, [], b"{}"))
             raw = nl.join([b"HTTP/2.0 200 OK", b"Content-Type: application/json", b"", b'{"ok":true}'])
             self.assertEqual(split_response(raw, 100), (200, [], b'{"ok":true}'))
     def test_redaction(self):

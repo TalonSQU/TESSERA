@@ -13,8 +13,8 @@ def split_response(raw, max_body):
     header_block = raw[:match.start()]
     if b"\r" in header_block.replace(b"\r\n", b""):
         raise ValueError("HTTP_FRAME_INVALID")
-    newline = b"\r\n" if b"\r\n" in header_block else b"\n"
-    if (newline == b"\r\n" and (b"\n" in header_block.replace(b"\r\n", b"") or match.group() != b"\r\n\r\n")) or (newline == b"\n" and match.group() != b"\n\n"):
+    newline = b"\r\n" if match.group() == b"\r\n\r\n" else b"\n"
+    if b"\n" in header_block.replace(newline, b"") or b"\r" in header_block.replace(newline, b""):
         raise ValueError("HTTP_FRAME_INVALID")
     lines = header_block.split(newline)
     status = re.fullmatch(rb"HTTP/(?:1\.[01]|2(?:\.0)?|3(?:\.0)?) ([2-5][0-9]{2})(?: [\x20-\x7e]*)?", lines[0]) if lines else None
