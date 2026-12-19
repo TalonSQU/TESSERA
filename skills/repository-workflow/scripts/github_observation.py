@@ -65,12 +65,59 @@ def collect(get, repository, repository_id, branch, clock=None):
     return result
 
 
+def _run_gh_bounded(command, env, timeout, limit):
+    """Capture at most limit+1 bytes, without buffering unbounded stdout."""
+    import subprocess
+    import threading
+    import time
+    from plan_tasks import PlanError
+
+    started = time.monotonic()
+    try:
+        process = subprocess.Popen(command, env=env, stdin=subprocess.DEVNULL,
+                                   stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    except OSError:
+        raise PlanError("COLLECT_GH_RESPONSE") from None
+    output = []
+    errors = []
+
+    def read():
+        try:
+            output.append(process.stdout.read(limit + 1))
+        except OSError as exc:
+            errors.append(exc)
+
+    reader = threading.Thread(target=read, daemon=True)
+    try:
+        reader.start()
+        reader.join(max(0, timeout - (time.monotonic() - started)))
+        if reader.is_alive():
+            raise PlanError("COLLECT_GH_TIMEOUT")
+        if errors or not output:
+            raise PlanError("COLLECT_GH_RESPONSE")
+        if len(output[0]) > limit:
+            raise PlanError("COLLECT_RESPONSE_SIZE")
+        try:
+            status = process.wait(timeout=max(0, timeout - (time.monotonic() - started)))
+        except subprocess.TimeoutExpired:
+            raise PlanError("COLLECT_GH_TIMEOUT") from None
+        if status != 0:
+            raise PlanError("COLLECT_GH_FAILED")
+        return output[0]
+    finally:
+        if process.poll() is None:
+            process.kill()
+        process.wait()
+        reader.join(timeout=1)
+        if not reader.is_alive():
+            process.stdout.close()
+
+
 def collect_cli(repository, repository_id, branch, clock=None, timeout=30):
     """Use the installed GitHub CLI and its existing authentication."""
     import json
     import os
     import shutil
-    import subprocess
     from plan_tasks import PlanError, unique_pairs
 
     require(type(timeout) is int and 1 <= timeout <= 120, "COLLECT_TIMEOUT_CONFIG")
@@ -80,18 +127,11 @@ def collect_cli(repository, repository_id, branch, clock=None, timeout=30):
     env.pop("GH_DEBUG", None)
     env["GH_PROMPT_DISABLED"] = "1"
     def get(path):
+        raw = _run_gh_bounded(
+            [executable, "api", "--hostname", "github.com", "--method", "GET", path],
+            env, timeout, 16 * 1024 * 1024)
         try:
-            response = subprocess.run(
-                [executable, "api", "--hostname", "github.com", "--method", "GET", path],
-                env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                stderr=subprocess.DEVNULL, check=False, timeout=timeout)
-            require(response.returncode == 0, "COLLECT_GH_FAILED")
-            require(len(response.stdout) <= 16 * 1024 * 1024, "COLLECT_RESPONSE_SIZE")
-            return json.loads(response.stdout, object_pairs_hook=unique_pairs)
-        except subprocess.TimeoutExpired:
-            raise PlanError("COLLECT_GH_TIMEOUT") from None
-        except (OSError, ValueError, UnicodeError) as exc:
-            if isinstance(exc, PlanError):
-                raise
+            return json.loads(raw, object_pairs_hook=unique_pairs)
+        except (ValueError, UnicodeError):
             raise PlanError("COLLECT_GH_RESPONSE") from None
     return collect(get, repository, repository_id, branch, clock)
