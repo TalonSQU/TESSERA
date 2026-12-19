@@ -172,3 +172,12 @@ class ObservationTests(unittest.TestCase):
         with patch("subprocess.Popen", side_effect=OSError("bad")):
             with self.assertRaisesRegex(PlanError, "COLLECT_GH_RESPONSE"):
                 _run_gh_bounded(["missing"], None, 5, 1024)
+
+    def test_cli_duplicate_json_keys(self):
+        from unittest.mock import patch
+        from github_observation import collect_cli
+        with patch("shutil.which", return_value="/trusted/gh"), patch(
+                "github_observation._run_gh_bounded",
+                return_value=b'{"id":42,"id":43}'):
+            with self.assertRaisesRegex(PlanError, "CATALOG_DUPLICATE_KEY"):
+                collect_cli("owner/repo", 42, "main")

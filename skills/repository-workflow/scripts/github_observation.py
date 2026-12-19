@@ -132,6 +132,8 @@ def collect_cli(repository, repository_id, branch, clock=None, timeout=30):
             env, timeout, 16 * 1024 * 1024)
         try:
             return json.loads(raw, object_pairs_hook=unique_pairs)
+        except PlanError:
+            raise
         except (ValueError, UnicodeError):
             raise PlanError("COLLECT_GH_RESPONSE") from None
     return collect(get, repository, repository_id, branch, clock)
