@@ -21,7 +21,7 @@
 | [Capability Discovery](skills/capability-discovery/README.en.md) | External capability research, gap matrix and adoption evidence plan | 0.0.1 — candidate; actual external experiment unverified |
 | [Customer Value Assessment](skills/customer-value-assessment/README.en.md) | Cash flow, TCO, ROI and evidence-based pilot | 0.0.1 — candidate; actual customer acceptance pending |
 | [Deep Research](skills/deep-research/README.en.md) | Source research, claim mapping and conflicting evidence | 0.0.1 — candidate; actual research and native acceptance pending |
-| [Design Direction](skills/design-direction/README.en.md) | Project-specific design, color contract and narrow PNG archive | 0.0.3 — accepted into catalog; native and production unverified |
+| [Design Direction](skills/design-direction/README.en.md) | Project-specific design, color contract and narrow PNG archive | 0.0.4 — accepted into catalog; native and production unverified |
 | [FlowParity](skills/flow-parity/README.en.md) | Functional parity, user journeys, evidence-linked acceptance | 0.0.1 — accepted into catalog; native discovery unverified |
 | [Integration Operations](skills/integration-operations/README.en.md) | Integration reconciliation, narrow Telegram Bot API, Cloudflare deployment reads and Mutation Recovery | 0.0.3 — verified pin; live/native unverified |
 | [Microversion Release](skills/microversion-release/README.en.md) | Microversions, mandatory annotated release tags, portable use across agents | 0.0.13 — updated installation URLs; manual microversioning and tag checks |

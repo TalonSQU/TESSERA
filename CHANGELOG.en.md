@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.81
+
+- Design Direction 0.0.4: declarative motion review. #164.
+
 ## 0.1.80
 
 - Design Direction 0.0.3: experience research and concept handoff. Native acceptance pending. #164.
