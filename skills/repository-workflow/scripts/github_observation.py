@@ -16,7 +16,7 @@ def collect(get, repository, repository_id, branch, clock=None):
     root = "/repos/" + repository
     def metadata():
         value = get(root)
-        require(value["id"] == repository_id and
+        require(positive(value["id"]) and value["id"] == repository_id and
                 value["full_name"].casefold() == repository.casefold(),
                 "COLLECT_IDENTITY")
         return value
@@ -30,7 +30,8 @@ def collect(get, repository, repository_id, branch, clock=None):
             rows = []
             for item in raw:
                 if kind == "issues":
-                    require(item["repository_url"] == "https://api.github.com" + root,
+                    require(isinstance(item["repository_url"], str) and
+                            item["repository_url"].casefold() == ("https://api.github.com" + root).casefold(),
                             "COLLECT_ITEM_REPOSITORY")
                 else:
                     require(item["base"]["repo"]["id"] == repository_id,
@@ -54,6 +55,8 @@ def collect(get, repository, repository_id, branch, clock=None):
     after = metadata()
     require(before["open_issues_count"] == after["open_issues_count"], "COLLECT_COUNT_DRIFT")
     now = clock() if clock else datetime.now(timezone.utc)
+    require(isinstance(now, datetime) and now.utcoffset() is not None, "COLLECT_CLOCK")
+    now = now.astimezone(timezone.utc)
     result = dict(repository=before["full_name"], repository_id=repository_id,
                   head_before=first, head_after=last,
                   observed_at=now.strftime("%Y-%m-%dT%H:%M:%SZ"),

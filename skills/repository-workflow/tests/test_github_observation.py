@@ -37,3 +37,40 @@ class ObservationTests(unittest.TestCase):
         with self.assertRaises(KeyError):
             self.run_capture({"/repos/owner/repo/issues?state=open&per_page=100&page=1": [
                 {"repository_url": "https://api.github.com/repos/owner/repo"}]})
+
+    def test_case_insensitive_repository(self):
+        row = {"repository_url": "https://api.github.com/repos/Owner/Repo",
+               "number": 1, "id": 2, "state": "open",
+               "updated_at": "2026-12-18T00:00:00Z"}
+        result = self.run_capture({
+            "/repos/owner/repo": {"id": 42, "full_name": "Owner/Repo", "open_issues_count": 1},
+            "/repos/owner/repo/issues?state=open&per_page=100&page=1": [row],
+            "/repos/owner/repo/issues?state=open&per_page=100&page=2": []})
+        self.assertEqual(result["open_count"], 1)
+
+    def test_count_mismatch(self):
+        with self.assertRaises(PlanError):
+            self.run_capture({"/repos/owner/repo": {
+                "id": 42, "full_name": "owner/repo", "open_issues_count": 1}})
+
+    def test_duplicate_issue(self):
+        row = {"repository_url": "https://api.github.com/repos/owner/repo",
+               "number": 1, "id": 2, "state": "open",
+               "updated_at": "2026-12-18T00:00:00Z"}
+        with self.assertRaises(PlanError):
+            self.run_capture({
+                "/repos/owner/repo": {"id": 42, "full_name": "owner/repo", "open_issues_count": 2},
+                "/repos/owner/repo/issues?state=open&per_page=100&page=1": [row, row],
+                "/repos/owner/repo/issues?state=open&per_page=100&page=2": []})
+
+    def test_head_drift(self):
+        root = "/repos/owner/repo"
+        heads = iter(["a" * 40, "b" * 40])
+        def get(path):
+            if path == root:
+                return {"id": 42, "full_name": "owner/repo", "open_issues_count": 0}
+            if path == root + "/branches/main":
+                return {"commit": {"sha": next(heads)}}
+            return []
+        with self.assertRaises(PlanError):
+            collect(get, "owner/repo", 42, "main")
