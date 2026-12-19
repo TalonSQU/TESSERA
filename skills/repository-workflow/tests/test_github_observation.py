@@ -94,3 +94,20 @@ class ObservationTests(unittest.TestCase):
             self.assertEqual(run.call_args.args[0],
                              ["/trusted/gh", "api", "--hostname", "github.com",
                               "--method", "GET", "/repos/owner/repo"])
+
+
+    def test_cli_timeout(self):
+        from unittest.mock import patch
+        from subprocess import TimeoutExpired
+        from github_observation import collect_cli
+        with patch("shutil.which", return_value="/trusted/gh"), patch(
+                "subprocess.run", side_effect=TimeoutExpired(["gh"], 5)) as run:
+            with self.assertRaisesRegex(PlanError, "COLLECT_GH_TIMEOUT"):
+                collect_cli("owner/repo", 42, "main", timeout=5)
+            self.assertEqual(run.call_args.kwargs["timeout"], 5)
+
+    def test_cli_invalid_timeout(self):
+        from github_observation import collect_cli
+        for timeout in (0, 121, True, None):
+            with self.assertRaisesRegex(PlanError, "COLLECT_TIMEOUT_CONFIG"):
+                collect_cli("owner/repo", 42, "main", timeout=timeout)

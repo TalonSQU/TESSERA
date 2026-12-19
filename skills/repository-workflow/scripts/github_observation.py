@@ -65,7 +65,7 @@ def collect(get, repository, repository_id, branch, clock=None):
     return result
 
 
-def collect_cli(repository, repository_id, branch, clock=None):
+def collect_cli(repository, repository_id, branch, clock=None, timeout=30):
     """Use the installed GitHub CLI and its existing authentication."""
     import json
     import os
@@ -73,6 +73,7 @@ def collect_cli(repository, repository_id, branch, clock=None):
     import subprocess
     from plan_tasks import PlanError, unique_pairs
 
+    require(type(timeout) is int and 1 <= timeout <= 120, "COLLECT_TIMEOUT_CONFIG")
     executable = shutil.which("gh")
     require(executable is not None, "COLLECT_GH_MISSING")
     env = os.environ.copy()
@@ -83,10 +84,12 @@ def collect_cli(repository, repository_id, branch, clock=None):
             response = subprocess.run(
                 [executable, "api", "--hostname", "github.com", "--method", "GET", path],
                 env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                stderr=subprocess.DEVNULL, check=False)
+                stderr=subprocess.DEVNULL, check=False, timeout=timeout)
             require(response.returncode == 0, "COLLECT_GH_FAILED")
             require(len(response.stdout) <= 16 * 1024 * 1024, "COLLECT_RESPONSE_SIZE")
             return json.loads(response.stdout, object_pairs_hook=unique_pairs)
+        except subprocess.TimeoutExpired:
+            raise PlanError("COLLECT_GH_TIMEOUT") from None
         except (OSError, ValueError, UnicodeError) as exc:
             if isinstance(exc, PlanError):
                 raise
