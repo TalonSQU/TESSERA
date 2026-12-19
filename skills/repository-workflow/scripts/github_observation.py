@@ -63,3 +63,32 @@ def collect(get, repository, repository_id, branch, clock=None):
                   open_count=after["open_issues_count"], issues=issues, pulls=pulls)
     scan(result)
     return result
+
+
+def collect_cli(repository, repository_id, branch, clock=None):
+    """Use the installed GitHub CLI and its existing authentication."""
+    import json
+    import os
+    import shutil
+    import subprocess
+    from plan_tasks import PlanError, unique_pairs
+
+    executable = shutil.which("gh")
+    require(executable is not None, "COLLECT_GH_MISSING")
+    env = os.environ.copy()
+    env.pop("GH_DEBUG", None)
+    env["GH_PROMPT_DISABLED"] = "1"
+    def get(path):
+        try:
+            response = subprocess.run(
+                [executable, "api", "--hostname", "github.com", "--method", "GET", path],
+                env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL, check=False)
+            require(response.returncode == 0, "COLLECT_GH_FAILED")
+            require(len(response.stdout) <= 16 * 1024 * 1024, "COLLECT_RESPONSE_SIZE")
+            return json.loads(response.stdout, object_pairs_hook=unique_pairs)
+        except (OSError, ValueError, UnicodeError) as exc:
+            if isinstance(exc, PlanError):
+                raise
+            raise PlanError("COLLECT_GH_RESPONSE") from None
+    return collect(get, repository, repository_id, branch, clock)

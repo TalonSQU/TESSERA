@@ -74,3 +74,23 @@ class ObservationTests(unittest.TestCase):
             return []
         with self.assertRaises(PlanError):
             collect(get, "owner/repo", 42, "main")
+
+
+    def test_cli_missing(self):
+        from unittest.mock import patch
+        from github_observation import collect_cli
+        with patch("shutil.which", return_value=None):
+            with self.assertRaises(PlanError):
+                collect_cli("owner/repo", 42, "main")
+
+    def test_cli_failure(self):
+        from unittest.mock import patch
+        from subprocess import CompletedProcess
+        from github_observation import collect_cli
+        with patch("shutil.which", return_value="/trusted/gh"), patch(
+                "subprocess.run", return_value=CompletedProcess([], 1, b"")) as run:
+            with self.assertRaises(PlanError):
+                collect_cli("owner/repo", 42, "main")
+            self.assertEqual(run.call_args.args[0],
+                             ["/trusted/gh", "api", "--hostname", "github.com",
+                              "--method", "GET", "/repos/owner/repo"])
