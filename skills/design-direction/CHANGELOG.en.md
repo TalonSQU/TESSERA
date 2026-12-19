@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.3
+
+- Added UX01b research reference with report template and negative examples. #164.
+
 ## 0.0.2 — Added narrow design archive
 
 - Asset Pack: deterministic DRAFT ZIP of authorized PNG files, external scope and separately recorded digest, static gallery, bounded resources and exclusive write. 36 new unit tests and one end-to-end test, total 73 focused Linux tests PASS. Actual 34-PNG archive matched byte for byte. Not full visual acceptance, race defense or release. Full CI and new pin pending.

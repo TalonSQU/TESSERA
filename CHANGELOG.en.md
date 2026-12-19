@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.80
+
+- Design Direction 0.0.3: experience research and concept handoff. Native acceptance pending. #164.
+
 ## 0.1.79
 
 - Added bounded HTTP header diagnostics without retries.
