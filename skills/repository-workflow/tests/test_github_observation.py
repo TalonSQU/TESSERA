@@ -111,3 +111,34 @@ class ObservationTests(unittest.TestCase):
         for timeout in (0, 121, True, None):
             with self.assertRaisesRegex(PlanError, "COLLECT_TIMEOUT_CONFIG"):
                 collect_cli("owner/repo", 42, "main", timeout=timeout)
+
+
+    def test_cli_success(self):
+        import json
+        from unittest.mock import patch
+        from subprocess import CompletedProcess
+        from github_observation import collect_cli
+        responses = [
+            {"id": 42, "full_name": "owner/repo", "open_issues_count": 0},
+            {"commit": {"sha": "a" * 40}}, [], [],
+            {"commit": {"sha": "a" * 40}},
+            {"id": 42, "full_name": "owner/repo", "open_issues_count": 0},
+        ]
+        with patch("shutil.which", return_value="/trusted/gh"), patch(
+                "subprocess.run", side_effect=[
+                    CompletedProcess([], 0, json.dumps(row).encode()) for row in responses
+                ]) as run:
+            result = collect_cli("owner/repo", 42, "main",
+                                 lambda: datetime(2026, 12, 19, tzinfo=timezone.utc))
+            self.assertEqual(result["open_count"], 0)
+            self.assertEqual(run.call_count, 6)
+
+    def test_cli_invalid_json(self):
+        from unittest.mock import patch
+        from subprocess import CompletedProcess
+        from github_observation import collect_cli
+        for raw in (b"{", b'{"id":42,"id":43}'):
+            with patch("shutil.which", return_value="/trusted/gh"), patch(
+                    "subprocess.run", return_value=CompletedProcess([], 0, raw)):
+                with self.assertRaises(PlanError):
+                    collect_cli("owner/repo", 42, "main")
