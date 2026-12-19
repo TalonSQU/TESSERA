@@ -1,0 +1,62 @@
+"""Read-only REST observation adapter; transport supplied by the caller."""
+from datetime import datetime, timezone
+
+from task_snapshot import MAX_PAGES, REPO, positive, scan
+from plan_tasks import require
+
+
+def collect(get, repository, repository_id, branch, clock=None):
+    """get(path) must return decoded successful REST JSON or raise."""
+    require(isinstance(repository, str) and REPO.fullmatch(repository)
+            and all(part not in (".", "..") for part in repository.split("/"))
+            and positive(repository_id), "COLLECT_REPOSITORY")
+    require(isinstance(branch, str) and branch and len(branch) <= 255,
+            "COLLECT_BRANCH")
+    from urllib.parse import quote
+    root = "/repos/" + repository
+    def metadata():
+        value = get(root)
+        require(value["id"] == repository_id and
+                value["full_name"].casefold() == repository.casefold(),
+                "COLLECT_IDENTITY")
+        return value
+    def head():
+        return get(root + "/branches/" + quote(branch, safe=""))["commit"]["sha"]
+    def pages(kind):
+        result = []
+        for page in range(1, MAX_PAGES + 1):
+            raw = get(root + "/" + kind + "?state=open&per_page=100&page=" + str(page))
+            require(type(raw) is list and len(raw) <= 100, "COLLECT_PAGE")
+            rows = []
+            for item in raw:
+                if kind == "issues":
+                    require(item["repository_url"] == "https://api.github.com" + root,
+                            "COLLECT_ITEM_REPOSITORY")
+                else:
+                    require(item["base"]["repo"]["id"] == repository_id,
+                            "COLLECT_ITEM_REPOSITORY")
+                row = {key: item[key] for key in ("number", "id", "state", "updated_at")}
+                row["repository_id"] = repository_id
+                if kind == "issues":
+                    row["kind"] = "pr" if "pull_request" in item else "issue"
+                else:
+                    row.update(head_sha=item["head"]["sha"], base_sha=item["base"]["sha"])
+                rows.append(row)
+            result.append({"page": page, "rows": rows})
+            if not rows:
+                return result
+        require(False, "COLLECT_PAGE_LIMIT")
+    before = metadata()
+    first = head()
+    issues = pages("issues")
+    pulls = pages("pulls")
+    last = head()
+    after = metadata()
+    require(before["open_issues_count"] == after["open_issues_count"], "COLLECT_COUNT_DRIFT")
+    now = clock() if clock else datetime.now(timezone.utc)
+    result = dict(repository=before["full_name"], repository_id=repository_id,
+                  head_before=first, head_after=last,
+                  observed_at=now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                  open_count=after["open_issues_count"], issues=issues, pulls=pulls)
+    scan(result)
+    return result
