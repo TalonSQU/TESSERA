@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.82
+
+- Project Cleanup 0.0.7: observed storage budget comparison. #126.
+
 ## 0.1.81
 
 - Design Direction 0.0.4: declarative motion review. #164.

@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.7
+
+- Added read-only PC04, no deletion authority. #126.
+
 ## 0.0.6 — Added backup manifest comparison
 
 - Bounded read-only runtime/recovery membership contract, independent expected-manifest pin, path, SHA-256, size and identity differences, legacy runtime-only. Regressions and file fixture prepared. CI and actual recovery NOT_VERIFIED.
