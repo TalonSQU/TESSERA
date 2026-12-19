@@ -65,8 +65,8 @@
     {
       "id": "project-cleanup",
       "path": "skills/project-cleanup",
-      "version": "0.0.6",
-      "ref": "refs/tags/project-cleanup/v0.0.6"
+      "version": "0.0.7",
+      "ref": "refs/tags/project-cleanup/v0.0.7"
     },
     {
       "id": "repository-workflow",
