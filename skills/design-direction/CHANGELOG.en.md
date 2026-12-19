@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.4
+
+- Added bounded declared motion review; runtime and coverage remain unverified. #164.
+
 ## 0.0.3
 
 - Added UX01b research reference with report template and negative examples. #164.
