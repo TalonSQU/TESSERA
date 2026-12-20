@@ -66,10 +66,8 @@ class CodexDistributionTests(unittest.TestCase):
         router = ROOT / 'tools/integrations/codex/tessera'
         for path in (router / 'SKILL.md', router / 'references/SKILL.en.md'):
             with self.subTest(path=path.name):
-                body = path.read_text(encoding='utf-8').replace('\\r\\n', '\\n')
-                rows = re.findall(r'(?m)^\\|[^|\\n]+\\| ([a-z0-9]+(?:-[a-z0-9]+)*) \\|
-    unittest.main()
-, body)
+                body = path.read_text(encoding='utf-8')
+                rows = re.findall(r'(?m)^\|[^|\n]+\| ([a-z0-9]+(?:-[a-z0-9]+)*) \|$', body)
                 self.assertEqual(len(rows), len(expected))
                 self.assertEqual(set(rows), expected)
 
