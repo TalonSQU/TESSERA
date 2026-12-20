@@ -38,6 +38,7 @@ export function adoptRectSvg(source) {
     for (const key of ['fill', 'stroke']) {
       if (r[key] !== undefined && !/^(?:#[\da-fA-F]{3,8}|none|currentColor)$/.test(r[key])) throw new Error('Unsupported paint');
     }
+    if (r.fill === 'none') throw new Error('Unfilled rectangles are unsupported');
     const x = number(r.x, 0), y = number(r.y, 0), w = number(r.width), h = number(r.height);
     if (w <= 0 || h <= 0 || x < vx || y < vy || x + w > vx + vw || y + h > vy + vh) {
       throw new Error('Rectangle outside viewBox');

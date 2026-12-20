@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { project, normalizeOptions, scene, figures, customScene } from '../geometry.mjs';
+import { project, normalizeOptions, scene, figures, customScene, prepareCustomScene } from '../geometry.mjs';
 
 test('projection preserves vertical direction and isometric symmetry', () => {
   assert.deepEqual(project(0, 0, 0), [0, 0]);
@@ -43,4 +43,17 @@ test('custom scenes fit large coordinates and reject invalid boxes', () => {
   }
   assert.throws(() => customScene([{ ...boxes[0], w: -1 }]));
   assert.throws(() => customScene(Array(257).fill(boxes[0])));
+});
+
+test('prepared custom scenes match direct rendering and snapshot input', () => {
+  const boxes = [{ x: 1, y: -2, z: 0, w: 2, d: 3, h: 1 }];
+  const prepared = prepareCustomScene(boxes);
+  for (const pointer of [null, [0, 0], [-1, 0.8]]) {
+    assert.deepEqual(prepared(pointer, 0.8), customScene(boxes, pointer, 0.8));
+  }
+  const original = prepared([0, 0], 1);
+  boxes[0].h = 9;
+  boxes.push({ x: 0, y: 0, z: 0, w: 1, d: 1, h: 1 });
+  assert.deepEqual(prepared([0, 0], 1), original);
+  assert.notDeepEqual(prepareCustomScene(boxes)([0, 0], 1), original);
 });

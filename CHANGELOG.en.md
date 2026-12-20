@@ -4,9 +4,13 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
-## 0.1.84
+## 0.1.85
 
 - Added an experimental interactive isometric figure module with a preview, export, and limited SVG import.
+
+## 0.1.84
+
+- Added local skill search by description and identifier.
 
 ## 0.1.83
 

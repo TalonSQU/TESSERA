@@ -79,10 +79,9 @@ export function projectBoxes(input) {
   return faces;
 }
 
-// Fit a user-authored scene once against its maximum possible lift.
-export function customScene(input, pointer = null, intensity = 0.5) {
+// Prepare a snapshot and fit it against its maximum possible lift.
+export function prepareCustomScene(input) {
   const boxes = validateBoxes(input);
-  const strength = normalizeOptions({ intensity }).intensity;
   const envelope = boxes.map(b => ({ ...b, h: Math.min(20, b.h + 1.5) }));
   const points = [...projectBoxes(boxes), ...projectBoxes(envelope)].flatMap(f => f.points);
   const xs = points.map(p => p[0]), ys = points.map(p => p[1]);
@@ -91,16 +90,23 @@ export function customScene(input, pointer = null, intensity = 0.5) {
   const scale = Math.min(360 / Math.max(1, maxX - minX), 280 / Math.max(1, maxY - minY));
   const fit = ([x, y]) => [200 + (x - (minX + maxX) / 2) * scale,
     160 + (y - (minY + maxY) / 2) * scale];
-  const p = Array.isArray(pointer) && pointer.length === 2 && pointer.every(Number.isFinite)
-    ? [200 + 200 * clamp(pointer[0]), 160 + 160 * clamp(pointer[1])] : null;
-  const posed = boxes.map(b => {
-    if (!p) return b;
-    const [u,v] = project(b.x + b.w / 2, b.y + b.d / 2, b.z + b.h);
-    const [x,y] = fit([200 + u * 26, 160 + v * 26]);
-    const lift = 1.5 * strength * Math.exp(-((x-p[0])**2 + (y-p[1])**2) / 6000);
-    return { ...b, h: Math.min(20, b.h + lift) };
-  });
-  return projectBoxes(posed).map(f => ({ side: f.side, points: f.points.map(fit) }));
+  return function renderCustomScene(pointer = null, intensity = 0.5) {
+    const strength = normalizeOptions({ intensity }).intensity;
+    const p = Array.isArray(pointer) && pointer.length === 2 && pointer.every(Number.isFinite)
+      ? [200 + 200 * clamp(pointer[0]), 160 + 160 * clamp(pointer[1])] : null;
+    const posed = boxes.map(b => {
+      if (!p) return b;
+      const [u,v] = project(b.x + b.w / 2, b.y + b.d / 2, b.z + b.h);
+      const [x,y] = fit([200 + u * 26, 160 + v * 26]);
+      const lift = 1.5 * strength * Math.exp(-((x-p[0])**2 + (y-p[1])**2) / 6000);
+      return { ...b, h: Math.min(20, b.h + lift) };
+    });
+    return projectBoxes(posed).map(f => ({ side: f.side, points: f.points.map(fit) }));
+  };
+}
+
+export function customScene(input, pointer = null, intensity = 0.5) {
+  return prepareCustomScene(input)(pointer, intensity);
 }
 
 export function scene(name, pointer = null, intensity = 0.5) {

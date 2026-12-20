@@ -2,3 +2,4 @@ export { figures, normalizeOptions, project, projectBoxes, boxesFor, customScene
 import type { Box, Face, FigureName } from './index.mjs';
 export function validateBoxes(input: Box[]): Box[];
 export function scene(name: FigureName, pointer?: [number, number] | null, intensity?: number): Face[];
+export function prepareCustomScene(boxes: Box[]): (pointer?: [number, number] | null, intensity?: number) => Face[];

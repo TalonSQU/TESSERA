@@ -222,6 +222,104 @@ def check_source(root):
     return rows
 
 
+SEARCH_STOP = frozenset(("и", "в", "на", "по", "для", "с", "к", "или", "the", "a", "an", "and", "for", "of", "to"))
+SEARCH_GENERIC = frozenset(("проект", "проекта", "проекте", "project", "приложение",
+                            "приложения", "проверь", "подготовь", "сделай", "найди",
+                            "навык", "навыки", "навыков", "skill", "skills"))
+
+
+def search_terms(value):
+    return tuple(dict.fromkeys(t for t in re.findall(r"[^\W_]+", value.casefold().replace("ё", "е"))
+                               if t not in SEARCH_STOP))
+
+
+def search_word_match(term, word):
+    if term == word:
+        return 2
+    if min(len(term), len(word)) < 4:
+        return 0
+    if abs(len(term) - len(word)) <= 5 and (term.startswith(word) or word.startswith(term)):
+        return 1
+    # Russian inflections can have different endings on both words.
+    if re.fullmatch(r"[а-я]+", term) and re.fullmatch(r"[а-я]+", word):
+        common = 0
+        for a, b in zip(term, word):
+            if a != b:
+                break
+            common += 1
+        if common >= 4 and common * 3 >= max(len(term), len(word)) * 2:
+            return 1
+    return 0
+
+
+def skill_description(path, name):
+    """Read the catalog's simple frontmatter without executing skill scripts."""
+    with path.open("rb") as stream:
+        header = stream.read(65537)
+    require(len(header) <= 65536 or b"\n---\n" in header.replace(b"\r\n", b"\n"),
+            "CATALOG_SEARCH_HEADER")
+    header = header.replace(b"\r\n", b"\n")
+    require(header.startswith(b"---\n") and b"\n---\n" in header[4:], "CATALOG_SEARCH_HEADER")
+    lines = header[4:header.index(b"\n---\n", 4)].decode("utf-8").splitlines()
+    require("name: " + name in lines, "CATALOG_SEARCH_NAME")
+    for i, line in enumerate(lines):
+        if line.startswith("description:"):
+            first = line.partition(":")[2].strip()
+            parts = [] if first in (">", ">-", "|", "|-") else [first.strip("\"'")]
+            for continuation in lines[i + 1:]:
+                if not continuation.startswith((" ", "\t")):
+                    break
+                parts.append(continuation.strip())
+            description = " ".join(parts).strip()
+            require(bool(description), "CATALOG_SEARCH_DESCRIPTION")
+            return description
+    raise CatalogError("CATALOG_SEARCH_DESCRIPTION")
+
+
+def search_catalog(root, query, limit=5):
+    """Rank local catalog descriptions. Pins are metadata, not installation proof."""
+    require(isinstance(query, str) and 0 < len(query.strip()) <= 256, "CATALOG_SEARCH_QUERY")
+    require(type(limit) is int and 1 <= limit <= MAX_SKILLS, "CATALOG_SEARCH_LIMIT")
+    terms = search_terms(query)
+    require(bool(terms), "CATALOG_SEARCH_QUERY")
+    specific = tuple(term for term in terms if term not in SEARCH_GENERIC)
+    if specific:
+        terms = specific
+    root = pathlib.Path(root)
+    rows = check_source(root)
+    documents = []
+    for row in rows:
+        name = row["id"]
+        description = skill_description(root / row["path"] / "SKILL.md", name)
+        name_terms = set(search_terms(name))
+        description_terms = set(search_terms(description))
+        strengths = []
+        for term in terms:
+            strengths.append((max((search_word_match(term, w) for w in name_terms), default=0),
+                              max((search_word_match(term, w) for w in description_terms), default=0)))
+        documents.append((row, description, strengths))
+    frequency = [sum(bool(s[i][0] or s[i][1]) for _, _, s in documents)
+                 for i in range(len(terms))]
+    matches = []
+    for row, description, strengths in documents:
+        name = row["id"]
+        in_name = [t for t, (n, _) in zip(terms, strengths) if n]
+        in_description = [t for t, (_, d) in zip(terms, strengths) if d]
+        exact = query.strip().casefold() == name
+        score = 1_000_000 * exact + sum(
+            (12 * n + 2 * d) * (100 // max(1, frequency[i]))
+            for i, (n, d) in enumerate(strengths))
+        if score:
+            source_version = (root / row["path"] / "VERSION").read_text(encoding="utf-8").strip()
+            matches.append({"id": name, "version": row["version"], "ref": row["ref"],
+                            "source_version": source_version, "description": description,
+                            "score": score, "matched_terms": [t for t in terms
+                                if t in in_name or t in in_description]})
+    matches.sort(key=lambda item: (-item["score"], item["id"]))
+    return {"schema_version": 1, "status": "LOCAL_READ_ONLY",
+            "installation_authorized": False, "matches": matches[:limit]}
+
+
 def select_tag(refs):
     require(isinstance(refs, list) and 0 < len(refs) <= MAX_REFS, "CATALOG_REF_LIMIT")
     found = {}
@@ -548,6 +646,11 @@ def main():
     sub = parser.add_subparsers(dest="action", required=True)
     check = sub.add_parser("check")
     check.add_argument("--root", required=True, type=pathlib.Path)
+    search = sub.add_parser("search", help="Search local skill names and descriptions")
+    search.add_argument("query")
+    search.add_argument("--root", type=pathlib.Path, default=pathlib.Path(__file__).resolve().parents[1])
+    search.add_argument("--limit", type=int, default=5)
+    search.add_argument("--json", action="store_true", help="Emit the full JSON result")
     remote = sub.add_parser("resolve")
     remote.add_argument("--gh", required=True, type=pathlib.Path)
     remote.add_argument("--version", help="Exact catalog version, not an individual skill version")
@@ -570,7 +673,15 @@ def main():
     floating.add_argument("--observed-ref", required=True, choices=("main", "refs/heads/main"))
     args = parser.parse_args()
     try:
-        if args.action == "check":
+        if args.action == "search":
+            result = search_catalog(args.root, args.query, args.limit)
+            if not args.json:
+                for item in result["matches"]:
+                    print(f'{item["id"]}  {item["version"]}  {item["description"]}')
+                if not result["matches"]:
+                    print("No matching skills.")
+                return 0
+        elif args.action == "check":
             result = {"status": "SOURCE_VERIFIED", "skills": check_source(args.root),
                       "publication": "NOT_VERIFIED", "install_authorized": False}
         elif args.action == "history":

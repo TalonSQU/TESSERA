@@ -65,3 +65,15 @@ test('figures share a frame and idle after pointer leaves', () => {
   assert.equal(frames.size, 0);
   a.destroy(); b.destroy();
 });
+
+test('custom figures can replace and clear their scene', () => {
+  const { host } = environment();
+  const figure = mount(host, { boxes: [{ x: 0, y: 0, z: 0, w: 1, d: 1, h: 1 }] });
+  const svg = host.children[0];
+  assert.equal(svg.children.length, 3);
+  figure.update({ boxes: [{ x: 0, y: 0, z: 0, w: 1, d: 1, h: 1 }, { x: 2, y: 0, z: 0, w: 1, d: 1, h: 1 }] });
+  assert.equal(svg.children.length, 6);
+  figure.update({ boxes: null, figure: 'stack' });
+  assert.equal(svg.children.length, 15);
+  figure.destroy();
+});

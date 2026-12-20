@@ -1,4 +1,4 @@
-import { figures, normalizeOptions, scene, customScene } from './geometry.mjs';
+import { figures, normalizeOptions, scene, customScene, prepareCustomScene } from './geometry.mjs';
 export { figures, normalizeOptions, project, projectBoxes, boxesFor, customScene } from './geometry.mjs';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -45,6 +45,7 @@ export function mount(host, initial = {}) {
   const win = doc?.defaultView;
   if (!win || !host.appendChild) throw new TypeError('Expected a browser element');
   let options = normalizeOptions(initial);
+  let custom = options.boxes ? prepareCustomScene(options.boxes) : null;
   const svg = doc.createElementNS(NS, 'svg');
   svg.setAttribute('viewBox', '0 0 400 320');
   svg.setAttribute('role', 'img');
@@ -62,7 +63,7 @@ export function mount(host, initial = {}) {
     svg.setAttribute('aria-label', options.label);
     const pointer = current[2] > 0.0001 ? current.slice(0, 2) : null;
     const strength = options.intensity * current[2];
-    const faces = options.boxes ? customScene(options.boxes, pointer, strength)
+    const faces = custom ? custom(pointer, strength)
       : scene(options.figure, pointer, strength);
     while (polygons.length > faces.length) polygons.pop().remove();
     faces.forEach((face, i) => {
@@ -158,6 +159,7 @@ export function mount(host, initial = {}) {
     update(patch = {}) {
       if (destroyed) return;
       options = normalizeOptions({ ...options, ...patch });
+      if (Object.hasOwn(patch, 'boxes')) custom = options.boxes ? prepareCustomScene(options.boxes) : null;
       start = null;
       draw();
       if (options.play || current[2] || interacting) wake();

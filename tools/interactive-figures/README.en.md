@@ -51,7 +51,7 @@ on tab visibility.
 `boxes` accepts 1–256 objects `{x,y,z,w,d,h}` with finite coordinates in
 ±20 and positive dimensions. Supplying `boxes` selects the custom scene.
 `adoptRectSvg` accepts an SVG with a `viewBox` and simple self-closing
-`rect` elements without transforms. Original colors are discarded. Paths,
+`rect` elements without transforms. Original colors are discarded. `fill="none"` is rejected. Paths,
 text, groups, rounded corners and external references are rejected. Complex
 drawings require manual scene reconstruction.
 
