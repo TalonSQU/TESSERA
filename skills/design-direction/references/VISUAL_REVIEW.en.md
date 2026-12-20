@@ -2,34 +2,14 @@
 
 [Русский — оригинал](VISUAL_REVIEW.md)
 
-Use for an existing screen that needs specific improvements. This procedure
-adapts the sequential critique ideas from [unslop](https://github.com/heydamir/unslop)
-by Damir Sokolovsky, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-The adaptation preserves product context and checks evidence.
+Use this procedure for a bounded change to an existing screen.
 
-1. Identify the authorized screen, audience, primary task, stack, approved
-   identity and required functions. Record the exact snapshot and states. If a
-   browser or native interface is available, capture the original screens at
-   comparable sizes and themes. Mark unobserved visual conclusions as tentative.
-2. Find specific problems with their location and effect on the task. Review
-   hierarchy, spacing, contrast, typography, labels, states, focus,
-   responsiveness and motion. Preserve successful decisions. Evaluate gradients
-   and decoration in context, including accessibility.
-3. Identify the product character, one or two meaningful accents and a
-   recognizable detail. Compare permitted directions with the current screen.
-   If there are no major problems, suggest up to three small refinements or
-   leave the screen unchanged.
-4. Within the authorized scope, fix spacing, color, icons and copy, typography,
-   layout, details, visuals and motion in order. Use existing tokens and
-   components. Do not invent data, features or asset rights. Preserve flows,
-   section order and rollback.
-5. Repeat checks at the same states and sizes. Compare original and new
-   captures, and check keyboard access, contrast, themes and flow regressions.
-   Link each finding to its fix and observed evidence. Missing browser access,
-   captures or checks means NOT_VERIFIED for the corresponding conclusion.
-6. Report scope, changes, remaining risks and limitations. Static analysis and
-   a valid token contract cannot establish visual quality. Writes, paid asset
-   generation and publication require appropriate authorization.
+1. Establish the task and its success conditions. Record the approved identity, essential flows, target states, viewport and theme matrix, and the permitted files. Capture a baseline when possible.
+2. Build a finding list. For each item record the location, affected task, evidence and severity. Check hierarchy, spacing, text, contrast, controls, focus, responsive behavior and motion as relevant. Keep successful decisions.
+3. Select the smallest set of changes that addresses the highest-impact findings. Compare alternatives against the brief. If the screen already meets the goal, recommend no change or a few specific refinements.
+4. Implement within scope using existing tokens and components. Group changes by finding and verify the affected flow after each group. Preserve content, behavior and rollback.
+5. Repeat the original state matrix. Inspect the images and test keyboard access and task completion. Associate each finding with its outcome and evidence. Record unavailable checks as NOT_VERIFIED.
+6. Report changes, remaining risks and evidence limits. File integrity alone cannot establish visual quality, accessibility or usability. Obtain appropriate authorization for writes, external transfers and paid operations.
 
 ## Capture a local screen
 

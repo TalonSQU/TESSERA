@@ -2,6 +2,8 @@
 
 [Русский — оригинал](ROADMAP.md) | **English — translation**
 
+**Design Direction:** [visual quality roadmap and handoff](DESIGN_DIRECTION_ROADMAP.en.md). Candidate status and acceptance limits are recorded there.
+
 **Current priority (2026-12-10):** the first public release [v0.1.1](https://github.com/TalonSQU/TESSERA/releases/tag/v0.1.1) is complete within the approved four-skill manual scope. v0.1.0 remains a historical tag: explicit publication intent was replaced by v0.1.1 (see CHANGELOG and #148). Current P0 is production UP02 (#159), followed by Assurance & Security and minimal component contracts under #141/#140; native enforcement, AUTO_USE, profile isolation and production update/rollback remain unfinished 0.1.x/0.2.0 tasks. [First-release history and boundaries](RELEASE_0_1_0.en.md) are preserved. Required CI, exact tags and attested ZIP are not weakened.
 
 ## Post-release baseline and next stage (2026-12-10)

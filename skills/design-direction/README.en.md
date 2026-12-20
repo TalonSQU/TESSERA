@@ -13,3 +13,5 @@ Dogfood: [bundled contract and expectation example](references/EXAMPLE.en.md) fr
 Does not establish originality, authorship, snapshot authenticity/freshness, authority, full WCAG/DTCG conformance, real UI quality, native acceptance or installation/auto-activation. No mandatory visual style, image generator, paid API or framework change. [MIT license](LICENSE.txt).
 
 [Motion contract](references/MOTION_CONTRACT.en.md) — declarative review, runtime unverified.
+
+For implementation status and next steps, consult the repository's Design Direction roadmap when available.
