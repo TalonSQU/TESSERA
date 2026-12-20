@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TESSERA · Interactive figures</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, sans-serif; background: #edf1f3; color: #182b36; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { max-width: 1040px; margin: auto; padding: 32px 24px; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+    .brand { letter-spacing: .19em; font-weight: 750; font-size: .82rem; }
+    h1 { font-size: clamp(2rem, 5vw, 3.8rem); line-height: 1.05; letter-spacing: -.055em; margin: 28px 0 8px; }
+    p { line-height: 1.55; }
+    .intro { margin: 0 0 24px; max-width: 62ch; }
+    .workspace { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(240px, .8fr); gap: 18px; }
+    .panel { border: 1px solid #b9c9cf; border-radius: 18px; background: #fff; padding: 18px; }
+    .stage { display: grid; place-items: center; min-height: 260px; overflow: hidden;
+      color: #23596b; background-color: #f7fafb;
+      background-image: radial-gradient(#b8cbd1 1px, transparent 1px); background-size: 19px 19px;
+      --tessera-figure-top: #e8f4f4; --tessera-figure-left: #c9e2e5; --tessera-figure-right: #a9cdd2; }
+    #figure { width: min(100%, 520px); }
+    #figure svg:focus-visible { outline: 2px solid #087c91; outline-offset: -3px; border-radius: 12px; }
+    h2 { font-size: 1.05rem; margin: 0 0 14px; }
+    label { display: block; font-size: .86rem; font-weight: 650; margin: 16px 0 8px; }
+    button, select { font: inherit; color: inherit; background: transparent; border: 1px solid #aebfc6;
+      border-radius: 9px; padding: 9px 12px; cursor: pointer; }
+    select, input[type=range], textarea { width: 100%; }
+    textarea { font: .8rem ui-monospace, monospace; border: 1px solid #aebfc6; border-radius: 8px; padding: 8px; color: inherit; background: transparent; }
+    details { margin-top: 16px; }
+    input { accent-color: #087c91; }
+    button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid #087c91; outline-offset: 2px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+    .hint { font-size: .83rem; opacity: .8; }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .84rem; margin: 0; }
+    .code { margin-top: 18px; }
+    .dark { color-scheme: dark; background: #14232b; color: #e3edf0; }
+    .dark .panel { background: #20343e; border-color: #45606b; }
+    .dark .stage { color: #a2dde4; background-color: #192d36; background-image: radial-gradient(#39515c 1px, transparent 1px);
+      --tessera-figure-top: #29444f; --tessera-figure-left: #203740; --tessera-figure-right: #31525e; }
+    @media (max-width: 700px) { .workspace { grid-template-columns: 1fr; } main { padding: 20px 14px; } }
+  </style>
+</head>
+<body>
+<main>
+  <header><span class="brand">TESSERA / FIGURES</span><button id="theme" type="button" aria-pressed="false">Dark theme</button></header>
+  <h1>Interactive figures</h1>
+  <p class="intro">Explore a lightweight SVG figure, tune its response, and export a static drawing or integration example.</p>
+  <div class="workspace">
+    <section class="panel stage" aria-label="Figure preview"><div id="figure"></div></section>
+    <section class="panel">
+      <h2>Figure controls</h2>
+      <label for="kind">Figure</label>
+      <select id="kind"><option value="terrain">Terrain</option><option value="stack">Stack</option><option value="signal">Signal</option><option value="custom">Custom</option></select>
+      <label for="strength">Intensity <output id="value" for="strength">0.5</output></label>
+      <input id="strength" type="range" min="0" max="1" step="0.05" value="0.5">
+      <div class="actions"><button id="play" type="button" aria-pressed="false">Play</button>
+      <button id="save" type="button">Export SVG</button></div>
+      <p class="hint">Move the pointer over the figure. Use arrow keys when it is focused. System reduced-motion preferences are respected.</p>
+      <details>
+        <summary>Create or import a figure</summary>
+        <label for="boxes">Boxes (JSON)</label>
+        <textarea id="boxes" rows="6" spellcheck="false">[{"x":0,"y":0,"z":0,"w":2,"d":2,"h":1},{"x":0,"y":0,"z":1.2,"w":2,"d":2,"h":0.4}]</textarea>
+        <div class="actions"><button id="apply" type="button">Preview boxes</button></div>
+        <label for="svgfile">Import rectangle SVG</label>
+        <input id="svgfile" type="file" accept=".svg,image/svg+xml">
+        <p id="import-status" role="status" class="hint"></p>
+      </details>
+    </section>
+  </div>
+  <section class="panel code">
+    <h2>Integration example</h2>
+    <pre id="snippet"></pre>
+    <div class="actions"><button id="copy" type="button">Copy code</button></div>
+    <p id="status" role="status" class="hint"></p>
+  </section>
+</main>
+<script type="module" src="./demo.mjs"></script>
+</body>
+</html>

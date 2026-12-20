@@ -2,7 +2,7 @@
 
 [Русский — оригинал](README.md) | **English — translation**
 
-Portable skill 0.0.4 for project-specific visual direction and implementation in the existing stack. [Instructions](SKILL.md) · [Contract](references/CONTRACT.en.md) · [Changelog](CHANGELOG.en.md).
+Portable skill 0.0.5 for project-specific visual direction and implementation in the existing stack. [Instructions](SKILL.md) · [Contract](references/CONTRACT.en.md) · [Changelog](CHANGELOG.en.md).
 
 Minimal scope: two substantive alternatives, justified choice, declared exact snapshot and independent scope expectation; solid sRGB roles, themes and four fixed contrast pairs; deterministic CSS on stdout only. Python standard library, no network; color validator does not write files. [Asset Pack](references/ASSET_PACK.en.md) creates a new DRAFT ZIP of existing PNG files without overwrite; verification is read-only. Do not invent a GUI for CLI/library. Compose with Project Audit, FlowParity and Repository Workflow rather than replace them.
 
@@ -11,3 +11,5 @@ Dogfood: [bundled contract and expectation example](references/EXAMPLE.en.md) fr
 Does not establish originality, authorship, snapshot authenticity/freshness, authority, full WCAG/DTCG conformance, real UI quality, native acceptance or installation/auto-activation. No mandatory visual style, image generator, paid API or framework change. [MIT license](LICENSE.txt).
 
 [Motion contract](references/MOTION_CONTRACT.en.md) — declarative review, runtime unverified.
+
+[Interactive figures](references/FIGURES.en.md) — creation and limited import procedure.
