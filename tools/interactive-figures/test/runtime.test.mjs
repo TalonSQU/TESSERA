@@ -15,12 +15,20 @@ class Element {
 function environment(reduced = false) {
   let next = 0;
   const frames = new Map();
-  const media = { matches: reduced, addEventListener() {}, removeEventListener() {} };
+  const mediaEvents = new Map(), docEvents = new Map();
+  const media = { matches: reduced, addEventListener: (k, f) => mediaEvents.set(k, f),
+    removeEventListener: k => mediaEvents.delete(k) };
+  let intersection;
   const win = { matchMedia: () => media, requestAnimationFrame: f => { frames.set(++next,f); return next; },
-    cancelAnimationFrame: id => frames.delete(id) };
+    cancelAnimationFrame: id => frames.delete(id), IntersectionObserver: class {
+      constructor(callback) { intersection = callback; }
+      observe() {}
+      disconnect() { intersection = null; }
+    } };
   const doc = { defaultView: win, hidden: false, createElementNS() { return new Element(doc); },
-    addEventListener() {}, removeEventListener() {} };
-  return { doc, frames, host: new Element(doc) };
+    addEventListener: (k, f) => docEvents.set(k, f), removeEventListener: k => docEvents.delete(k) };
+  return { doc, frames, media, mediaEvents, docEvents, intersect: visible => intersection?.([{ isIntersecting: visible }]),
+    host: new Element(doc) };
 }
 test('mount updates and destroys only its own SVG and cancels pending frames', () => {
   const { host, frames } = environment();
@@ -38,6 +46,51 @@ test('reduced motion prevents autoplay and pointer animation', () => {
   const svg = host.children[0];
   svg.events.get('pointermove')({ clientX: 350, clientY: 100, pointerType: 'mouse' });
   assert.equal(frames.size, 0);
+  fig.destroy();
+});
+
+test('visibility changes suspend and resume autoplay; destroy removes listeners', () => {
+  const { host, doc, frames, docEvents, mediaEvents } = environment();
+  const fig = mount(host, { play: true });
+  assert.equal(frames.size, 1);
+  doc.hidden = true;
+  docEvents.get('visibilitychange')();
+  assert.equal(frames.size, 0);
+  doc.hidden = false;
+  docEvents.get('visibilitychange')();
+  assert.equal(frames.size, 1);
+  fig.destroy();
+  assert.equal(frames.size, 0);
+  assert.equal(docEvents.size, 0);
+  assert.equal(mediaEvents.size, 0);
+});
+
+test('offscreen figures suspend until they intersect again', () => {
+  const { host, frames, intersect, doc, docEvents } = environment();
+  const fig = mount(host, { play: true });
+  intersect(false);
+  assert.equal(frames.size, 0);
+  doc.hidden = true;
+  docEvents.get('visibilitychange')();
+  intersect(true);
+  assert.equal(frames.size, 0);
+  doc.hidden = false;
+  docEvents.get('visibilitychange')();
+  assert.equal(frames.size, 1);
+  fig.destroy();
+  intersect(true);
+  assert.equal(frames.size, 0);
+});
+
+test('changing reduced motion stops and resumes autoplay', () => {
+  const { host, frames, media, mediaEvents } = environment();
+  const fig = mount(host, { play: true });
+  media.matches = true;
+  mediaEvents.get('change')();
+  assert.equal(frames.size, 0);
+  media.matches = false;
+  mediaEvents.get('change')();
+  assert.equal(frames.size, 1);
   fig.destroy();
 });
 test('export escapes labels and rejects invalid geometry', () => {
