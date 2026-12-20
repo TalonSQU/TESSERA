@@ -4,38 +4,27 @@
 
 ## 2026-12-20 — interactive SVG figures
 
-Decision for the [experimental module](../tools/interactive-figures/README.en.md).
-The target scenario is an interface developer adding a lightweight illustration
-to documentation, an empty state or a demo and editing it locally. Demand for
-this particular product remains a hypothesis. [Hairline](https://github.com/lucasmarkes/hairline)
-shows public interest and offers 33 figures, React, DOM, a demo and creation
-and adoption skills. Stars and downloads indicate attention and usage signals.
-Installations and willingness to pay need separate measurement.
+The [roadmap and handoff](INTERACTIVE_FIGURES_ROADMAP.en.md) describe implementation
+status, limits, checks and criteria for continuing.
 
-| Source | Value, cost and decision |
+The target user adds an editable lightweight illustration to an interface,
+documentation or an empty state. Demand for this specific solution remains
+a hypothesis. Public interest in similar tools is a category signal that needs
+validation on real tasks.
+
+| Approach | Decision |
 | --- | --- |
-| [Hairline](https://github.com/lucasmarkes/hairline/blob/main/README.md), MIT | Mature catalog and consistent API. Adapted local SVG and interaction concepts using original geometry and code. |
-| [Isometric](https://github.com/Abhishek-Mallick/Isometric), MIT | Direct competitor with React, shadcn source, interactive objects and UI primitives. Compare differentiation; a full UI kit adds maintenance cost and needs demand evidence. |
-| [Isometric SVG](https://github.com/elchininet/isometric) | Projection and SVG construction library. Compare geometry before adding curves; verify licensing before reusing code. |
-| [Diorama](https://github.com/educlopez/diorama), MIT | Close competitor offering agent generation and standalone HTML. Revisit description-based generation after validating demand. |
-| [Vivus](https://github.com/maxwellito/vivus), MIT | SVG drawing animation. Different task; consider optional integration if demand emerges. |
-| [React Three Fiber](https://github.com/pmndrs/react-three-fiber), MIT | Full 3D scenes add dependencies and GPU requirements. Higher maintenance cost for small SVGs. |
-| [Animate.css](https://github.com/animate-css/animate.css/blob/main/LICENSE) | General CSS effects; Hippocratic 2.1 terms need separate review. Excluded. |
-| [Vercel Skills](https://github.com/vercel-labs/skills), MIT | Agent instruction distribution is useful for skills. The graphics engine needs no separate manager. |
+| Ready interactive figures | Useful for quick integration. Started with three compositions and a shared API. |
+| Full interface component set | Increases maintenance. Deferred until demand is established. |
+| Description-based generation | May speed up scene creation. Requires quality and input validation. |
+| Full 3D rendering | Adds dependencies and device requirements. SVG projection suffices for current scenes. |
+| General animation | Useful for transitions. Figure motion is calculated from scene geometry. |
 
 [WCAG 2.3.3](https://www.w3.org/WAI/WCAG21/Understanding/animation-from-interactions)
 supports disabling nonessential animation. [Heer and Robertson](https://idl.uw.edu/papers/animated-transitions)
-found benefits for certain chart transitions in two experiments. Transfer to
-decorative figures remains unverified. The module implements reduced motion,
-keyboard control, static export and limited rectangle import. Arbitrary SVGs,
-npm publication and natural-language generation remain open directions.
-
-Before expanding the catalog, compare 12 matched tasks using Hairline, TESSERA
-and static SVG. Measure integration time, task success, accessibility, size
-and mobile performance. Run a blind design assessment and repeat on an
-independent project. Competitive advantage and future demand remain unverified.
-
-[Русский — оригинал](RESEARCH_REGISTER.md) | **English — translation**
+studied transitions in data visualization. Transfer to decorative figures remains
+unverified. Before expansion, run a 12-task matched pilot measuring time, success,
+accessibility, size and performance.
 
 Summary of November 2026 research for TESSERA. Primary-source links are for review; third-party solutions are not mandatory dependencies. Published experiments were not reproduced. Links not rechecked are not published; names remain further research candidates. Actual verification status belongs to roadmaps and debt register.
 

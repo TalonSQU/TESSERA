@@ -44,7 +44,7 @@ Set `--tessera-figure-top`, `--tessera-figure-left`,
 `--tessera-figure-right`, and `--tessera-figure-stroke` for colors and stroke
 width. Lines inherit the text color. The system reduced-motion preference
 disables movement. Without IntersectionObserver, offscreen suspension depends
-on tab visibility.
+on tab visibility. Offscreen suspension is unavailable in that case.
 
 ## Creation and import
 
@@ -65,9 +65,10 @@ const figure = mount(document.querySelector('#figure'), { boxes });
 ## Checks and boundaries
 
 `node --test tools/interactive-figures/test/*.test.mjs` checks geometry,
-import, lifecycle and reduced motion. React in a real application, screen
-readers and mobile performance await verification. The module is distributed
+import, lifecycle and reduced motion. The React client lifecycle passed in an isolated DOM. Verification in an application, with a screen reader and on mobile devices remains pending. The module is distributed
 in the source repository and is outside the skills catalog ZIP for now.
-User-task comparisons with Hairline remain pending. See the
+User-task comparisons remain pending. See the
 [research register](../../docs/RESEARCH_REGISTER.en.md) for decisions and the
 evaluation plan.
+
+The [roadmap](../../docs/INTERACTIVE_FIGURES_ROADMAP.en.md) explains how to continue.
