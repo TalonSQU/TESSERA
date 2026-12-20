@@ -15,6 +15,8 @@ Installations and willingness to pay need separate measurement.
 | Source | Value, cost and decision |
 | --- | --- |
 | [Hairline](https://github.com/lucasmarkes/hairline/blob/main/README.md), MIT | Mature catalog and consistent API. Adapted local SVG and interaction concepts using original geometry and code. |
+| [Isometric](https://github.com/Abhishek-Mallick/Isometric), MIT | Direct competitor with React, shadcn source, interactive objects and UI primitives. Compare differentiation; a full UI kit adds maintenance cost and needs demand evidence. |
+| [Isometric SVG](https://github.com/elchininet/isometric) | Projection and SVG construction library. Compare geometry before adding curves; verify licensing before reusing code. |
 | [Diorama](https://github.com/educlopez/diorama), MIT | Close competitor offering agent generation and standalone HTML. Revisit description-based generation after validating demand. |
 | [Vivus](https://github.com/maxwellito/vivus), MIT | SVG drawing animation. Different task; consider optional integration if demand emerges. |
 | [React Three Fiber](https://github.com/pmndrs/react-three-fiber), MIT | Full 3D scenes add dependencies and GPU requirements. Higher maintenance cost for small SVGs. |
