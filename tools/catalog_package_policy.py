@@ -53,7 +53,7 @@ def allowed_member(name: str, version: str) -> bool:
     bundle = re.fullmatch(
         r"skills/design-direction/assets/ui-workbench/(?:catalog\.json|components/[a-z0-9-]+\.tsx)", name)
     return (name in BASE_FILES or name in update_files(version) or bool(SKILL_FILE.fullmatch(name))
-            or bool(bundle and tuple(map(int, version.split("."))) >= (0, 1, 84)))
+            or bool(bundle and tuple(map(int, version.split("."))) >= (0, 1, 85)))
 
 
 def check_update_catalog(names, index_bytes, skill_versions, version):

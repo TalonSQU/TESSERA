@@ -4,9 +4,13 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
-## 0.1.84
+## 0.1.85
 
 - Design Direction 0.0.5: local UI search through MCP and source verification. #164.
+
+## 0.1.84
+
+- Added local skill search by description and identifier.
 
 ## 0.1.83
 
