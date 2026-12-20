@@ -12,6 +12,9 @@
 
 [Install](UPDATE.en.md) · [Catalog](CATALOG.json) · [Architecture](https://github.com/TalonSQU/TESSERA/blob/v0.1.1/docs/ARCHITECTURE.en.md) · [Support boundaries](https://github.com/TalonSQU/TESSERA/blob/v0.1.1/docs/RELEASE_0_1_0.en.md) · [Security](https://github.com/TalonSQU/TESSERA/blob/v0.1.1/SECURITY.en.md)
 
+For global installation of fresh Codex skills and the routing skill from a
+verified catalog, see the [installation guide](UPDATE.en.md#fresh-codex-installation).
+
 **0.1.1 — [first verified public immutable Release](https://github.com/TalonSQU/TESSERA/releases/tag/v0.1.1).** Source version: [VERSION](VERSION). [GitHub Releases](https://github.com/TalonSQU/TESSERA/releases) — publication is established only by an immutable Release and verified attested ZIP. The 0.1.0 tag remains an unpublished historical candidate. Verified skill baseline: v0.0.133, main CI 48159272514, attempt 2 SUCCESS.
 
 ## 01 / Skill catalog

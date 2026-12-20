@@ -14,7 +14,7 @@ import zipfile
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "tools"))
 import build_catalog_package as builder
 import verify_catalog_package as verifier
-from catalog_package_policy import HTTP_FILES, TRANSACTION_FILES, UPDATE_FILES, requires_update_files, update_files
+from catalog_package_policy import CODEX_FILES, HTTP_FILES, TRANSACTION_FILES, UPDATE_FILES, requires_update_files, update_files
 
 
 class UpdatePackageTests(unittest.TestCase):
@@ -193,7 +193,7 @@ class UpdatePackageTests(unittest.TestCase):
         )
         self.index["repository"] = "TalonSQU/TESSERA"
         self.write_index()
-        for name in sorted(TRANSACTION_FILES | {"tools/gh_stage.py", "tools/catalog_raw.py"} | HTTP_FILES):
+        for name in sorted(TRANSACTION_FILES | {"tools/gh_stage.py", "tools/catalog_raw.py"} | HTTP_FILES | CODEX_FILES):
             self.write(name, "# test-only fixture\n")
         archives = []
         for number, (version, stage, raw_export, rollback) in enumerate(versions, 1):
@@ -217,6 +217,9 @@ class UpdatePackageTests(unittest.TestCase):
                     for helper in HTTP_FILES:
                         self.assertEqual(prefix + helper in names,
                                          tuple(map(int, version.split("."))) >= (0, 1, 79))
+                    for helper in CODEX_FILES:
+                        self.assertEqual(prefix + helper in names,
+                                         tuple(map(int, version.split("."))) >= (0, 1, 83))
                 archives.append((version, sha, archive, hashlib.sha256(raw).hexdigest()))
         self.assertEqual(len(archives), len(versions))
         self.assertEqual((self.source / "VERSION").read_text(encoding="utf-8").strip(), "1.0.0")
