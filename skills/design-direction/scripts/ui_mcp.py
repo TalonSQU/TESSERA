@@ -55,6 +55,10 @@ def dispatch(catalog, msg, state):
     params = msg.get("params", {})
     if not isinstance(params, dict):
         return error(id, -32602, "Invalid params")
+    # MCP clients may attach request metadata to any request.
+    if "_meta" in params and not isinstance(params["_meta"], dict):
+        return error(id, -32602, "Invalid request metadata")
+    params = {key: value for key, value in params.items() if key != "_meta"}
     if method == "initialize":
         if state.get("phase"):
             return error(id, -32600, "Already initialized")

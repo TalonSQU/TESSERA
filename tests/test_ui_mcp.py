@@ -55,6 +55,13 @@ class ProtocolTests(unittest.TestCase):
         self.assertIn("error", self.send(request("tools/call", {"name": "ui_search", "arguments": {"extra": 1}})))
         self.assertEqual(self.send(request("unknown"))["error"]["code"], -32601)
 
+    def test_client_request_metadata(self):
+        self.ready()
+        self.assertIn("tools", self.send(request("tools/list", {"_meta": {}}))["result"])
+        reply = self.send(request("tools/call", {"name": "ui_search", "arguments": {"query": "button"}, "_meta": {}}))
+        self.assertIn("content", reply["result"])
+        self.assertIn("error", self.send(request("tools/list", {"_meta": "invalid"})))
+
     def test_stdio_notification_bad_json_and_oversize(self):
         inp = io.BytesIO(b'{"jsonrpc":"2.0","method":"notifications/initialized"}\n{bad\n' + b"x" * 64001)
         out = io.StringIO()
