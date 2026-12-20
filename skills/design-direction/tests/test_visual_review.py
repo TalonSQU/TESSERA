@@ -1,0 +1,108 @@
+"""CLI contracts for visual evidence integrity and coverage."""
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+SCRIPT = Path(__file__).resolve().parents[1] / "scripts/visual_review.py"
+
+
+class VisualReviewTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.state = {"id": "home-dark", "viewport": {"width": 390, "height": 844}, "theme": "dark"}
+        self.scope = {"version": 1, "states": [self.state]}
+        self.capture = {"state_id": "home-dark", "viewport": self.state["viewport"], "theme": "dark"}
+        for phase in ("before", "after"):
+            data = phase.encode()
+            name = phase + ".png"
+            (self.root / name).write_bytes(data)
+            self.capture[phase] = {"path": name, "sha256": hashlib.sha256(data).hexdigest()}
+        self.evidence = {"version": 1, "captures": [self.capture], "findings": []}
+
+    def run_cli(self):
+        (self.root / "scope.json").write_text(json.dumps(self.scope), encoding="utf-8")
+        (self.root / "evidence.json").write_text(json.dumps(self.evidence), encoding="utf-8")
+        run = subprocess.run([sys.executable, "-B", str(SCRIPT), "--scope", str(self.root / "scope.json"),
+                              "--evidence", str(self.root / "evidence.json")],
+                             capture_output=True, text=True, check=False)
+        return run.returncode, json.loads(run.stdout)
+
+    def test_complete_evidence_does_not_claim_visual_quality(self):
+        code, result = self.run_cli()
+        self.assertEqual(code, 0)
+        self.assertEqual(result["visual_quality"], "NOT_VERIFIED")
+
+    def test_missing_coverage_and_artifact(self):
+        self.evidence["captures"] = []
+        self.assertEqual(self.run_cli()[0], 2)
+        self.evidence["captures"] = [self.capture]
+        (self.root / "before.png").unlink()
+        self.assertEqual(self.run_cli()[0], 2)
+
+    def test_mismatch_and_duplicate_rejected(self):
+        self.capture["theme"] = "light"
+        self.assertEqual(self.run_cli()[0], 1)
+        self.capture["theme"] = "dark"
+        self.evidence["captures"].append(self.capture)
+        self.assertEqual(self.run_cli()[0], 1)
+
+    def test_hash_and_traversal_rejected(self):
+        self.capture["before"]["sha256"] = "0" * 64
+        self.assertEqual(self.run_cli()[0], 1)
+        for name in ("../outside", "/absolute", "C:/file", "dir\\file", "file:stream"):
+            with self.subTest(name=name):
+                self.capture["before"]["path"] = name
+                self.assertEqual(self.run_cli()[0], 1)
+
+    def test_findings_require_known_state_severity_and_location(self):
+        self.evidence["findings"] = [{"state_id": "home-dark", "severity": "major",
+                                      "location": "header", "summary": "Focus obscured"}]
+        self.assertEqual(self.run_cli()[0], 0)
+        self.evidence["findings"][0]["location"] = ""
+        self.assertEqual(self.run_cli()[0], 1)
+
+    def test_same_file_cannot_prove_two_phases(self):
+        self.capture["after"] = self.capture["before"]
+        self.assertEqual(self.run_cli()[0], 1)
+
+    def test_strict_version_and_viewport_types(self):
+        self.scope["version"] = True
+        self.assertEqual(self.run_cli()[0], 1)
+        self.scope["version"] = 1
+        self.capture["viewport"] = {"width": 390.0, "height": 844}
+        self.assertEqual(self.run_cli()[0], 1)
+
+    def test_invalid_json_and_duplicate_keys(self):
+        self.run_cli()
+        for content in ('{"version":1,"version":1}', '{"version":NaN}', '{broken'):
+            with self.subTest(content=content):
+                (self.root / "evidence.json").write_text(content, encoding="utf-8")
+                run = subprocess.run([sys.executable, "-B", str(SCRIPT), "--scope", str(self.root / "scope.json"),
+                                      "--evidence", str(self.root / "evidence.json")],
+                                     capture_output=True, text=True, check=False)
+                self.assertEqual(run.returncode, 1)
+                self.assertEqual(json.loads(run.stdout)["status"], "INVALID")
+
+    def test_oversized_artifact(self):
+        with (self.root / "before.png").open("wb") as stream:
+            stream.truncate(16 * 1024 * 1024 + 1)
+        self.assertEqual(self.run_cli()[0], 1)
+
+    def test_symlink_rejected_when_supported(self):
+        link = self.root / "link.png"
+        try:
+            link.symlink_to(self.root / "before.png")
+        except OSError:
+            self.skipTest("symlink unavailable")
+        self.capture["before"]["path"] = "link.png"
+        self.assertEqual(self.run_cli()[0], 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.85
+
+- Added the Design Direction visual polish workflow and screenshot integrity checks.
+
 ## 0.1.84
 
 - Design Direction 0.0.5: local UI search through MCP and source verification. #164.
