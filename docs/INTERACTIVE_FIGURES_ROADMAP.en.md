@@ -237,3 +237,11 @@ on a branch, a local run can report 0.1.85 → 0.1.85. Required PR CI checks the
 synthetic merge commit against the current base. After squash, main checks the
 new commit against its predecessor. Keep the assigned version for the branch
 and preserve CI environment settings. Verify the actual merge ref and SHA in CI.
+
+### Latest documentation check
+
+[Run 50694989777](https://github.com/TalonSQU/TESSERA/actions/runs/50694989777)
+checked bddaebe238623097a4269cb247b8739abf43e972. Catalog checks found a historical
+identifier in the copied module license. The license was replaced with the
+current template and the targeted identity check passed locally. A new CI run
+for the corrected HEAD is required. Superseded run 50693788385 was canceled.
