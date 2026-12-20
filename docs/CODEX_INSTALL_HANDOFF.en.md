@@ -26,6 +26,7 @@ Portable Agent Skills instructions and local scripts remain the primary workflow
 | PR #256, catalog search | CI run 50688217422, attempt 3, passed; PR merged | Check the exact SHA on repetition |
 | Main catalog 0.1.84 | Run 50692801621, attempt 1, failed | Source and two test shards passed, aggregate failed; release tag unconfirmed |
 | CI network | Ref check failure, HTTP 403 and history observation mismatch were recorded | One request exhausted the primary quota. The cause of every network failure is unproven |
+| Full local handoff check | 1617 tests, 9 skipped; skill tests, version, catalog, paths and 153 language pairs passed | Isolated synthetic Git snapshot with an identical tree; hosted CI is checked separately |
 | Local search check | 6 focused tests passed | Real-task search quality and user value remain hypotheses |
 | Router | Installed files matched the verified tree; client discovered the skill | Discovery does not prove application or absence of false activations |
 | #255 proposal | 5 distribution tests and 6 search tests passed in an isolated copy | Candidate-only verification, without an accepted PR or full candidate CI |
