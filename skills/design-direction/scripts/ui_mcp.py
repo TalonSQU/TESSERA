@@ -137,9 +137,14 @@ def serve(catalog, inp, out):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--catalog", required=True, type=Path)
-    parser.add_argument("--root", required=True, type=Path)
+    parser.add_argument("--catalog", type=Path)
+    parser.add_argument("--root", type=Path)
     args = parser.parse_args()
+    if (args.catalog is None) != (args.root is None):
+        parser.error("--catalog and --root must be supplied together")
+    if args.catalog is None:
+        args.root = Path(__file__).resolve().parents[1] / "assets" / "ui-workbench"
+        args.catalog = args.root / "catalog.json"
     try:
         catalog = Catalog(args.catalog, args.root)
     except (OSError, ValueError, RecursionError) as exc:

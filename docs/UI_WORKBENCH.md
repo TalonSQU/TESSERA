@@ -25,15 +25,15 @@
 Нужен Python 3.10+. Из корня checkout запустите:
 
 ```text
-python skills/design-direction/scripts/ui_mcp.py --catalog docs/examples/ui-workbench/catalog.json --root docs/examples/ui-workbench
+python skills/design-direction/scripts/ui_mcp.py
 ```
 
-Процесс ожидает сообщения MCP через stdin и пишет ответы в stdout. Для Codex добавьте отдельную запись в конфигурацию, заменив пути абсолютными путями своего checkout и интерпретатора. Существующую конфигурацию сохраните.
+Процесс использует встроенный каталог навыка и ожидает сообщения MCP через stdin. Для своего каталога передайте вместе `--catalog` и `--root`. Для глобального Codex установите навык штатным установщиком и добавьте запись в пользовательскую конфигурацию, заменив путь абсолютным путём установленного навыка. Существующую конфигурацию сохраните.
 
 ```toml
 [mcp_servers.tessera_ui]
 command = "python"
-args = ["/absolute/checkout/skills/design-direction/scripts/ui_mcp.py", "--catalog", "/absolute/checkout/docs/examples/ui-workbench/catalog.json", "--root", "/absolute/checkout/docs/examples/ui-workbench"]
+args = ["/absolute/user/skills/design-direction/scripts/ui_mcp.py"]
 ```
 
 На Windows используйте прямые слеши в путях TOML или экранируйте обратные слеши. Можно указать абсолютный путь к Python. После подключения проверьте список MCP и попросите агента найти компонент для поиска. Автоматический выбор инструмента зависит от клиента и формулировки задачи. Без подключения MCP навык продолжает обычный процесс проектирования.

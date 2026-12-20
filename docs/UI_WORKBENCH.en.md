@@ -25,15 +25,15 @@ The [Stack Overflow survey](https://survey.stackoverflow.co/2025/ai) reports 46%
 Python 3.10+ is required. From the checkout root run
 
 ```text
-python skills/design-direction/scripts/ui_mcp.py --catalog docs/examples/ui-workbench/catalog.json --root docs/examples/ui-workbench
+python skills/design-direction/scripts/ui_mcp.py
 ```
 
-The process receives MCP messages on stdin and responds on stdout. For Codex, add a separate configuration entry with absolute paths to your checkout and interpreter. Preserve existing configuration.
+The process uses the bundled skill catalog and receives MCP messages on stdin. Supply `--catalog` and `--root` together for a custom catalog. For global Codex use, install the skill with the standard installer and add a configuration entry with the absolute path to the installed skill. Preserve existing configuration.
 
 ```toml
 [mcp_servers.tessera_ui]
 command = "python"
-args = ["/absolute/checkout/skills/design-direction/scripts/ui_mcp.py", "--catalog", "/absolute/checkout/docs/examples/ui-workbench/catalog.json", "--root", "/absolute/checkout/docs/examples/ui-workbench"]
+args = ["/absolute/user/skills/design-direction/scripts/ui_mcp.py"]
 ```
 
 On Windows use forward slashes or escape backslashes in TOML. An absolute Python executable path can be used. After connecting, check the MCP list and ask the agent to find a search component. Automatic tool selection depends on the client and task wording. Without MCP, the skill continues its usual design workflow.
