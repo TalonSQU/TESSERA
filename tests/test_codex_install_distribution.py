@@ -58,5 +58,21 @@ class CodexDistributionTests(unittest.TestCase):
                                  archive.read(prefix + 'tools/integrations/codex/tessera/SKILL.md'))
 
 
+    def test_router_covers_catalog_in_both_languages(self):
+        import json
+        import re
+        catalog = json.loads((ROOT / 'CATALOG.json').read_text(encoding='utf-8'))
+        expected = {row['id'] for row in catalog['skills']}
+        router = ROOT / 'tools/integrations/codex/tessera'
+        for path in (router / 'SKILL.md', router / 'references/SKILL.en.md'):
+            with self.subTest(path=path.name):
+                body = path.read_text(encoding='utf-8').replace('\\r\\n', '\\n')
+                rows = re.findall(r'(?m)^\\|[^|\\n]+\\| ([a-z0-9]+(?:-[a-z0-9]+)*) \\|
+    unittest.main()
+, body)
+                self.assertEqual(len(rows), len(expected))
+                self.assertEqual(set(rows), expected)
+
+
 if __name__ == '__main__':
     unittest.main()
