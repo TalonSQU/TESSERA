@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "components": [
+    {
+      "id": "search-filter",
+      "name": "Search filter",
+      "description": "Controlled search input with clear action",
+      "stack": "react",
+      "tags": [
+        "search",
+        "filter",
+        "input",
+        "поиск",
+        "фильтр"
+      ],
+      "path": "components/search-filter.tsx",
+      "sha256": "e99f9f7174e4fd21a9809c9742c0e209041d77b65805eb579e5f5620159d441e",
+      "license": "MIT",
+      "source": "TESSERA original example",
+      "export_name": "SearchFilter",
+      "binding": "string"
+    },
+    {
+      "id": "empty-state",
+      "name": "Empty state",
+      "description": "Empty results with an optional recovery action",
+      "stack": "react",
+      "tags": [
+        "empty",
+        "results",
+        "action",
+        "пусто",
+        "результат",
+        "пустые результаты",
+        "ничего не найдено"
+      ],
+      "path": "components/empty-state.tsx",
+      "sha256": "aa540ad4723897094da7824c7a468c6dc7450f62815ef312e9cc665c17f6bccc",
+      "license": "MIT",
+      "source": "TESSERA original example",
+      "export_name": "EmptyState"
+    },
+    {
+      "id": "disclosure",
+      "name": "Disclosure",
+      "description": "Expandable content using native details and summary",
+      "stack": "react",
+      "tags": [
+        "disclosure",
+        "accordion",
+        "expand",
+        "раскрытие",
+        "детали",
+        "показать больше"
+      ],
+      "path": "components/disclosure.tsx",
+      "sha256": "a7e92573b52557365f910f8457294764531ff204d0669fc62d228620750a6b41",
+      "license": "MIT",
+      "source": "TESSERA original example",
+      "export_name": "Disclosure"
+    }
+  ]
+}

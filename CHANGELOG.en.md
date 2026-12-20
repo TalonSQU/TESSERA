@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.84
+
+- Design Direction 0.0.5: local UI search through MCP and source verification. #164.
+
 ## 0.1.83
 
 - Added offline installation of fresh Codex skills and the TESSERA routing skill.

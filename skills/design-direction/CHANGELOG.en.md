@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.5
+
+- Added a local UI catalog with MCP search, hash verification and a read-only plan. #164.
+
 ## 0.0.4
 
 - Added bounded declared motion review; runtime and coverage remain unverified. #164.
