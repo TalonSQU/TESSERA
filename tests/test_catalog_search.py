@@ -24,6 +24,7 @@ class CatalogSearchTests(unittest.TestCase):
     def test_no_match_and_invalid_input(self):
         self.assertEqual(catalog.search_catalog(ROOT, "zzzzzzzz", 5)["matches"], [])
         self.assertEqual(catalog.search_catalog(ROOT, "сделай интерфейс приложения", 5)["matches"], [])
+        self.assertEqual(catalog.search_catalog(ROOT, "обнови навыки", 5)["matches"], [])
         self.assertEqual(catalog.search_catalog(ROOT, "подготовь релиз проекта", 1)["matches"][0]["id"],
                          "microversion-release")
         for query, limit in [("", 5), ("x" * 257, 5), ("audit", 0), ("audit", 101)]:
