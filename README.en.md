@@ -1,6 +1,6 @@
 # TESSERA
 
-The source repository includes an experimental [interactive SVG figures module](components/interactive-figures/README.en.md).
+The source repository includes an experimental [interactive SVG figures module](https://github.com/TalonSQU/TESSERA/tree/main/tools/interactive-figures).
 
 [Русский — оригинал](README.md) | **English — translation**
 

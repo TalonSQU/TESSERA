@@ -12,7 +12,7 @@
 `http://127.0.0.1:8765/demo.html`.
 
 ```powershell
-python -m http.server 8765 --bind 127.0.0.1 --directory components/interactive-figures
+python -m http.server 8765 --bind 127.0.0.1 --directory tools/interactive-figures
 ```
 
 Выберите фигуру, настройте интенсивность, тему и воспроизведение. В разделе
@@ -64,7 +64,7 @@ const figure = mount(document.querySelector('#figure'), { boxes });
 
 ## Проверки и границы
 
-`node --test components/interactive-figures/test/*.test.mjs` запускает проверки
+`node --test tools/interactive-figures/test/*.test.mjs` запускает проверки
 геометрии, импорта, жизненного цикла и reduced motion. Проверка React в реальном
 приложении, скринридеров и производительности на мобильных устройствах ожидается.
 Модуль поставляется в исходном репозитории и пока не входит в ZIP каталога навыков.

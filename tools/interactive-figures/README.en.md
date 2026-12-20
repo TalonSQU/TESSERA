@@ -12,7 +12,7 @@ From the repository root, start the server and open
 `http://127.0.0.1:8765/demo.html`.
 
 ```powershell
-python -m http.server 8765 --bind 127.0.0.1 --directory components/interactive-figures
+python -m http.server 8765 --bind 127.0.0.1 --directory tools/interactive-figures
 ```
 
 Choose a figure, adjust intensity, theme and playback. The Create or import a
@@ -64,7 +64,7 @@ const figure = mount(document.querySelector('#figure'), { boxes });
 
 ## Checks and boundaries
 
-`node --test components/interactive-figures/test/*.test.mjs` checks geometry,
+`node --test tools/interactive-figures/test/*.test.mjs` checks geometry,
 import, lifecycle and reduced motion. React in a real application, screen
 readers and mobile performance await verification. The module is distributed
 in the source repository and is outside the skills catalog ZIP for now.

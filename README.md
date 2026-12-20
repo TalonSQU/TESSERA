@@ -1,6 +1,6 @@
 # TESSERA
 
-Экспериментальный [модуль интерактивных SVG-фигур](components/interactive-figures/README.md)
+Экспериментальный [модуль интерактивных SVG-фигур](https://github.com/TalonSQU/TESSERA/tree/main/tools/interactive-figures)
 доступен в исходном репозитории.
 
 [**Русский — оригинал**](README.md) | [English — перевод](README.en.md)

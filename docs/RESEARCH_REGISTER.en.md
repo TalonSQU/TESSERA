@@ -4,7 +4,7 @@
 
 ## 2026-12-20 — interactive SVG figures
 
-Decision for the [experimental module](../components/interactive-figures/README.en.md).
+Decision for the [experimental module](../tools/interactive-figures/README.en.md).
 The target scenario is an interface developer adding a lightweight illustration
 to documentation, an empty state or a demo and editing it locally. Demand for
 this particular product remains a hypothesis. [Hairline](https://github.com/lucasmarkes/hairline)
