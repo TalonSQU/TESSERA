@@ -12,6 +12,10 @@ UPDATE_FILES = frozenset({
 })
 GH_STAGE_FILE = "tools/gh_stage.py"
 HTTP_FILES = frozenset({"tools/catalog_http_frame.py", "tools/catalog_http_diagnostics.py"})
+CODEX_FILES = frozenset({
+    "tools/install_codex.py", "tools/integrations/codex/tessera/SKILL.md",
+    "tools/integrations/codex/tessera/references/SKILL.en.md",
+})
 # Version-gated closure of the already tested exclusive-profile libraries.
 # Historical ZIP contracts are unchanged. No CI drivers are distributed.
 TRANSACTION_FILES = frozenset({
@@ -28,7 +32,8 @@ def update_files(version):
     return (UPDATE_FILES | ({GH_STAGE_FILE} if v >= (0, 0, 98) else set())
             | ({"tools/catalog_raw.py"} if v >= (0, 0, 123) else set())
             | (TRANSACTION_FILES if v >= (0, 0, 125) else set())
-            | (HTTP_FILES if v >= (0, 1, 79) else set()))
+            | (HTTP_FILES if v >= (0, 1, 79) else set())
+            | (CODEX_FILES if v >= (0, 1, 83) else set()))
 
 
 BASE_FILES = frozenset({"LICENSE", "README.md", "README.en.md", "VERSION"})

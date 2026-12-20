@@ -12,6 +12,9 @@
 
 [Установка](UPDATE.md) · [Каталог](CATALOG.json) · [Архитектура](https://github.com/TalonSQU/TESSERA/blob/v0.1.1/docs/ARCHITECTURE.md) · [Границы поддержки](https://github.com/TalonSQU/TESSERA/blob/v0.1.1/docs/RELEASE_0_1_0.md) · [Безопасность](https://github.com/TalonSQU/TESSERA/blob/v0.1.1/SECURITY.md)
 
+Для глобальной установки новых навыков Codex и маршрутизатора из проверенного
+каталога см. [порядок установки](UPDATE.md#новая-установка-для-codex).
+
 **0.1.1 — [первый подтверждённый публичный immutable Release](https://github.com/TalonSQU/TESSERA/releases/tag/v0.1.1).** Версия исходников: [VERSION](VERSION). [GitHub Releases](https://github.com/TalonSQU/TESSERA/releases) — публикацию подтверждают только immutable Release и проверенный аттестованный ZIP. Тег 0.1.0 сохранён как исторический непубликованный кандидат. Проверенная база навыков: v0.0.133, main CI 48159272514, attempt 2 SUCCESS.
 
 ## 01 / Каталог навыков
