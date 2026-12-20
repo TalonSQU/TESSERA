@@ -12,8 +12,17 @@
 
 [Установка](UPDATE.md) · [Каталог](CATALOG.json) · [Архитектура](https://github.com/TalonSQU/TESSERA/blob/v0.1.1/docs/ARCHITECTURE.md) · [Границы поддержки](https://github.com/TalonSQU/TESSERA/blob/v0.1.1/docs/RELEASE_0_1_0.md) · [Безопасность](https://github.com/TalonSQU/TESSERA/blob/v0.1.1/SECURITY.md)
 
-Для глобальной установки новых навыков Codex и маршрутизатора из проверенного
-каталога см. [порядок установки](UPDATE.md#новая-установка-для-codex).
+### Установить через Codex
+
+Отправь Codex одну из просьб с этой ссылкой:
+
+- «Установи TESSERA глобально» — все навыки и маршрутизатор.
+- «Установи глобально Project Audit и Project Cleanup» — только эти навыки и маршрутизатор.
+- «Установи Repository Workflow в этот проект» — в указанный проект.
+
+Codex сверяет проверенный тег каталога и версии выбранных навыков. Совпадающие
+установки пропускаются, конфликтующие файлы сохраняются. После установки открой
+новый сеанс Codex. Подробности и ограничения — в [порядке установки](UPDATE.md#новая-установка-для-codex).
 
 **0.1.1 — [первый подтверждённый публичный immutable Release](https://github.com/TalonSQU/TESSERA/releases/tag/v0.1.1).** Версия исходников: [VERSION](VERSION). [GitHub Releases](https://github.com/TalonSQU/TESSERA/releases) — публикацию подтверждают только immutable Release и проверенный аттестованный ZIP. Тег 0.1.0 сохранён как исторический непубликованный кандидат. Проверенная база навыков: v0.0.133, main CI 48159272514, attempt 2 SUCCESS.
 
