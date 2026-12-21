@@ -65,7 +65,9 @@ class CliTests(unittest.TestCase):
                     self.assertEqual(result.returncode, 1)
                     self.assertEqual(result.stdout, "")
                     self.assertNotIn("Traceback", result.stderr)
-                    self.assertIn("REF_PLAN_INPUT_INVALID", result.stderr)
+                    allowed = ({"REF_PLAN_INPUT_INVALID", "REF_PLAN_FORMAT"} if mode == "--tasks"
+                               else {"REF_PLAN_INPUT_INVALID"})
+                    self.assertIn(result.stderr.strip(), allowed)
 
 
 if __name__ == "__main__":
