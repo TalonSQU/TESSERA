@@ -15,8 +15,17 @@
 
 [Установка](UPDATE.md) · [Каталог](CATALOG.json) · [Архитектура](https://github.com/TalonSQU/TESSERA/blob/v0.1.1/docs/ARCHITECTURE.md) · [Границы поддержки](https://github.com/TalonSQU/TESSERA/blob/v0.1.1/docs/RELEASE_0_1_0.md) · [Безопасность](https://github.com/TalonSQU/TESSERA/blob/v0.1.1/SECURITY.md)
 
-Для глобальной установки новых навыков Codex и маршрутизатора из проверенного
-каталога см. [порядок установки](UPDATE.md#новая-установка-для-codex).
+### Установить через Codex
+
+Отправь Codex одну из просьб с этой ссылкой:
+
+- «Установи TESSERA глобально» — все навыки и маршрутизатор.
+- «Установи глобально Project Audit и Project Cleanup» — только эти навыки и маршрутизатор.
+- «Установи Repository Workflow в этот проект» — в указанный проект.
+
+Codex сверяет проверенный тег каталога и версии выбранных навыков. Совпадающие
+установки пропускаются, конфликтующие файлы сохраняются. После установки открой
+новый сеанс Codex. Подробности и ограничения — в [порядке установки](UPDATE.md#новая-установка-для-codex).
 
 **0.1.1 — [первый подтверждённый публичный immutable Release](https://github.com/TalonSQU/TESSERA/releases/tag/v0.1.1).** Версия исходников: [VERSION](VERSION). [GitHub Releases](https://github.com/TalonSQU/TESSERA/releases) — публикацию подтверждают только immutable Release и проверенный аттестованный ZIP. Тег 0.1.0 сохранён как исторический непубликованный кандидат. Проверенная база навыков: v0.0.133, main CI 48159272514, attempt 2 SUCCESS.
 
@@ -27,13 +36,13 @@
 | [Capability Discovery](skills/capability-discovery/README.md) | Исследование внешних возможностей, gap matrix и план доказательств внедрения | 0.0.1 — кандидат; реальный внешний эксперимент не подтверждён |
 | [Customer Value Assessment](skills/customer-value-assessment/README.md) | Денежные потоки, TCO, ROI и доказательный пилот | 0.0.1 — кандидат; реальная клиентская приёмка ожидается |
 | [Deep Research](skills/deep-research/README.md) | Исследование источников, карта тезисов и противоречий | 0.0.1 — кандидат; фактическое исследование и native требуют приёмки |
-| [Design Direction](skills/design-direction/README.md) | Индивидуальный дизайн, цветовой контракт, архив PNG и интерактивные фигуры | 0.0.5 — кандидат; native и production не подтверждены |
+| [Design Direction](skills/design-direction/README.md) | Дизайн, визуальная полировка, цветовой контракт, архив PNG и локальный UI-каталог и интерактивные фигуры | 0.0.7 — кандидат; native и production не подтверждены |
 | [FlowParity](skills/flow-parity/README.md) | Функциональный паритет, пользовательские сценарии, доказательная приёмка | 0.0.1 — принят в каталог; native discovery не подтверждён |
 | [Integration Operations](skills/integration-operations/README.md) | Сверка интеграций, ограниченное чтение Telegram Bot API, Cloudflare deployments и Mutation Recovery | 0.0.3 — проверенный pin; live/native не подтверждены |
 | [Microversion Release](skills/microversion-release/README.md) | Микроверсии, обязательные аннотированные Git-теги релизов, переносимость между агентами | 0.0.13 — обновлены адреса установки; ручная микроверсионность и проверка тегов |
 | [Naming Studio](skills/naming-studio/README.md) | Нейминг, технические идентификаторы и проверка коллизий в предъявленном снимке | 0.0.1 — кандидат; внешняя доступность и native не подтверждены |
 | [Project Audit](skills/project-audit/README.md) | Доказательный аудит, инвентаризация, семантика и сверка пофайлового охвата | 0.0.18 — кандидат; без автоматических исправлений |
-| [Repository Workflow](skills/repository-workflow/README.md) | Локальный Git и GitHub, независимые задачи, CI, интеграция, технический долг и ScopeAnchor | 0.0.11 — кандидат; переносимое продолжение, контракт задач, диагностика origin и покрытия |
+| [Repository Workflow](skills/repository-workflow/README.md) | Локальный Git и GitHub, независимые задачи, CI, интеграция, технический долг и ScopeAnchor | 0.0.12 — кандидат; переносимое продолжение, контракт задач, диагностика origin и покрытия, пилот gh |
 | [Project Bootstrap](skills/project-bootstrap/README.md) | Требования, безопасный план создания файлов и проверяемый MVP | 0.0.1 — кандидат; реальная агентная приёмка ожидается |
 | [Project Cleanup](skills/project-cleanup/README.md) | Инвентаризация, безопасная очистка локального проекта и GitHub, контроль роста | 0.0.7 — кандидат; инвентаризация, REVIEW-план и сверка recovery-манифестов |
 

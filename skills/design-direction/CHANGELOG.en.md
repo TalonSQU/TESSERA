@@ -2,9 +2,17 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.7
+
+- Added interactive isometric figures and bounded adoption.
+
+## 0.0.6
+
+- Added visual polish with screenshot coverage and hash checks, keeping quality assessment separate.
+
 ## 0.0.5
 
-- Added a procedure for creating and importing interactive isometric figures.
+- Added a local UI catalog with MCP search, hash verification and a read-only plan. #164.
 
 ## 0.0.4
 

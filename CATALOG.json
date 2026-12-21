@@ -23,8 +23,8 @@
     {
       "id": "design-direction",
       "path": "skills/design-direction",
-      "version": "0.0.5",
-      "ref": "refs/tags/design-direction/v0.0.5"
+      "version": "0.0.7",
+      "ref": "refs/tags/design-direction/v0.0.7"
     },
     {
       "id": "flow-parity",
@@ -71,8 +71,8 @@
     {
       "id": "repository-workflow",
       "path": "skills/repository-workflow",
-      "version": "0.0.11",
-      "ref": "refs/tags/repository-workflow/v0.0.11"
+      "version": "0.0.12",
+      "ref": "refs/tags/repository-workflow/v0.0.12"
     }
   ]
 }

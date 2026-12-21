@@ -2,6 +2,16 @@
 
 [Русский — оригинал](UPDATE.md) | **English — translation**
 
+## Install with one request
+
+Give Codex the [TESSERA link](https://github.com/TalonSQU/TESSERA) and say
+“Install TESSERA globally” to select the entire catalog and router. Name skills
+to select a subset, or specify the project root for a project installation.
+In Codex, an explicit “Install TESSERA” request without a scope defaults to
+user installation. Follow the tag and file checks below. Skip matching skills
+and preserve conflicts. Installing fresh skills does not authorize replacing
+existing ones. Updates follow the separate procedure.
+
 ## Fresh Codex installation
 
 From a verified, extracted TESSERA catalog, run

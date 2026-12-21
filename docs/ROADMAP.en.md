@@ -2,6 +2,16 @@
 
 [Русский — оригинал](ROADMAP.md) | **English — translation**
 
+**Design Direction:** [visual quality roadmap and handoff](DESIGN_DIRECTION_ROADMAP.en.md). Candidate status and acceptance limits are recorded there.
+
+### 2026-12-21 — GitHub CLI collection pilot (#251)
+
+A bounded Windows Actions pilot uses a pinned gh version and read-only permissions. Two observations feed the existing snapshot builder. Policy is synthetic and execution is unauthorized. Windows verification, Codex activation and atomicity require separate evidence.
+
+### 2026-12-21 — GitHub and history diagnostics (#176)
+
+Added bounded diagnostics for matching 403/429 statuses from the same response, including allowed counters and endpoint category. Known gh 2.106.1 wrappers distinguish tag lookup from dereference. History mismatches report differing field names only. Mandatory checks remain in force and diagnostics grant no retry authority. Full CI and native acceptance require separate verification. Next measure actual cycles and quotas under R6–R9 in [#176](https://github.com/TalonSQU/TESSERA/issues/176).
+
 **Current priority (2026-12-10):** the first public release [v0.1.1](https://github.com/TalonSQU/TESSERA/releases/tag/v0.1.1) is complete within the approved four-skill manual scope. v0.1.0 remains a historical tag: explicit publication intent was replaced by v0.1.1 (see CHANGELOG and #148). Current P0 is production UP02 (#159), followed by Assurance & Security and minimal component contracts under #141/#140; native enforcement, AUTO_USE, profile isolation and production update/rollback remain unfinished 0.1.x/0.2.0 tasks. [First-release history and boundaries](RELEASE_0_1_0.en.md) are preserved. Required CI, exact tags and attested ZIP are not weakened.
 
 ## Post-release baseline and next stage (2026-12-10)

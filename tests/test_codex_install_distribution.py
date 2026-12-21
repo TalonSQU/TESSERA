@@ -12,6 +12,16 @@ sys.path.insert(0, str(ROOT / 'tools'))
 
 
 class CodexDistributionTests(unittest.TestCase):
+    def test_router_exposes_installation_intent_in_both_languages(self):
+        router = ROOT / 'tools/integrations/codex/tessera'
+        for path, phrase in ((router / 'SKILL.md', 'Установи TESSERA'),
+                             (router / 'references/SKILL.en.md', 'Install TESSERA')):
+            with self.subTest(path=path.name):
+                body = path.read_text(encoding='utf-8')
+                self.assertIn(phrase, body)
+                self.assertIn('UPDATE.md', body)
+                self.assertIn('CATALOG.json', body)
+
     def test_default_preview_selects_all_without_writing(self):
         with tempfile.TemporaryDirectory() as tmp:
             target = pathlib.Path(tmp) / 'skills'
