@@ -150,3 +150,7 @@ State NOT_STARTED. After the pilot compare quality, regressions, time and cost a
 5. Update statuses, SHAs, results and the next action here. Keep evidence free of secrets and personal paths. Follow microversion and project verification rules when finishing.
 
 To resume, ask “Continue Design Direction from docs/DESIGN_DIRECTION_ROADMAP.md at the first available stage.” The current session can end after this handoff.
+
+## Candidate 0.0.8
+
+[Visual Studio](../skills/design-direction/references/VISUAL_STUDIO.en.md) adds local source hints, language guidance, briefs, SVG textures, full-page capture and cut-based video. Remote capture, automatic image generation and smooth video transitions remain unavailable. Browser and encoder trials use synthetic inputs. Recheck CI and client activation before acceptance.

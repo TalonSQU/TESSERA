@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.93
+
+- Added Design Direction 0.0.8 local visual review, capture and presentation tools.
+
 ## 0.1.92
 
 - Deep Research 0.0.2: duplicate locator checks and an explicit observation age limit. #181.

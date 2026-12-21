@@ -36,7 +36,7 @@ Codex сверяет проверенный тег каталога и верс�
 | [Capability Discovery](skills/capability-discovery/README.md) | Исследование внешних возможностей, gap matrix и план доказательств внедрения | 0.0.1 — кандидат; реальный внешний эксперимент не подтверждён |
 | [Customer Value Assessment](skills/customer-value-assessment/README.md) | Денежные потоки, TCO, ROI и доказательный пилот | 0.0.1 — кандидат; реальная клиентская приёмка ожидается |
 | [Deep Research](skills/deep-research/README.md) | Исследование источников, карта тезисов и противоречий | 0.0.2 — кандидат; фактическое исследование и native требуют приёмки |
-| [Design Direction](skills/design-direction/README.md) | Дизайн, визуальная полировка, цветовой контракт, архив PNG и локальный UI-каталог и интерактивные фигуры | 0.0.7 — кандидат; native и production не подтверждены |
+| [Design Direction](skills/design-direction/README.md) | Дизайн, визуальная полировка, цветовой контракт, архив PNG и локальный UI-каталог и интерактивные фигуры и локальные визуальные инструменты | 0.0.8 — кандидат; native и production не подтверждены |
 | [FlowParity](skills/flow-parity/README.md) | Функциональный паритет, пользовательские сценарии, доказательная приёмка | 0.0.1 — принят в каталог; native discovery не подтверждён |
 | [Integration Operations](skills/integration-operations/README.md) | Сверка интеграций, ограниченное чтение Telegram Bot API, Cloudflare deployments и Mutation Recovery | 0.0.3 — проверенный pin; live/native не подтверждены |
 | [Microversion Release](skills/microversion-release/README.md) | Микроверсии, обязательные аннотированные Git-теги релизов, переносимость между агентами | 0.0.13 — обновлены адреса установки; ручная микроверсионность и проверка тегов |

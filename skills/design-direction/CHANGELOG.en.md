@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.8
+
+- Added source review hints, visual briefs, SVG textures, verified frame video and full-page local capture.
+
 ## 0.0.7
 
 - Added interactive isometric figures and bounded adoption.
