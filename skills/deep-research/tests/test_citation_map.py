@@ -85,6 +85,49 @@ class CitationMapTests(unittest.TestCase):
         self.assertNotIn("fixture:", json.dumps(result))
         self.assertEqual(result, c.evaluate(json.loads(json.dumps(self.data, sort_keys=True))))
 
+    def test_duplicate_locator(self):
+        self.data["sources"][1]["locator"] = self.data["sources"][0]["locator"]
+        with self.assertRaisesRegex(c.MapError, "MAP_DUPLICATE_LOCATOR"):
+            c.evaluate(self.data)
+
+    def test_explicit_age_policy(self):
+        self.data["as_of"] = "2026-12-18"
+        row = c.evaluate(self.data, max_age_days=1)["claims"][0]
+        self.assertEqual(row["state"], "NO_FULL_SOURCE_RECORDED")
+        self.assertEqual(row["stale"], ["a", "b", "c"])
+        self.assertEqual(c.evaluate(self.data, max_age_days=2)["claims"][0]["state"],
+                         "SUPPORT_RECORDED")
+        self.assertEqual(c.evaluate(self.data)["claims"][0]["stale"], [])
+        for invalid in (-1, 36501, True, "2"):
+            with self.assertRaisesRegex(c.MapError, "MAP_AGE_POLICY"):
+                c.evaluate(self.data, max_age_days=invalid)
+
+    def test_cli_age_policy_and_stale_counter(self):
+        def run(*args):
+            return subprocess.run([sys.executable, "-B", str(ROOT / "scripts/citation_map.py"), *args],
+                                  input=json.dumps(self.data).encode("utf-8"),
+                                  capture_output=True, timeout=10, check=False)
+
+        self.data["as_of"] = "2026-12-18"
+        self.data["sources"][0]["observed_on"] = "2026-12-18"
+        self.data["sources"][2]["access"] = "FULL"
+        for limit in ("0", "1"):
+            with self.subTest(limit=limit):
+                result = run("--max-age-days", limit)
+                self.assertEqual(result.returncode, 0)
+                data = json.loads(result.stdout)
+                self.assertEqual(data["max_age_days"], int(limit))
+                row = data["claims"][0]
+                self.assertEqual(row["state"], "SUPPORT_RECORDED")
+                self.assertEqual(row["full_support"], ["a"])
+                self.assertEqual(row["full_counter"], [])
+                self.assertEqual(row["stale"], ["b", "c"])
+                self.assertEqual(row["unresolved"], ["b", "c"])
+        invalid = run("--max-age-days", "-1")
+        self.assertEqual(invalid.returncode, 2)
+        self.assertEqual(invalid.stderr.strip(), b"MAP_AGE_POLICY")
+        self.assertNotEqual(run("--max-age-days", "1.5").returncode, 0)
+
     def test_cli_valid_and_refusal(self):
         def run(raw):
             return subprocess.run([sys.executable, "-B", str(ROOT / "scripts/citation_map.py")],
