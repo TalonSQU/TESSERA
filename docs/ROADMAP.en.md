@@ -2,6 +2,8 @@
 
 [Русский — оригинал](ROADMAP.md) | **English — translation**
 
+**Design Direction:** [visual quality roadmap and handoff](DESIGN_DIRECTION_ROADMAP.en.md). Candidate status and acceptance limits are recorded there.
+
 ### 2026-12-21 — GitHub CLI collection pilot (#251)
 
 A bounded Windows Actions pilot uses a pinned gh version and read-only permissions. Two observations feed the existing snapshot builder. Policy is synthetic and execution is unauthorized. Windows verification, Codex activation and atomicity require separate evidence.

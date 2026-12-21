@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.89
+
+- Added visual polish and screenshot coverage and hash checks. #164.
+
 ## 0.1.88
 
 - Repository Workflow 0.0.12: GitHub observation through gh and a bounded Windows pilot. #251.
