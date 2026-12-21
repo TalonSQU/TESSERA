@@ -93,8 +93,9 @@ class SkillTagsTests(unittest.TestCase):
 
     def test_missing_catalog_tag_rejected(self):
         self.git('tag', '-d', 'v0.0.1')
-        with self.assertRaisesRegex(m.TagError, 'OBJECT_INVALID'):
+        with self.assertRaisesRegex(m.TagError, r'CATALOG_MISSING:v0\.0\.1:audit/v0\.0\.1'):
             m.plan(self.root, self.second, backfill=self.backfill)
+        self.assertIsNone(m.local_object(self.root, 'audit/v0.0.1'))
 
     def test_dirty_and_wrong_head(self):
         with self.assertRaisesRegex(m.TagError, 'HEAD_MISMATCH'):

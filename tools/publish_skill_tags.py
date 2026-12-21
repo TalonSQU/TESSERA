@@ -143,6 +143,7 @@ def plan(root, expected, *, backfill=BACKFILL):
             require(VERSION.fullmatch(catalog), 'SKILL_TAG_CATALOG_VERSION_INVALID')
             catalog_name = 'v' + catalog
             catalog_obj = local_object(root, catalog_name)
+            require(catalog_obj is not None, f'SKILL_TAG_CATALOG_MISSING:{catalog_name}:{skill}/v{version}')
             verify_tag(root, catalog_name, sha, catalog_obj)
             obj = local_object(root, name)
             if obj:

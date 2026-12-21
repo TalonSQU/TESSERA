@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.95
+
+- Report the missing catalog tag and affected skill when tag publication is blocked.
+
 ## 0.1.94
 
 - Added visual direction recommendations in Design Direction 0.0.9.
