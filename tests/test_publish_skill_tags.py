@@ -97,6 +97,19 @@ class SkillTagsTests(unittest.TestCase):
             m.plan(self.root, self.second, backfill=self.backfill)
         self.assertIsNone(m.local_object(self.root, 'audit/v0.0.1'))
 
+    def test_diagnose_all_missing_catalog_tags_without_writes(self):
+        self.git('tag', '-d', 'v0.0.1', 'v0.0.2')
+        before = self.git('show-ref')
+        gaps = []
+        m.plan(self.root, self.second, backfill=self.backfill, _catalog_gaps=gaps)
+        self.assertEqual(gaps, [
+            {'catalog': 'v0.0.1', 'skill': 'audit/v0.0.1', 'commit': self.first},
+            {'catalog': 'v0.0.2', 'skill': 'audit/v0.0.2', 'commit': self.second},
+        ])
+        self.assertEqual(before, self.git('show-ref'))
+        with self.assertRaisesRegex(m.TagError, 'CATALOG_MISSING'):
+            m.plan(self.root, self.second, backfill=self.backfill)
+
     def test_dirty_and_wrong_head(self):
         with self.assertRaisesRegex(m.TagError, 'HEAD_MISMATCH'):
             m.plan(self.root, self.first, backfill=self.backfill)

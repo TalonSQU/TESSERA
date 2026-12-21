@@ -114,7 +114,7 @@ def remote_refs(root):
     return data
 
 
-def plan(root, expected, *, backfill=BACKFILL):
+def plan(root, expected, *, backfill=BACKFILL, _catalog_gaps=None):
     require(SHA.fullmatch(expected) and git(root, 'rev-parse', 'HEAD') == expected, 'SKILL_TAG_HEAD_MISMATCH')
     require(not git(root, 'status', '--porcelain=v1', '--untracked-files=all'), 'SKILL_TAG_DIRTY')
     require(git(root, 'rev-parse', '--is-shallow-repository') == 'false', 'SKILL_TAG_SHALLOW')
@@ -143,6 +143,12 @@ def plan(root, expected, *, backfill=BACKFILL):
             require(VERSION.fullmatch(catalog), 'SKILL_TAG_CATALOG_VERSION_INVALID')
             catalog_name = 'v' + catalog
             catalog_obj = local_object(root, catalog_name)
+            if catalog_obj is None and _catalog_gaps is not None:
+                obj = local_object(root, name)
+                if obj:
+                    verify_tag(root, name, sha, obj)
+                _catalog_gaps.append({'catalog': catalog_name, 'skill': name, 'commit': sha})
+                continue
             require(catalog_obj is not None, f'SKILL_TAG_CATALOG_MISSING:{catalog_name}:{skill}/v{version}')
             verify_tag(root, catalog_name, sha, catalog_obj)
             obj = local_object(root, name)
@@ -236,13 +242,22 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--repo', required=True, type=Path)
     parser.add_argument('--expected-commit', required=True)
-    parser.add_argument('--publish', action='store_true', help='Explicitly publish from trusted, verified main to origin')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--publish', action='store_true', help='Explicitly publish from trusted, verified main to origin')
+    mode.add_argument('--diagnose-catalog-gaps', action='store_true',
+                      help='List missing local catalog tags without writing or contacting a remote')
     parser.add_argument('--strategy', choices=('atomic', 'sequential'), default='atomic',
                         help='Choose publication strategy before any writes')
     args = parser.parse_args()
     if args.strategy == 'sequential' and not args.publish:
         parser.error('--strategy sequential requires --publish')
     try:
+        if args.diagnose_catalog_gaps:
+            gaps = []
+            plan(args.repo.resolve(), args.expected_commit, _catalog_gaps=gaps)
+            print(json.dumps({'status': 'LOCAL_CATALOG_GAPS' if gaps else 'NO_LOCAL_CATALOG_GAPS',
+                              'gaps': gaps, 'publication_authorized': False}, sort_keys=True))
+            return 0
         rows = (publish(args.repo.resolve(), args.expected_commit, strategy=args.strategy)
                 if args.publish else plan(args.repo.resolve(), args.expected_commit))
     except (TagError, OSError, UnicodeError) as exc:
