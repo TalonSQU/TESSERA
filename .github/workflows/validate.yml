@@ -54,6 +54,8 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Запустить тесты всех навыков
         run: python tools/run_skill_tests.py
+      - name: Проверить интерактивные фигуры
+        run: node --test tools/interactive-figures/test/*.test.mjs
       - name: Повторить сборку ZIP после тестов (регрессия подписывающего CI)
         run: python tools/build_catalog_package.py --repo . --output-dir dist/post-tests --check-reproducible
 

@@ -2,7 +2,9 @@
 
 [Русский — оригинал](CODEX_INSTALL_HANDOFF.md) | [General roadmap](ROADMAP.en.md)
 
-Snapshot as of 2026-12-20 UTC. The owner paused this direction. Start the next session with this document, the current repository instructions and a fresh GitHub check. Branch, CI and profile information can change after the snapshot.
+The owner has resumed this direction. The historical snapshot below dates to 2026-12-20 UTC. Recheck versions, branches, CI and profile state. Candidate 0.1.91 includes the prepared #251 pilot. Windows CI and native Codex activation require verification.
+
+Snapshot as of 2026-12-20 UTC. Start the next session with this document, the current repository instructions and a fresh GitHub check. Branch, CI and profile information can change after the snapshot.
 
 ## Goal and boundaries
 
@@ -17,7 +19,7 @@ Portable Agent Skills instructions and local scripts remain the primary workflow
 - The router lives in `tools/integrations/codex/tessera/`. It describes skill selection and installation on request. The router was discovered in the user profile. This is evidence for that profile, with no guarantee of selection for every task.
 - `tools/catalog_index.py search` searches local identifiers and descriptions. It works offline and does not install skills. Ranking is lexical, and quality for ambiguous requests still needs evaluation.
 - `UPDATE.md` describes a separate procedure for verifying pinned annotated tags and skill trees. Fresh installation does not replace the procedure for updating existing directories.
-- PR #255 proposes expanded routing of installation requests. It is absent from the specified main commit. An integration candidate for the newer main was prepared locally and was not published or accepted. Do not install it as a released catalog.
+- At the historical snapshot PR #255 proposed expanded routing of installation requests. The PR is now merged and the candidate contains the installation instructions. Check current main and separately verify discovery and application in Codex.
 
 ## Evidence and limits
 
@@ -52,7 +54,7 @@ Check #256, run 50692801621, current refs, annotated tags and #159. Resolve a re
 
 ### P1 — finish installation on request
 
-Check the current #255 head and conflict with main. Compare with the existing installer and router. Change only missing routing and tests. Cover whole-catalog requests, selected skills, project installation, lack of update authorization, matching and conflicting directories. Never overwrite conflicts. Acceptance requires focused and full tests, bilingual instructions, exact-SHA CI and a safe merge under project rules. Recheck the separate candidate before using it.
+PR #255 is merged. Check the current router and installer before making changes. Change only missing routing and tests. Cover whole-catalog requests, selected skills, project installation, lack of update authorization, matching and conflicting directories. Never overwrite conflicts. Acceptance requires focused and full tests, bilingual instructions, exact-SHA CI and a safe merge under project rules. Recheck the separate candidate before using it.
 
 ### P1 — verify real skill selection
 
@@ -64,7 +66,7 @@ Check #159 and the existing UP02 procedure. Reuse pinned-version verification, i
 
 ### P2 — limited observation adapter
 
-Check whether draft #251 is still relevant. Two earlier reads returned 23 issues and 5 PRs, dependent on repository state. Verify identity, page completeness, head SHA and duplicates. Planning used synthetic assignments, and real queue behavior and atomicity remain unverified. Verify native collection separately. Acceptance covers negative tests for identity, head drift, counts, duplicates and PR coverage, with read-only operation and no independent writes. Compare value with direct requests before expanding scope.
+PR #251 is merged. Check the pilot CI and its actual result for the exact SHA. Two earlier reads returned 23 issues and 5 PRs, dependent on repository state. Verify identity, page completeness, head SHA and duplicates. Planning used synthetic assignments, and real queue behavior and atomicity remain unverified. Verify native collection separately. Acceptance covers negative tests for identity, head drift, counts, duplicates and PR coverage, with read-only operation and no independent writes. Compare value with direct requests before expanding scope.
 
 ### P3 — search and maintenance
 
@@ -96,4 +98,4 @@ Check current commands and limitations in README and CI. For failures record the
 
 ## Pause point
 
-No new features are planned after this snapshot until the owner resumes the direction. Preserve other owners' branches and files. Refresh state first, then select the nearest unfinished item. Research details are in the research register, and decisions are tied to the acceptance criteria above.
+Refresh the state before continuing. Preserve other owners' branches and files. Refresh state first, then select the nearest unfinished item. Research details are in the research register, and decisions are tied to the acceptance criteria above.

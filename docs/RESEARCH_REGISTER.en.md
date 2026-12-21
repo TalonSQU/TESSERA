@@ -1,8 +1,39 @@
 # Research and engineering decision register
 
-[Русский — оригинал](RESEARCH_REGISTER.md) | **English — translation**
+[Русский — оригинал](RESEARCH_REGISTER.md)
+
+## 2026-12-20 — interactive SVG figures
+
+The [roadmap and handoff](INTERACTIVE_FIGURES_ROADMAP.en.md) describe implementation
+status, limits, checks and criteria for continuing.
+
+The target user adds an editable lightweight illustration to an interface,
+documentation or an empty state. Demand for this specific solution remains
+a hypothesis. Public interest in similar tools is a category signal that needs
+validation on real tasks.
+
+| Approach | Decision |
+| --- | --- |
+| Ready interactive figures | Useful for quick integration. Started with three compositions and a shared API. |
+| Full interface component set | Increases maintenance. Deferred until demand is established. |
+| Description-based generation | May speed up scene creation. Requires quality and input validation. |
+| Full 3D rendering | Adds dependencies and device requirements. SVG projection suffices for current scenes. |
+| General animation | Useful for transitions. Figure motion is calculated from scene geometry. |
+
+[WCAG 2.3.3](https://www.w3.org/WAI/WCAG21/Understanding/animation-from-interactions)
+supports disabling nonessential animation. [Heer and Robertson](https://idl.uw.edu/papers/animated-transitions)
+studied transitions in data visualization. Transfer to decorative figures remains
+unverified. Before expansion, run a 12-task matched pilot measuring time, success,
+accessibility, size and performance.
 
 Summary of November 2026 research for TESSERA. Primary-source links are for review; third-party solutions are not mandatory dependencies. Published experiments were not reproduced. Links not rechecked are not published; names remain further research candidates. Actual verification status belongs to roadmaps and debt register.
+
+## 21 December 2026 — visual review
+
+- Decision for evaluation — extend Design Direction with a local review procedure and optional screenshot integrity checks. Keep the existing design system and user flows.
+- The observed problem is cosmetic changes without evidence of improvement. Demand, cost savings and quality gains remain unverified. Evaluate comparable tasks with fixed inputs, independent review and measured time.
+- Use accessibility standards and manual keyboard checks alongside controlled captures. A matching hash proves byte integrity only. Record missing evidence explicitly.
+- Scope, limitations, acceptance criteria and next steps are maintained in the [direction roadmap](DESIGN_DIRECTION_ROADMAP.en.md). No external product is a runtime dependency.
 
 ## Repository Workflow
 - 16.12.2026 primary sources refreshed: [DORA trunk-based](https://dora.dev/capabilities/trunk-based-development/) and [CI](https://dora.dev/capabilities/continuous-integration/) support short-lived branches/small batches and fixing broken CI first; no TESSERA-specific speed claim. [GitHub concurrency](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency) replaces pending work by default; queue:max can hold up to 100 pending, waiting order is not dispatch order. [Merge queue](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue) verifies combined merge groups and requires separate merge_group triggers. [REST best practices](https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api) favor events, bounded polling/conditional requests and serial mutations; do not assume connector ETag support. [Issue dependencies](https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/creating-issue-dependencies) supports native relationships; reuse existing source. Decision: one integration slot, retain held WIP, portable next-action selector with explicit research fallback, no new queue/manager or daemon. Availability and effects not measured. #162 #176 #183.

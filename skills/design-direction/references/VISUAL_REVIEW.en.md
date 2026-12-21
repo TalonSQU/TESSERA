@@ -1,0 +1,62 @@
+# Visual review and polish
+
+[Русский — оригинал](VISUAL_REVIEW.md)
+
+Use this procedure for a bounded change to an existing screen.
+
+1. Establish the task and its success conditions. Record the approved identity, essential flows, target states, viewport and theme matrix, and the permitted files. Capture a baseline when possible.
+2. Build a finding list. For each item record the location, affected task, evidence and severity. Check hierarchy, spacing, text, contrast, controls, focus, responsive behavior and motion as relevant. Keep successful decisions.
+3. Select the smallest set of changes that addresses the highest-impact findings. Compare alternatives against the brief. If the screen already meets the goal, recommend no change or a few specific refinements.
+4. Implement within scope using existing tokens and components. Group changes by finding and verify the affected flow after each group. Preserve content, behavior and rollback.
+5. Repeat the original state matrix. Inspect the images and test keyboard access and task completion. Associate each finding with its outcome and evidence. Record unavailable checks as NOT_VERIFIED.
+6. Report changes, remaining risks and evidence limits. File integrity alone cannot establish visual quality, accessibility or usability. Obtain appropriate authorization for writes, external transfers and paid operations.
+
+## Capture a local screen
+
+With Python Playwright and a trusted Chromium available, capture an already
+running local application from the skill directory.
+
+```text
+python -B scripts/ui_capture.py --url http://127.0.0.1:3000/ --output <new-absolute-directory> --state home-light --width 1280 --height 800 --theme light
+```
+
+Use `--browser-executable <absolute-path>` for an installed browser. The command
+creates a new directory containing a PNG and hash metadata. Capture before and
+after in separate directories, then place the `artifact` records in the evidence
+document's `before` and `after` fields with paths relative to that document.
+Configure the application's own theme controls when needed.
+The `activity` fields count blocked and failed requests. Inspect the image
+for missing content when either count is nonzero.
+
+Only HTTP loopback without credentials or URL parameters is accepted. Other
+addresses, redirects, WebSockets and write methods are blocked in the browser
+context. Use a trusted test application without real data. Local captures can
+contain personal data and a server may have side effects on GET. Inspect the
+application first. Missing browser dependencies are never installed automatically.
+For remote or native screens, use an authorized viewing tool and supply captures
+manually.
+
+The synthetic TESSERA screen self-test is in `tests/test_visual_browser.py`.
+It requires Python Playwright and `TESSERA_UI_BROWSER` set to the absolute path
+of a trusted Chromium. Without the variable it is skipped. The test checks two
+captures, POST blocking, hashes and coverage. It does not establish the quality
+of the real TESSERA interface.
+
+## Check supplied captures
+
+With Python available, run from the skill directory:
+
+```text
+python -B scripts/visual_review.py --scope expected.json --evidence evidence.json
+```
+
+Define states independently before checking. Scope example
+`{"version":1,"states":[{"id":"home-light","viewport":{"width":1280,"height":800},"theme":"light"}]}`.
+Evidence has `version: 1`, a `captures` array with `state_id`, `viewport`, `theme`, `before` and
+`after` (each with `path` and `sha256`), and a `findings` array with `state_id`,
+`severity` (info/minor/major/critical), `location` and `summary`.
+Each capture's viewport and theme must match the expected state.
+Capture paths are relative to the evidence directory. Links and paths outside
+it are rejected. Use lowercase SHA-256. Exit 0 confirms supplied file integrity
+and coverage, 1 means INVALID and 2 means NOT_VERIFIED. The tool does not
+capture screens or assess their content or authenticity.

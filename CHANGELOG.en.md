@@ -4,9 +4,34 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.91
+
+- Added bilingual Codex installation handoff and clarified the research register. #259.
+
+## 0.1.90
+
+- Added interactive isometric figures and bounded adoption.
+
+## 0.1.89
+
+- Added visual polish and screenshot coverage and hash checks. #164.
+
+## 0.1.88
+
+- Repository Workflow 0.0.12: GitHub observation through gh and a bounded Windows pilot. #251.
+
+## 0.1.87
+
+- Design Direction 0.0.5: local UI search through MCP and source verification. #164.
+
+## 0.1.86
+
+- Added a one-request Codex installation route and skill selection examples.
+
 ## 0.1.85
 
-- Added the Codex installation handoff and acceptance roadmap.
+- Added bounded diagnostics for failed GitHub requests and tag resolution phases.
+- Identified differing history witness fields without changing the mandatory acceptance gate. #176
 
 ## 0.1.84
 

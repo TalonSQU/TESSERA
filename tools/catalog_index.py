@@ -96,6 +96,14 @@ def gh_reported_phase(stderr):
         nested = re.fullmatch(r'failed to install skill "[^"\r\n]{1,256}": (.*)', line)
         if nested is not None:
             line = nested[1]
+        # Pinned gh 2.106.1 wraps tag lookup and annotated-tag dereference
+        # differently. These are reported phases, not HTTP status evidence.
+        if re.fullmatch(r'could not resolve version: tag "[A-Za-z0-9._/-]{1,256}" not found in [A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+: .+', line):
+            phases.add("REF_TAG_LOOKUP")
+            continue
+        if re.fullmatch(r'could not resolve version: could not dereference annotated tag "[A-Za-z0-9._/-]{1,256}": .+', line):
+            phases.add("REF_TAG_DEREFERENCE")
+            continue
         for prefix, phase in prefixes:
             if line.startswith(prefix):
                 phases.add(phase)
@@ -629,7 +637,13 @@ def gh_transport(executable, *, env=None, cwd=None, releases=False):
             except ValueError:
                 raise CatalogError(code) from None
             if status in (403, 429) and gh_failure_code("CATALOG_API_FAILED", run) == f"CATALOG_API_FAILED_HTTP_REPORTED_{status}":
-                code += "_LIMIT_" + classify(status, headers)["classification"]
+                diagnostic = classify(status, headers)
+                code += "_LIMIT_" + diagnostic["classification"]
+                # Only allowlisted values from this exact failed response.
+                # Keep the existing exception code for callers.
+                print("GH_HTTP_DIAGNOSTIC: " + json.dumps(
+                    {"status": status, "endpoint": endpoint_category(path), **diagnostic},
+                    sort_keys=True), file=sys.stderr)
             raise CatalogError(code)
         try:
             status, _, body = split_response(run.stdout, MAX_REPLY)

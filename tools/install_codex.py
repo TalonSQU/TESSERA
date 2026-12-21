@@ -79,7 +79,9 @@ def runtime_snapshot(root: pathlib.Path, *, router: bool = False) -> dict[str, b
     top = {"SKILL.md", "README.md", "README.en.md", "LICENSE.txt", "VERSION",
            "CHANGELOG.md", "CHANGELOG.en.md"}
     return {k: v for k, v in data.items() if k in top or
-            re.fullmatch(r"references/[^/]+\.md|scripts/[^/]+\.py", k)}
+            re.fullmatch(r"references/[^/]+\.md|scripts/[^/]+\.py", k) or
+            (root.name == "design-direction" and re.fullmatch(
+                r"assets/ui-workbench/catalog\.json|assets/ui-workbench/components/[a-z0-9-]+\.tsx", k))}
 
 
 def run(target: pathlib.Path, names: list[str], apply: bool) -> int:

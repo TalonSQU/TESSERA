@@ -1,0 +1,86 @@
+"""Opt-in native browser check against a disposable loopback fixture."""
+import hashlib
+import http.server
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import threading
+import unittest
+
+SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
+
+
+class Fixture(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        body = ("<!doctype html><meta charset=utf-8><title>TESSERA catalog fixture</title>"
+                "<main><h1>Skill catalog</h1>" +
+                ("<button>Search</button>" if self.path == "/before" else
+                 "<label>Search skills<input></label>") +
+                "</main>"
+                "<script>fetch('/write',{method:'POST'}).catch(()=>{})</script>").encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *_):
+        pass
+
+    def do_POST(self):
+        self.server.writes += 1
+        self.send_response(204)
+        self.end_headers()
+
+
+@unittest.skipUnless(os.environ.get("TESSERA_UI_BROWSER"), "native browser not requested")
+class BrowserCaptureTests(unittest.TestCase):
+    def test_capture_pair_and_verify(self):
+        with http.server.ThreadingHTTPServer(("127.0.0.1", 0), Fixture) as server:
+            server.writes = 0
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            try:
+                with tempfile.TemporaryDirectory() as tmp:
+                    root = Path(tmp)
+                    viewport = {"width": 390, "height": 844}
+                    capture = {"state_id": "home-light", "viewport": viewport, "theme": "light"}
+                    for phase in ("before", "after"):
+                        output = root / phase
+                        run = subprocess.run(
+                            [sys.executable, "-B", str(SCRIPTS / "ui_capture.py"),
+                             "--url", f"http://127.0.0.1:{server.server_port}/{phase}",
+                             "--output", str(output), "--state", "home-light",
+                             "--width", "390", "--height", "844", "--theme", "light",
+                             "--browser-executable", os.environ["TESSERA_UI_BROWSER"]],
+                            capture_output=True, text=True, timeout=60, check=False)
+                        self.assertEqual(run.returncode, 0, run.stdout)
+                        png = (output / "capture.png").read_bytes()
+                        self.assertTrue(png.startswith(b"\x89PNG\r\n\x1a\n"))
+                        metadata = json.loads((output / "capture.json").read_text(encoding="utf-8"))
+                        digest = hashlib.sha256(png).hexdigest()
+                        self.assertEqual(metadata["artifact"]["sha256"], digest)
+                        self.assertGreaterEqual(metadata["activity"]["blocked_requests"], 1)
+                        capture[phase] = {"path": phase + "/capture.png", "sha256": digest}
+                    self.assertEqual(server.writes, 0)
+                    self.assertNotEqual(capture["before"]["sha256"], capture["after"]["sha256"])
+                    scope = {"version": 1, "states": [{"id": "home-light",
+                             "viewport": viewport, "theme": "light"}]}
+                    evidence = {"version": 1, "captures": [capture], "findings": []}
+                    (root / "scope.json").write_text(json.dumps(scope), encoding="utf-8")
+                    (root / "evidence.json").write_text(json.dumps(evidence), encoding="utf-8")
+                    result = subprocess.run(
+                        [sys.executable, "-B", str(SCRIPTS / "visual_review.py"),
+                         "--scope", str(root / "scope.json"), "--evidence", str(root / "evidence.json")],
+                        capture_output=True, text=True, timeout=30, check=False)
+                    self.assertEqual(result.returncode, 0, result.stdout)
+                    self.assertEqual(json.loads(result.stdout)["visual_quality"], "NOT_VERIFIED")
+            finally:
+                server.shutdown()
+                thread.join(timeout=5)
+
+
+if __name__ == "__main__":
+    unittest.main()
