@@ -2,6 +2,8 @@
 
 [**Русский — оригинал**](ROADMAP.md) | [English — перевод](ROADMAP.en.md)
 
+[Передача направления установки в Codex](CODEX_INSTALL_HANDOFF.md)
+
 **Design Direction:** [дорожная карта визуального качества и передача работы](DESIGN_DIRECTION_ROADMAP.md). Там указаны состояние кандидата и границы приёмки.
 
 ### 21.12.2026 — Пилот сбора GitHub CLI (#251)

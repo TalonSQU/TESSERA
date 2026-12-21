@@ -2,6 +2,8 @@
 
 [Русский — оригинал](ROADMAP.md) | **English — translation**
 
+[Codex installation handoff](CODEX_INSTALL_HANDOFF.en.md)
+
 **Design Direction:** [visual quality roadmap and handoff](DESIGN_DIRECTION_ROADMAP.en.md). Candidate status and acceptance limits are recorded there.
 
 ### 2026-12-21 — GitHub CLI collection pilot (#251)

@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.91
+
+- Added bilingual Codex installation handoff and clarified the research register. #259.
+
 ## 0.1.90
 
 - Added interactive isometric figures and bounded adoption.
