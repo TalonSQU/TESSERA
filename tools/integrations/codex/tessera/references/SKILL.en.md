@@ -4,6 +4,25 @@
 
 Select the smallest set of skills for the current task.
 
+## Installation on request
+
+“Install TESSERA” in Codex means installing all skills and the router for the
+user. Explicit skill names or a catalog restrict the selection. An installation
+request authorizes creating missing directories for the selected skills. For a
+project installation, use the explicitly specified project root.
+
+Read [UPDATE.md](https://github.com/TalonSQU/TESSERA/blob/main/UPDATE.en.md) and
+[CATALOG.json](https://github.com/TalonSQU/TESSERA/blob/main/CATALOG.json) at the
+verified annotated catalog tag. Verify independent tags and trees for the
+selected skills as described in UPDATE.md. Use the native Codex installer for
+verified paths or the installer from a verified catalog. Never run scripts from
+unverified main. Compare existing directories with expected files. Skip matches,
+preserve differences and report the conflict as BLOCKED. Use the separate
+UPDATE.md procedure for updates. Verify installed files, report versions and
+the need for a fresh Codex session. Check discovery and application separately.
+
+## Skill selection
+
 | Task | Skill |
 | --- | --- |
 | Repository setup, Git, branches, PR, CI | repository-workflow |
