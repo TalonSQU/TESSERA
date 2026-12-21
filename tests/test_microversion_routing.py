@@ -23,6 +23,15 @@ class FirstVersionRoutingTests(unittest.TestCase):
                 for term in terms:
                     self.assertIn(term.casefold(), row.casefold())
 
+    def test_discovery_metadata_mentions_first_assignment(self):
+        for path in ("tools/integrations/codex/tessera/SKILL.md",
+                     "skills/microversion-release/SKILL.md"):
+            with self.subTest(path=path):
+                text = (ROOT / path).read_text(encoding="utf-8")
+                metadata = text.split("---", 2)[1].casefold()
+                self.assertIn("первичн", metadata)
+                self.assertIn("версии", metadata)
+
     def test_skill_explains_no_git_and_separates_release(self):
         for path, terms in (
             ("skills/microversion-release/SKILL.md",
