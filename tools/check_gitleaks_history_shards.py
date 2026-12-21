@@ -71,8 +71,18 @@ def aggregate(blobs, head, refs_sha256, reports):
         index = context["index"]
         part, witness = expected[index]
         # Compare serialized context so bool/int equality cannot pass validation.
-        require(json.dumps(context, sort_keys=True) == json.dumps(witness, sort_keys=True)
-                and not (covered & set(part)), "HISTORY_SHARD_WITNESS")
+        same_context = json.dumps(context, sort_keys=True) == json.dumps(witness, sort_keys=True)
+        if not same_context:
+            # Emit fixed field names only. Receipts may contain untrusted values.
+            known = ("schema_version", "head", "index", "refs_sha256", "count",
+                     "full_snapshot_sha256", "full_blobs", "full_bytes",
+                     "shard_snapshot_sha256")
+            different = [key for key in known if key not in context or
+                         json.dumps(context[key], sort_keys=True) != json.dumps(witness[key], sort_keys=True)]
+            if set(context) - set(known):
+                different.append("unexpected_fields")
+            print("HISTORY_SHARD_DIFFERENCE: " + json.dumps(different), file=sys.stderr)
+        require(same_context and not (covered & set(part)), "HISTORY_SHARD_WITNESS")
         empty = sum(size == 0 for size in part.values())
         counts = dict(zip(COUNTS, (len(part), empty, len(part) - empty, sum(part.values()))))
         require(all(type(report[key]) is int and report[key] == value for key, value in counts.items()),
@@ -200,3 +210,4 @@ def main():
 
 if __name__ == "__main__":
     sys.exit(main())
+

@@ -4,6 +4,11 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.85
+
+- Added bounded diagnostics for failed GitHub requests and tag resolution phases.
+- Identified differing history witness fields without changing the mandatory acceptance gate. #176
+
 ## 0.1.84
 
 - Added local skill search by description and identifier.
