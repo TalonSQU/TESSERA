@@ -62,6 +62,17 @@ python skills/microversion-release/scripts/next_version.py 0.0.100 --mode releas
 
 Results: `0.0.100` and `0.1.0`. Calculating a number does not prove a release.
 
+Search the local catalog without installing anything or making network requests
+
+```bash
+python -B tools/catalog_index.py search "аудит проекта" --limit 3
+python -B tools/catalog_index.py search project-audit --limit 1 --json
+```
+
+Search matches query words against skill names and descriptions. JSON includes
+the catalog pin, local source version and matched words. Results help select a
+skill and do not establish provenance or installation authority.
+
 ## 03 / First release boundaries
 
 The 0.1.x line is a catalog of portable instructions and verifiable local helpers for trusted projects with manual oversight. NOT an enforcement system, sandbox, automatic update manager or universal agent. Guarded Run, Stop hooks, automatic activation, profile isolation, production update/rollback and actual cleanup remain experimental; do not enable them in production profiles. Claude Code/Hermes/Harness are not claimed as fully accepted. [Trial matrix](https://github.com/TalonSQU/TESSERA/blob/v0.1.1/docs/AGENT_PILOT.en.md) · [Release criteria](https://github.com/TalonSQU/TESSERA/blob/v0.1.1/docs/RELEASE_0_1_0.en.md).
