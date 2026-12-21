@@ -3,3 +3,4 @@
 *.py text eol=lf
 *.yml text eol=lf
 *.yaml text eol=lf
+skills/design-direction/assets/ui-workbench/components/*.tsx text eol=lf

@@ -12,6 +12,19 @@
 
 [Install](UPDATE.en.md) · [Catalog](CATALOG.json) · [Architecture](https://github.com/TalonSQU/TESSERA/blob/v0.1.1/docs/ARCHITECTURE.en.md) · [Support boundaries](https://github.com/TalonSQU/TESSERA/blob/v0.1.1/docs/RELEASE_0_1_0.en.md) · [Security](https://github.com/TalonSQU/TESSERA/blob/v0.1.1/SECURITY.en.md)
 
+### Install with Codex
+
+Send Codex one of these requests with this repository link.
+
+- “Install TESSERA globally” installs all skills and the router.
+- “Install Project Audit and Project Cleanup globally” selects those skills and the router.
+- “Install Repository Workflow in this project” targets the specified project.
+
+Codex checks the catalog tag and selected skill versions. Matching installations
+are skipped and conflicting files are preserved. Open a fresh Codex session
+after installation. See the [installation guide](UPDATE.en.md#fresh-codex-installation)
+for details and limitations.
+
 **0.1.1 — [first verified public immutable Release](https://github.com/TalonSQU/TESSERA/releases/tag/v0.1.1).** Source version: [VERSION](VERSION). [GitHub Releases](https://github.com/TalonSQU/TESSERA/releases) — publication is established only by an immutable Release and verified attested ZIP. The 0.1.0 tag remains an unpublished historical candidate. Verified skill baseline: v0.0.133, main CI 48159272514, attempt 2 SUCCESS.
 
 ## 01 / Skill catalog
@@ -21,13 +34,13 @@
 | [Capability Discovery](skills/capability-discovery/README.en.md) | External capability research, gap matrix and adoption evidence plan | 0.0.1 — candidate; actual external experiment unverified |
 | [Customer Value Assessment](skills/customer-value-assessment/README.en.md) | Cash flow, TCO, ROI and evidence-based pilot | 0.0.1 — candidate; actual customer acceptance pending |
 | [Deep Research](skills/deep-research/README.en.md) | Source research, claim mapping and conflicting evidence | 0.0.1 — candidate; actual research and native acceptance pending |
-| [Design Direction](skills/design-direction/README.en.md) | Project-specific design, color contract and narrow PNG archive | 0.0.4 — accepted into catalog; native and production unverified |
+| [Design Direction](skills/design-direction/README.en.md) | Project-specific design, color contract, PNG archive and local UI catalog | 0.0.5 — accepted into catalog; native and production unverified |
 | [FlowParity](skills/flow-parity/README.en.md) | Functional parity, user journeys, evidence-linked acceptance | 0.0.1 — accepted into catalog; native discovery unverified |
 | [Integration Operations](skills/integration-operations/README.en.md) | Integration reconciliation, narrow Telegram Bot API, Cloudflare deployment reads and Mutation Recovery | 0.0.3 — verified pin; live/native unverified |
 | [Microversion Release](skills/microversion-release/README.en.md) | Microversions, mandatory annotated release tags, portable use across agents | 0.0.13 — updated installation URLs; manual microversioning and tag checks |
 | [Naming Studio](skills/naming-studio/README.en.md) | Naming, technical identifiers and supplied-snapshot collision screening | 0.0.1 — candidate; external availability and native unverified |
 | [Project Audit](skills/project-audit/README.en.md) | Evidence-based audit, inventory, semantics and per-file coverage reconciliation | 0.0.18 — candidate; no automatic fixes |
-| [Repository Workflow](skills/repository-workflow/README.en.md) | Local Git and GitHub, independent tasks, CI, integration, technical debt and ScopeAnchor | 0.0.12 — candidate; portable continuation, task contract, origin and coverage diagnostics |
+| [Repository Workflow](skills/repository-workflow/README.en.md) | Local Git and GitHub, independent tasks, CI, integration, technical debt and ScopeAnchor | 0.0.12 — candidate; portable continuation, task contract, origin and coverage diagnostics, gh pilot |
 | [Project Bootstrap](skills/project-bootstrap/README.en.md) | Requirements, create-only planning and a verifiable MVP | 0.0.1 — candidate; actual agent acceptance pending |
 | [Project Cleanup](skills/project-cleanup/README.en.md) | Inventory, safe local/GitHub cleanup, growth control | 0.0.7 — candidate; inventory, REVIEW plan and recovery manifest comparison |
 
@@ -48,6 +61,17 @@ python skills/microversion-release/scripts/next_version.py 0.0.100 --mode releas
 ```
 
 Results: `0.0.100` and `0.1.0`. Calculating a number does not prove a release.
+
+Search the local catalog without installing anything or making network requests
+
+```bash
+python -B tools/catalog_index.py search "аудит проекта" --limit 3
+python -B tools/catalog_index.py search project-audit --limit 1 --json
+```
+
+Search matches query words against skill names and descriptions. JSON includes
+the catalog pin, local source version and matched words. Results help select a
+skill and do not establish provenance or installation authority.
 
 ## 03 / First release boundaries
 

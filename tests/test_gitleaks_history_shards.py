@@ -1,5 +1,7 @@
 """Deterministic full-history shards; no change to default CI enforcement."""
 import json
+import contextlib
+import io
 import pathlib
 import sys
 import tempfile
@@ -42,6 +44,18 @@ class HistoryShardTests(unittest.TestCase):
         isolated.update(execution="PASS", version=h.VERSION, elapsed_seconds=5,
                         scope="DISTINCT_REACHABLE_UTF8_BLOBS_DOCKER")
         return host, isolated
+
+    def test_witness_diagnostics_do_not_expose_receipt_values(self):
+        receipts = [self.receipt(0), self.receipt(1)]
+        receipts[0]["shard"]["refs_sha256"] = "private-value"
+        receipts[0]["shard"]["unexpected-private-key"] = "private-value"
+        output = io.StringIO()
+        with contextlib.redirect_stderr(output):
+            with self.assertRaisesRegex(Exception, "HISTORY_SHARD_WITNESS"):
+                a.aggregate(self.blobs, self.head, self.refs, receipts)
+        self.assertIn("refs_sha256", output.getvalue())
+        self.assertIn("unexpected_fields", output.getvalue())
+        self.assertNotIn("private", output.getvalue())
 
     def test_pilot_full_baseline_and_shard_measurements(self):
         result = a.aggregate(self.blobs, self.head, self.refs, [self.receipt(0), self.receipt(1)])
@@ -258,3 +272,4 @@ class HistoryShardTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

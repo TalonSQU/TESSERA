@@ -1,0 +1,44 @@
+# TESSERA
+
+[Русский — оригинал](../SKILL.md)
+
+Select the smallest set of skills for the current task.
+
+## Installation on request
+
+“Install TESSERA” in Codex means installing all skills and the router for the
+user. Explicit skill names or a catalog restrict the selection. An installation
+request authorizes creating missing directories for the selected skills. For a
+project installation, use the explicitly specified project root.
+
+Read [UPDATE.md](https://github.com/TalonSQU/TESSERA/blob/main/UPDATE.en.md) and
+[CATALOG.json](https://github.com/TalonSQU/TESSERA/blob/main/CATALOG.json) at the
+verified annotated catalog tag. Verify independent tags and trees for the
+selected skills as described in UPDATE.md. Use the native Codex installer for
+verified paths or the installer from a verified catalog. Never run scripts from
+unverified main. Compare existing directories with expected files. Skip matches,
+preserve differences and report the conflict as BLOCKED. Use the separate
+UPDATE.md procedure for updates. Verify installed files, report versions and
+the need for a fresh Codex session. Check discovery and application separately.
+
+## Skill selection
+
+| Task | Skill |
+| --- | --- |
+| Repository setup, Git, branches, PR, CI | repository-workflow |
+| Evidence-based project audit | project-audit |
+| Inventory and safe cleanup | project-cleanup |
+| Versioning, commits, release preparation | microversion-release |
+| Research and source verification | deep-research |
+| UI visual direction | design-direction |
+| New project planning | project-bootstrap |
+| Product naming | naming-studio |
+| Capability comparison | capability-discovery |
+| Business value | customer-value-assessment |
+| User-flow parity | flow-parity |
+| Integration operations | integration-operations |
+
+Read the selected skill's SKILL.md and follow project instructions. If a skill
+is missing, report that and continue with available instructions. Do not install
+skills or change the profile without permission. Verify important results
+independently. Respect explicit user choices. Do not run every skill for each task.
