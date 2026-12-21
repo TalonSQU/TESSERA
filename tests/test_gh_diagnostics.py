@@ -121,6 +121,56 @@ class GhDiagnosticTests(unittest.TestCase):
         with mock.patch.object(c.subprocess, "run", return_value=run):
             self.assertEqual(c.gh_transport(pathlib.Path(sys.executable).absolute())(""), {"ok": True})
 
+    def test_tag_phase_wrappers_are_reported_without_raw_values(self):
+        for message, phase in (
+            ('could not resolve version: tag "private-ref" not found in owner/repo: private', "REF_TAG_LOOKUP"),
+            ('could not resolve version: could not dereference annotated tag "private-ref": private', "REF_TAG_DEREFERENCE"),
+            ('could not resolve version: unknown private wrapper', "REF"),
+        ):
+            self.assertEqual(c.gh_failure_code("REMOTE_INSTALL_TAG_FAILED", self.result(message)),
+                             "REMOTE_INSTALL_TAG_FAILED_PHASE_REPORTED_" + phase)
+        message = ('could not resolve version: tag "private-ref" not found in owner/repo: detail\n'
+                   'could not resolve version: could not dereference annotated tag "private-ref": detail')
+        self.assertEqual(c.gh_failure_code("REMOTE_INSTALL_TAG_FAILED", self.result(message)),
+                         "REMOTE_INSTALL_TAG_FAILED_UNCLASSIFIED")
+        self.assertEqual(c.gh_failure_code("REMOTE_INSTALL_TAG_FAILED", self.result(
+            'could not resolve version: tag "private-ref" not found in owner/repo: detail (HTTP 403)')),
+            "REMOTE_INSTALL_TAG_FAILED_HTTP_REPORTED_403")
+
+    def test_failed_response_diagnostics_are_bounded_and_redacted(self):
+        for status, headers, classification, counters in (
+            (403, b"X-RateLimit-Remaining: 0\r\nX-RateLimit-Reset: 123\r\n",
+             "PRIMARY_LIMIT_REPORTED", {"remaining": 0, "reset": 123}),
+            (429, b"Retry-After: 30\r\n", "RATE_LIMIT_REPORTED", {"retry_after": 30}),
+            (403, b"Retry-After: 30\r\n", "COOLDOWN_REPORTED", {"retry_after": 30}),
+            (403, b"Retry-After: 1\r\nRetry-After: 2\r\n", "UNKNOWN", {}),
+            (403, b"Retry-After: private\r\n", "UNKNOWN", {}),
+            (403, b"", "RATE_OR_ACCESS_UNKNOWN", {}),
+        ):
+            run = self.result(f"gh: private (HTTP {status})")
+            run.stdout = (f"HTTP/2 {status}\r\n".encode() + headers +
+                          b"Authorization: private\r\n\r\nprivate")
+            output = io.StringIO()
+            with mock.patch.object(c.subprocess, "run", return_value=run), contextlib.redirect_stderr(output):
+                with self.assertRaises(c.CatalogError) as error:
+                    c.gh_transport(pathlib.Path(sys.executable).absolute())("git/ref/heads/main")
+            line = output.getvalue().strip()
+            self.assertNotIn("private", line)
+            self.assertEqual(json.loads(line.removeprefix("GH_HTTP_DIAGNOSTIC: ")),
+                             {"status": status, "endpoint": "REF", "classification": classification,
+                              "retry_authorized": False, **counters})
+            self.assertEqual(str(error.exception), f"CATALOG_API_FAILED_HTTP_REPORTED_{status}"
+                             f"_ENDPOINT_REF_LIMIT_{classification}")
+
+    def test_mismatched_http_does_not_emit_diagnostics(self):
+        run = self.result("gh: private (HTTP 429)")
+        run.stdout = b"HTTP/2 403\r\nX-RateLimit-Remaining: 0\r\n\r\nprivate"
+        output = io.StringIO()
+        with mock.patch.object(c.subprocess, "run", return_value=run), contextlib.redirect_stderr(output):
+            with self.assertRaises(c.CatalogError):
+                c.gh_transport(pathlib.Path(sys.executable).absolute())("")
+        self.assertEqual(output.getvalue(), "")
+
     def test_transport_timeout_and_launch_failure(self):
         for exc, suffix in ((subprocess.TimeoutExpired(["private-path"], 20), "TIMEOUT"),
                             (OSError("private-path"), "PROCESS_UNAVAILABLE")):

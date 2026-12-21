@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.12
+
+- Read-only REST observation adapter, identity and page checks. Native transport and acceptance pending.
+
 ## 0.0.11 — Added task snapshot builder
 
 - Repository Workflow 0.0.11: canonical snapshot of two normalized GitHub issue/PR observations, completeness, identity and drift checks, explicit task assignments, existing plan_cycle. 10/10 targeted Linux tests and actual bounded pilot with 23 issues + 1 PR; full CI pending. Not a network collector, lock or authorization. #162 #183.

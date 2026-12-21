@@ -1,0 +1,58 @@
+name: Проверка сборщика GitHub CLI
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/collect-cli-pilot.yml'
+      - 'tools/check_collect_cli_pilot.py'
+      - 'skills/repository-workflow/scripts/**'
+      - 'skills/repository-workflow/tests/test_github_observation.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+
+jobs:
+  windows_collect_cli:
+    if: >-
+      ${{ github.repository == 'TalonSQU/TESSERA' &&
+          ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) ||
+           (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')) }}
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.14'
+      - name: Проверить сборщик в Windows
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECKED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ((git rev-parse HEAD) -ne $env:CHECKED_SHA) { throw 'SHA mismatch' }
+          $stage = Join-Path $env:RUNNER_TEMP 'tessera-collect-gh-2.106.1'
+          if (Test-Path -LiteralPath $stage) { throw 'Fixture directory already exists' }
+          New-Item -ItemType Directory -Path $stage | Out-Null
+          try {
+            $archive = Join-Path $stage 'gh.zip'
+            curl.exe --fail --location --silent --show-error --retry 2 --connect-timeout 10 --max-time 120 --proto '=https' --proto-redir '=https' --output $archive https://github.com/cli/cli/releases/download/v2.106.1/gh_2.106.1_windows_amd64.zip
+            if ($LASTEXITCODE -ne 0) { throw 'gh download failed' }
+            if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant() -ne '13a7ffb0aee8d0a172a6749916dd6d7b6b5013d4c3b08ef0533c6be769f61425') { throw 'gh checksum mismatch' }
+            Expand-Archive -LiteralPath $archive -DestinationPath $stage
+            $bins = @(Get-ChildItem -LiteralPath $stage -Filter gh.exe -Recurse -File)
+            if ($bins.Count -ne 1) { throw 'Unexpected gh archive layout' }
+            $env:PATH = "$($bins[0].DirectoryName);$env:PATH"
+            python -B tools/check_collect_cli_pilot.py
+            if ($LASTEXITCODE -ne 0) { throw 'Collector pilot blocked' }
+          } finally {
+            Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction Stop
+          }
