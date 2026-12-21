@@ -102,6 +102,19 @@ def included_paths(root: pathlib.Path) -> list[pathlib.Path]:
                     if f.is_symlink() or not f.is_file() or f.suffix != suffix:
                         raise PackageError("PACKAGE_RUNTIME_FILE_INVALID")
                     result.append(rel / dirname / f.name)
+        if child.name == "design-direction":
+            bundle = child / "assets" / "ui-workbench"
+            if bundle.exists():
+                for directory in (child / "assets", bundle, bundle / "components"):
+                    if directory.is_symlink() or not directory.is_dir():
+                        raise PackageError("PACKAGE_RUNTIME_DIRECTORY_INVALID")
+                files = [bundle / "catalog.json", *sorted((bundle / "components").iterdir())]
+                for f in files:
+                    if (f.is_symlink() or not f.is_file() or
+                            not re.fullmatch(r"catalog\.json|components/[a-z0-9-]+\.tsx",
+                                             f.relative_to(bundle).as_posix())):
+                        raise PackageError("PACKAGE_RUNTIME_FILE_INVALID")
+                    result.append(f.relative_to(root))
     if not count:
         raise PackageError("PACKAGE_NO_SKILLS")
     return sorted(result, key=lambda p: p.as_posix())

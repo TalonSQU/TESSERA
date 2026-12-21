@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.87
+
+- Design Direction 0.0.5: local UI search through MCP and source verification. #164.
+
 ## 0.1.86
 
 - Added a one-request Codex installation route and skill selection examples.
