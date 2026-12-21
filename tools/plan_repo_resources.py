@@ -15,6 +15,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from plan_team_work import MAX_TASKS, plan_team_work
 from plan_tasks import MAX_BYTES, PlanError, plan, require, unique_pairs
+from pr_cycle_evidence import measure
 
 REPO_ID = re.compile(r"[1-9][0-9]{0,19}\Z")
 REF_RESOURCE = re.compile(r"repo-[1-9][0-9]{0,19}-refs\Z", re.I)
@@ -73,15 +74,18 @@ def project(data, max_active=2):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--tasks", type=Path, required=True)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--tasks", type=Path)
+    mode.add_argument("--timeline", type=Path, help="supplied PR timeline JSON array")
     parser.add_argument("--max-active", type=int, default=2)
     args = parser.parse_args()
     try:
-        with args.tasks.open("rb") as source:
+        with (args.timeline or args.tasks).open("rb") as source:
             raw = source.read(MAX_BYTES + 1)
         require(len(raw) <= MAX_BYTES, "PLAN_SIZE")
-        result = project(json.loads(raw, object_pairs_hook=unique_pairs), args.max_active)
-    except (OSError, UnicodeError, ValueError, TypeError) as exc:
+        data = json.loads(raw, object_pairs_hook=unique_pairs)
+        result = measure(data) if args.timeline else project(data, args.max_active)
+    except (OSError, UnicodeError, ValueError, TypeError, RecursionError) as exc:
         print(str(exc) if isinstance(exc, PlanError) else "REF_PLAN_INPUT_INVALID", file=sys.stderr)
         return 1
     print(json.dumps(result, ensure_ascii=False, sort_keys=True))

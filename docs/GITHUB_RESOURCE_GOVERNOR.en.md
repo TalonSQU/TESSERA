@@ -34,3 +34,12 @@ Run: `python -B tools/review_governor_queue.py --snapshot <private-snapshot.json
 Local integrated Python 3.13.5 pilot: 62/62 methods PASS (12 classifier + 18 HTTP adapter including 2 loopback + 17 quota + 15 composition/CLI), 960 budget combinations, 128 tasks / 127 refusals with offline fallback, 12 ref-write classes, no external API or new packages. Repeated 62/62; all ten source/test blobs match local files. Full exact-source CI pending. Actual derived snapshot 24 rows / 20 Issues: history CI conflict deferred integration and selected independent directions; counterfactual completed CI with UNKNOWN scope still WAIT_SCOPE. Advisory self-use, not a real reservation. Private snapshots/paths/reports not published. Next GR04: actual observations in two authorized projects and a separate coordinator, not another speculative model. #176 #162 #165 #183.
 
 Sources: [GitHub REST limits](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api), [best practices](https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api), [Actions concurrency](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency), [RFC 9110 Retry-After](https://datatracker.ietf.org/doc/html/rfc9110#section-10.2.3). Do not substitute documented defaults for observed scope.
+
+
+## R7 timeline evidence
+
+`tools/pr_cycle_evidence.py:measure` accepts a supplied PR timeline and measures the interval from an explicit ready_for_review event to merged. A conversion to draft resets readiness. Missing events and ambiguous ordering remain UNKNOWN. A merge is not proof of product acceptance. A PR opened ready may lack an explicit readiness event and is therefore excluded. The caller must establish repository/PR identity, complete pagination and provenance. This helper performs no network calls.
+
+GitHub documents [event types](https://docs.github.com/en/rest/using-the-rest-api/issue-event-types) and [workflow runs](https://docs.github.com/en/rest/actions/workflow-runs). Collect run attempts, job times, quota observations and acceptance separately. Three comparable accepted cycles are still required for R7. No throughput or quota conclusion follows from this interval alone.
+
+Run `python tools/plan_repo_resources.py --timeline timeline.json` to measure a supplied JSON array. Use `--tasks` for the existing planning mode. Input is bounded by the existing JSON size limit. Neither mode performs network calls or authorizes execution.
