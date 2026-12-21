@@ -2,6 +2,10 @@
 
 [Русский — оригинал](ROADMAP.md) | **English — translation**
 
+### 2026-12-21 — GitHub CLI collection pilot (#251)
+
+A bounded Windows Actions pilot uses a pinned gh version and read-only permissions. Two observations feed the existing snapshot builder. Policy is synthetic and execution is unauthorized. Windows verification, Codex activation and atomicity require separate evidence.
+
 ### 2026-12-21 — GitHub and history diagnostics (#176)
 
 Added bounded diagnostics for matching 403/429 statuses from the same response, including allowed counters and endpoint category. Known gh 2.106.1 wrappers distinguish tag lookup from dereference. History mismatches report differing field names only. Mandatory checks remain in force and diagnostics grant no retry authority. Full CI and native acceptance require separate verification. Next measure actual cycles and quotas under R6–R9 in [#176](https://github.com/TalonSQU/TESSERA/issues/176).

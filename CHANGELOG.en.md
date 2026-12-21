@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.88
+
+- Repository Workflow 0.0.12: GitHub observation through gh and a bounded Windows pilot. #251.
+
 ## 0.1.87
 
 - Design Direction 0.0.5: local UI search through MCP and source verification. #164.
