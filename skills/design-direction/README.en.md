@@ -2,7 +2,7 @@
 
 [Русский — оригинал](README.md) | **English — translation**
 
-Portable skill 0.0.7 for project-specific visual direction and implementation in the existing stack. [Instructions](SKILL.md) · [Contract](references/CONTRACT.en.md) · [Changelog](CHANGELOG.en.md).
+Portable skill 0.0.8 for project-specific visual direction and implementation in the existing stack. [Instructions](SKILL.md) · [Contract](references/CONTRACT.en.md) · [Changelog](CHANGELOG.en.md).
 
 [Visual polish](references/VISUAL_REVIEW.en.md) improves existing screens and checks supplied screenshot coverage and hashes. Quality assessment requires viewing the screens and testing journeys.
 

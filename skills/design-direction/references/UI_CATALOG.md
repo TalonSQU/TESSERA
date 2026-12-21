@@ -2,6 +2,23 @@
 
 [English](UI_CATALOG.en.md)
 
+## Локальный CLI и шаблоны
+
+Из корня навыка запусти `python -B scripts/ui_tool.py doctor` для проверки хешей и сборки всех шаблонов. Команды `templates`, `search`, `get`, `plan`, `build` и `compose` возвращают JSON. Например
+
+```text
+python -B scripts/ui_tool.py templates
+python -B scripts/ui_tool.py search "поиск" --stack react
+python -B scripts/ui_tool.py build search-results --name SearchPage --target src/SearchPage.tsx
+python -B scripts/ui_tool.py build metrics-overview --name MetricsPage --target src/MetricsPage.tsx
+```
+
+`build` возвращает TSX экрана и проверенные исходники с предлагаемыми путями. Файлы не записываются. Шаблоны показывают композицию, а бизнес-логику добавляет принимающий проект. Проверь конфликты путей, типы и реальные сценарии перед применением.
+
+`compose --spec <file>` принимает JSON с полями `name`, `target`, `items` по контракту `ui_compose`. `tokens --contract <file> --expect <scope>` выводит CSS из существующего цветового контракта; проверка области требует отдельного ожидаемого снимка. При ошибке CLI завершает работу с кодом 2. Для своего каталога передай `--catalog <file> --root <dir>` перед командой. Каталог может содержать необязательный массив `templates` с полями `id`, `name`, `description`, `items`.
+
+Через MCP доступны также `ui_templates` и `ui_build` с тем же результатом. Встроенный каталог содержит шесть компонентов и два шаблона.
+
 Если MCP `tessera_ui` подключён, используй `ui_search` для поиска по задаче и стеку, `ui_get` для получения исходника и `ui_plan` для предварительного плана. `ui_compose` создаёт предложение React TSX из выбранных компонентов. Проверь типы и реальные сценарии перед интеграцией. Проверяй фактический путь, права, зависимости и состояние Git перед записью. Передавай в `existing_paths` только наблюдаемые пути. Ответ плана охватывает только переданный список.
 
 Сервер запускается из `scripts/ui_mcp.py` и по умолчанию использует каталог из `assets/ui-workbench` установленного навыка. Для своего каталога передай вместе `--catalog` и `--root`. Каталог JSON версии 1 содержит `components` с полями `id`, `name`, `description`, `stack`, `tags`, `path`, `sha256`, `license`, `source`. Исходник проверяется по SHA-256 при получении. Указывай доверенный каталог и корень. Лицензия и происхождение в каталоге заявлены его автором. Инструмент не выполняет код и не пишет в проект.

@@ -58,6 +58,115 @@
       "license": "MIT",
       "source": "TESSERA original example",
       "export_name": "Disclosure"
+    },
+    {
+      "id": "action-button",
+      "name": "Action button",
+      "description": "Primary action button with disabled state",
+      "stack": "react",
+      "tags": [
+        "button",
+        "action",
+        "primary",
+        "кнопка",
+        "действие"
+      ],
+      "path": "components/action-button.tsx",
+      "sha256": "65c1d64d2267288d2343866fce01bbd6744402592d762cc02b8875c5e19f6b12",
+      "license": "MIT",
+      "source": "TESSERA original example",
+      "export_name": "ActionButton"
+    },
+    {
+      "id": "status-message",
+      "name": "Status message",
+      "description": "Inline status feedback and information",
+      "stack": "react",
+      "tags": [
+        "status",
+        "feedback",
+        "message",
+        "статус",
+        "уведомление"
+      ],
+      "path": "components/status-message.tsx",
+      "sha256": "241fc0d6646c4fdb6c6d69b79ff6041d944ede92839f11a269b9d48c4e857214",
+      "license": "MIT",
+      "source": "TESSERA original example",
+      "export_name": "StatusMessage"
+    },
+    {
+      "id": "stat-card",
+      "name": "Stat card",
+      "description": "Labelled metric and optional detail",
+      "stack": "react",
+      "tags": [
+        "metric",
+        "stat",
+        "dashboard",
+        "метрика",
+        "показатель"
+      ],
+      "path": "components/stat-card.tsx",
+      "sha256": "7a5467341a4b5f2635ccc15e080f37f394563ef573c63d05ee560cddae0a3582",
+      "license": "MIT",
+      "source": "TESSERA original example",
+      "export_name": "StatCard"
+    }
+  ],
+  "templates": [
+    {
+      "id": "search-results",
+      "name": "Search results",
+      "description": "Search field and empty results state",
+      "items": [
+        {
+          "id": "search-filter",
+          "path": "src/components/SearchFilter.tsx",
+          "props": {
+            "label": "Search"
+          },
+          "state": ""
+        },
+        {
+          "id": "empty-state",
+          "path": "src/components/EmptyState.tsx",
+          "props": {
+            "title": "No results",
+            "description": "Try another search."
+          }
+        }
+      ]
+    },
+    {
+      "id": "metrics-overview",
+      "name": "Metrics overview",
+      "description": "Metric, status feedback and primary action",
+      "items": [
+        {
+          "id": "stat-card",
+          "path": "src/components/StatCard.tsx",
+          "props": {
+            "label": "Total",
+            "value": "0"
+          }
+        },
+        {
+          "id": "status-message",
+          "path": "src/components/StatusMessage.tsx",
+          "props": {
+            "title": "Ready",
+            "message": "No pending changes."
+          }
+        },
+        {
+          "id": "action-button",
+          "path": "src/components/ActionButton.tsx",
+          "props": {
+            "label": "Continue"
+          }
+        }
+      ]
     }
   ]
 }

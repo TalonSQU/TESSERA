@@ -44,7 +44,7 @@ class ProtocolTests(unittest.TestCase):
         self.assertEqual(response["result"]["protocolVersion"], "2025-11-25")
         self.assertIn("error", self.send(request("tools/list")))
         self.assertIsNone(self.send(INITIALIZED))
-        self.assertEqual(len(self.send(request("tools/list"))["result"]["tools"]), 4)
+        self.assertEqual(len(self.send(request("tools/list"))["result"]["tools"]), 6)
         self.assertIn("error", self.send(INIT))
         self.assertIn("error", self.send(request("tools/list", {"cursor": "bad"})))
 

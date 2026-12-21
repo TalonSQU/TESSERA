@@ -20,6 +20,11 @@ class ExampleTests(unittest.TestCase):
                  "--target-root", str(target), "--skill", "design-direction", "--apply"],
                 capture_output=True, text=True, check=False)
             self.assertEqual(install.returncode, 0, install.stderr)
+            doctor = subprocess.run(
+                [sys.executable, "-B", str(target / "design-direction/scripts/ui_tool.py"), "doctor"],
+                cwd=tmp, capture_output=True, text=True, check=False)
+            self.assertEqual(doctor.returncode, 0, doctor.stderr)
+            self.assertEqual(json.loads(doctor.stdout)["templates"], 2)
             messages = [
                 {"jsonrpc": "2.0", "id": 1, "method": "initialize",
                  "params": {"protocolVersion": "2025-11-25", "capabilities": {},
@@ -27,6 +32,9 @@ class ExampleTests(unittest.TestCase):
                 {"jsonrpc": "2.0", "method": "notifications/initialized"},
                 {"jsonrpc": "2.0", "id": 2, "method": "tools/call",
                  "params": {"name": "ui_get", "arguments": {"id": "search-filter"}}},
+                {"jsonrpc": "2.0", "id": 3, "method": "tools/call",
+                 "params": {"name": "ui_build", "arguments": {
+                     "id": "metrics-overview", "name": "MetricsPage", "target": "src/MetricsPage.tsx"}}},
             ]
             process = subprocess.run(
                 [sys.executable, "-B", str(target / "design-direction/scripts/ui_mcp.py")],
@@ -36,11 +44,15 @@ class ExampleTests(unittest.TestCase):
             responses = [json.loads(line) for line in process.stdout.splitlines()]
             component = json.loads(responses[1]["result"]["content"][0]["text"])
             self.assertIn("export function SearchFilter", component["content"])
+            proposal = json.loads(responses[2]["result"]["content"][0]["text"])
+            self.assertIn("export function MetricsPage", proposal["tsx"])
+            self.assertEqual(len(proposal["files"]), 3)
+            self.assertFalse(proposal["writes"])
 
     def test_examples_are_retrievable_and_plannable(self):
         root = ROOT / "skills/design-direction/assets/ui-workbench"
         catalog = Catalog(root / "catalog.json", root)
-        self.assertEqual(len(catalog.entries), 3)
+        self.assertEqual(len(catalog.entries), 6)
         self.assertEqual(catalog.search("поиск", "react")[0]["id"], "search-filter")
         for id in catalog.entries:
             with self.subTest(id=id):

@@ -7,12 +7,19 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 from ui_catalog import Catalog
 from ui_compose import compose
+from ui_tool import build
 
 VERSION = "2025-11-25"
 SUPPORTED = {VERSION, "2025-06-18", "2025-03-26"}
 MAX_LINE = 64_000
 
 TOOLS = [
+    {"name": "ui_templates", "description": "List local screen templates.",
+     "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False}},
+    {"name": "ui_build", "description": "Propose a template screen and verified component sources without writing files.",
+     "inputSchema": {"type": "object", "properties": {
+         "id": {"type": "string"}, "name": {"type": "string"}, "target": {"type": "string"}},
+         "required": ["id", "name", "target"], "additionalProperties": False}},
     {"name": "ui_search", "description": "Search the explicitly configured local component catalog.",
      "inputSchema": {"type": "object", "properties": {
          "query": {"type": "string"}, "stack": {"type": "string"},
@@ -87,7 +94,9 @@ def dispatch(catalog, msg, state):
             return error(id, -32602, "Invalid tool call parameters")
         name = params.get("name")
         args = params.get("arguments", {})
-        allowed = {"ui_search": ({"query"}, {"query", "stack", "limit"}),
+        allowed = {"ui_templates": (set(), set()),
+                   "ui_build": ({"id", "name", "target"}, {"id", "name", "target"}),
+                   "ui_search": ({"query"}, {"query", "stack", "limit"}),
                    "ui_get": ({"id"}, {"id"}),
                    "ui_plan": ({"id", "target"}, {"id", "target", "existing_paths"}),
                    "ui_compose": ({"name", "target", "items"}, {"name", "target", "items"})}
@@ -97,7 +106,11 @@ def dispatch(catalog, msg, state):
         if not isinstance(args, dict) or not required <= args.keys() or not args.keys() <= permitted:
             return error(id, -32602, "Invalid tool arguments")
         try:
-            if name == "ui_search":
+            if name == "ui_templates":
+                value = catalog.list_templates()
+            elif name == "ui_build":
+                value = build(catalog, **args)
+            elif name == "ui_search":
                 value = catalog.search(**args)
             elif name == "ui_get":
                 value = catalog.get(**args)
