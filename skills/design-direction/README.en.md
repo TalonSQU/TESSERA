@@ -18,4 +18,4 @@ Does not establish originality, authorship, snapshot authenticity/freshness, aut
 
 For implementation status and next steps, consult the repository's Design Direction roadmap when available.
 
-[Visual Studio](references/VISUAL_STUDIO.en.md) documents local review, briefs, textures and video.
+[Visual Toolkit](references/VISUAL_TOOLKIT.en.md) documents local review, briefs, textures and video.

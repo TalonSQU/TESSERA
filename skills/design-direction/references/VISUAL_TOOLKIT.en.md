@@ -1,6 +1,6 @@
-# Visual Studio — local visual tools
+# Visual Toolkit — local visual tools
 
-[Русский — оригинал](VISUAL_STUDIO.md)
+[Русский — оригинал](VISUAL_TOOLKIT.md)
 
 Use for screen audits, redesign and polish. This procedure is part of Design Direction. Tools are optional, local and do not modify application source. HTML findings are review hints and cannot assess rendered quality.
 
@@ -22,7 +22,7 @@ Use a consistent spacing and radius scale from existing tokens for cards and pan
 An image should explain the product. Use authorized real material, an accurate preview or verifiable graphics. Never invent testimonials, logos, metrics or proof. For generation, prepare a brief with subject, lighting, composition, space for text, proportions and exclusions. Verify rights and obtain approval for external transfers or payment. The local helper does not generate images.
 
 ```text
-python -B scripts/visual_studio.py brief --product Inventory --audience Operators --goal "Find stock" --subject "Stock table" --rights unknown --surface dashboard
+python -B scripts/visual_toolkit.py brief --product Inventory --audience Operators --goal "Find stock" --subject "Stock table" --rights unknown --surface dashboard
 ```
 
 JSON contains the brief and declared rights. Owned or licensed is the contributor's declaration. Verify rights separately.
@@ -30,7 +30,7 @@ JSON contains the brief and declared rights. Owned or licensed is the contributo
 ## Source HTML hints
 
 ```text
-python -B scripts/visual_studio.py audit screen.html
+python -B scripts/visual_toolkit.py audit screen.html
 ```
 
 The helper checks a local UTF-8 HTML file up to 2 MiB. Output contains lines and rules for manual review. External styles, dynamic DOM, actual layout and accessibility are outside the check. No findings cannot establish quality.
@@ -54,7 +54,7 @@ python -B scripts/ui_capture.py --url http://127.0.0.1:3000/ --output <new-absol
 Prepare a JSON brightness matrix of integers 0–255, up to 128×128. The helper prints SVG to stdout. Dots, duotone and glyphs create points, two-color cells or symbols. Colors use six-digit hex. Verify rights to the matrix source. The tool does not convert arbitrary raster files.
 
 ```text
-python -B scripts/visual_studio.py texture matrix.json --mode dots --ink "#111111" --paper "#ffffff"
+python -B scripts/visual_toolkit.py texture matrix.json --mode dots --ink "#111111" --paper "#ffffff"
 ```
 
 Use effects when connected to the product. Check readability, performance and an alternative representation.
@@ -68,7 +68,7 @@ Prepare 2–12 authorized PNG files of identical even dimensions up to 4096 pixe
 ```
 
 ```text
-python -B scripts/visual_studio.py story frames.json --output <new-file.mp4> --encoder <absolute-trusted-ffmpeg-path> --seconds 2
+python -B scripts/visual_toolkit.py story frames.json --output <new-file.mp4> --encoder <absolute-trusted-encoder-path> --seconds 2
 ```
 
 Hashes and headers are checked before local MP4 encoding with cut transitions. Seconds is 1, 2 or 3 per frame. Smooth transitions and narration are absent. The encoder runs only from the explicitly provided path and existing files are never overwritten. Inspect partial output after failure. Review the video and verify rights separately.

@@ -1,6 +1,6 @@
-# Visual Studio — локальные средства визуальной работы
+# Visual Toolkit — локальные средства визуальной работы
 
-[English](VISUAL_STUDIO.en.md)
+[English](VISUAL_TOOLKIT.en.md)
 
 Используй при аудите, редизайне и полировке экрана. Процедура входит в Design Direction. Инструменты необязательны, работают локально и не меняют исходники приложения. Отчёт по HTML даёт подсказки для просмотра, а не оценку готового интерфейса.
 
@@ -22,7 +22,7 @@
 Изображение должно объяснять продукт. Используй разрешённые реальные материалы, точный предпросмотр или проверяемую графику. Не придумывай отзывы, логотипы, показатели и доказательства. Если нужна генерация, подготовь задание с предметом, освещением, композицией, местом для текста, пропорциями и исключениями. Подтверди права и получи разрешение на внешнюю передачу или оплату. Локальный помощник генерацию не выполняет.
 
 ```text
-python -B scripts/visual_studio.py brief --product Inventory --audience Operators --goal "Find stock" --subject "Stock table" --rights unknown --surface dashboard
+python -B scripts/visual_toolkit.py brief --product Inventory --audience Operators --goal "Find stock" --subject "Stock table" --rights unknown --surface dashboard
 ```
 
 JSON содержит текст задания и заявленный статус прав. Значение owned или licensed является заявлением исполнителя, проверка прав выполняется отдельно.
@@ -30,7 +30,7 @@ JSON содержит текст задания и заявленный стат
 ## Подсказки по исходному HTML
 
 ```text
-python -B scripts/visual_studio.py audit screen.html
+python -B scripts/visual_toolkit.py audit screen.html
 ```
 
 Помощник проверяет отдельный локальный UTF-8 HTML до 2 МиБ. Вывод содержит строки и правила для ручной проверки. Внешние стили, динамический DOM, фактическое расположение и доступность не оцениваются. Отсутствие находок не доказывает качество.
@@ -54,7 +54,7 @@ python -B scripts/ui_capture.py --url http://127.0.0.1:3000/ --output <new-absol
 Подготовь JSON-матрицу яркости из целых значений 0–255, до 128×128. Помощник выводит SVG в stdout. Режимы dots, duotone и glyphs создают точки, двухцветные ячейки или символы. Цвета задаются шестизначным hex. Источник матрицы должен иметь разрешённые права. Функция не преобразует произвольные растровые файлы.
 
 ```text
-python -B scripts/visual_studio.py texture matrix.json --mode dots --ink "#111111" --paper "#ffffff"
+python -B scripts/visual_toolkit.py texture matrix.json --mode dots --ink "#111111" --paper "#ffffff"
 ```
 
 Эффект уместен при ясной связи с продуктом. Проверяй читаемость, производительность и альтернативное представление.
@@ -68,7 +68,7 @@ python -B scripts/visual_studio.py texture matrix.json --mode dots --ink "#11111
 ```
 
 ```text
-python -B scripts/visual_studio.py story frames.json --output <new-file.mp4> --encoder <absolute-trusted-ffmpeg-path> --seconds 2
+python -B scripts/visual_toolkit.py story frames.json --output <new-file.mp4> --encoder <absolute-trusted-encoder-path> --seconds 2
 ```
 
 Кадры проверяются по хешам и заголовкам, затем кодируются локально в MP4 с переходами-срезами. Значение seconds — 1, 2 или 3 секунды на кадр. Плавные переходы и озвучивание отсутствуют. Кодировщик запускается только по явно указанному пути, результат не перезаписывает существующий файл. При ошибке проверь частичный выходной файл. Просмотри видео и проверь права отдельно.

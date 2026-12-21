@@ -153,4 +153,4 @@ To resume, ask “Continue Design Direction from docs/DESIGN_DIRECTION_ROADMAP.m
 
 ## Candidate 0.0.8
 
-[Visual Studio](../skills/design-direction/references/VISUAL_STUDIO.en.md) adds local source hints, language guidance, briefs, SVG textures, full-page capture and cut-based video. Remote capture, automatic image generation and smooth video transitions remain unavailable. Browser and encoder trials use synthetic inputs. Recheck CI and client activation before acceptance.
+[Visual Toolkit](../skills/design-direction/references/VISUAL_TOOLKIT.en.md) adds local source hints, language guidance, briefs, SVG textures, full-page capture and cut-based video. Remote capture, automatic image generation and smooth video transitions remain unavailable. Browser and encoder trials use synthetic inputs. Recheck CI and client activation before acceptance.

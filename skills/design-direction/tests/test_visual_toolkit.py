@@ -8,7 +8,7 @@ import sys
 import tempfile
 import unittest
 
-SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "visual_studio.py"
+SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "visual_toolkit.py"
 
 
 def run_tool(*args):
