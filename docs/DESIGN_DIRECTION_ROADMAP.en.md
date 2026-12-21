@@ -6,9 +6,9 @@
 
 Help the agent improve real interfaces while preserving product purpose, identity, accessibility and working flows. Results must be verifiable in the target stack. The skill supports new concepts and bounded changes to existing screens. When installed and discovered by the client, its description can guide selection. Verify actual activation in a new session.
 
-As of 21 December 2026 the candidate is PR #258, branch `feature/visual-review-evidence`, based on `feature/ui-catalog-ranked-search` (PR #254). The candidate before this documentation update was `65ad6ce49f89a9fb4faa55f661ec48a0d6f869b8`. The SHA changes with subsequent commits. Recheck current heads, base, CI, versions and open PRs before resuming. This snapshot does not establish current GitHub state.
+As of 21 December 2026 the foundation is integrated in `main` at `84f152403f7aacfde45a4c9d7e375a8bc3117f4f`, catalog version 0.1.92, Design Direction 0.0.7. PRs #254, #258 and #255 were merged. CI run 50741882857 succeeded. This establishes CI evidence for that commit. It does not establish automatic activation in a new Codex session. Recheck current refs, CI and versions before continuing.
 
-The owner's original local branch contained unfinished changes. Preserve them. The candidate was prepared separately. Merge, release, tags and profile installation follow the project's authorization and procedures. Overall candidate CI failed. Remote installation of an older tag and historical shard reconciliation produced the same error codes on the base. Windows, secret checks and both historical shards passed. The aggregate gate remains red.
+The owner's local working branch contained unfinished changes. Preserve them and inspect worktrees before taking action.
 
 ## User needs and boundaries
 
@@ -19,6 +19,8 @@ The owner's original local branch contained unfinished changes. Preserve them. T
 - External transfer, paid generation and publication require appropriate authorization. Exclude personal data and secrets from evidence.
 
 ## Prepared capabilities
+
+Historical preparation snapshot. Check current sources and the coverage map below for present status.
 
 | Area | State | Evidence and limits |
 | --- | --- | --- |
@@ -117,9 +119,9 @@ Define criteria and scoring before the trial. Include primary task completion, f
 
 The order reflects dependencies. Reassess the need and available inputs before each stage. Revise priorities when user needs change.
 
-### DD01 — finish candidate integration
+### DD01 — foundation integration
 
-State PARTIAL. Check PR #254 and #258, exact SHAs, root and skill versions and tags. Investigate the old remote installation failure and historical witness reconciliation separately from design changes. Record reproduction on the base SHA. Fix shared infrastructure in a separate change with its own checks. After the base is accepted, recalculate the candidate version and check conflicts. Repeat mandatory CI on the exact HEAD. Acceptance requires all gates green or an explicit blocker without a release claim.
+State MERGED. PRs #254, #258 and #255 were merged. The CI run above verified the stated `main` commit. Recheck current HEAD and mandatory gates before new changes.
 
 ### DD02 — verify discovery and portability
 
@@ -141,12 +143,66 @@ State NOT_STARTED. Assess remote viewing, native windows, asset generation and v
 
 State NOT_STARTED. After the pilot compare quality, regressions, time and cost against predefined criteria. Check RU/EN documentation, compatibility and security when browser behavior changes. Record a decision to continue, simplify or stop. Avoid features without demonstrated value. Update this roadmap and the existing debt register as evidence changes.
 
+
+## Visual development coverage
+
+The comparative audit on 21 December 2026 covered instructions, references, direction catalogs, selection algorithms, static and browser checks, capture, asset generation, installation and test fixtures. The source snapshot was `04977e15f3dfd6ee4b74c887dac3eb52665d6c92`. The review examined 69 text files and scripts, including the theme index, sample themes and 21 page structures. Remaining images and every theme variant were not assessed byte by byte. External scripts were not executed.
+
+The map below records applicability. PARTIAL means TESSERA has a related capability with the stated gaps. PLANNED identifies a development task with acceptance criteria. OPTIONAL requires a separate risk and cost decision. A task establishes a plan, while code and tests establish implementation.
+
+| Capability | State and existing foundation | Next action and acceptance |
+|---|---|---|
+| Preflight | PARTIAL, Design Direction and Project Audit | DD07: record tokens, fonts, stack, motion, permitted files and conflicting constraints with sources. Recheck snapshot freshness on repeated runs. |
+| Brief | PARTIAL, research reference | DD07: collect audience, task, material and tone once. Mark inferred preferences as assumptions. Facts and rights need sources. |
+| Scope selection | PLANNED | DD07: distinguish a page, app screen, component, audit and polish. Verify that first-screen marketing rules do not apply to tables and forms. |
+| Direction and identity | PARTIAL, design contract | DD08: preserve approved tokens and constraints, document permitted changes and alternatives, stop conflicting changes. |
+| Visual directions | PLANNED | DD08: create a small set of independently authored profiles with palette, type, surfaces, motion and scope. Check compatibility and rights. Expand after the pilot. |
+| Selection and variety | PLANNED | DD08: rank profiles deterministically against the brief and stack, considering recent decisions in a local log. Return reasons and allow manual choice. Locked systems take precedence. |
+| Composition and structure | PARTIAL, scenario research | DD08: describe independent structures by page purpose, navigation, final action and actual material. Check that distinct tasks avoid the same default template. |
+| Genre and working screens | PLANNED | DD07: distinguish public pages from working interfaces. Check density, tables, filters, URL state and confirmation of destructive actions. |
+| First viewport | PARTIAL, visual review | DD09: evaluate hierarchy, primary action, visibility at target sizes and content. Apply text budgets contextually. |
+| Contrast, colour and type | PARTIAL, design_contract.py | DD09: extend checks to an agreed CSS subset and selected states. Review both themes, fonts, wrapping, zoom and manual exceptions. |
+| Accessibility | PARTIAL, manual acceptance | DD09: check keyboard operation, visible focus, labels, target size, errors and reduced motion. Limit automated results to observed properties. |
+| Component states | PARTIAL, local UI catalog | DD09: cover applicable default, hover, focus, active, disabled, loading, error and success states. Add an interactive preview and negative tests. |
+| Forms and feedback | PARTIAL | DD09: associate messages with fields and actual request outcomes. Test re-entry, cancellation, pending, failure and missing handlers. |
+| Styles and export | PARTIAL, token contract | DD08: prepare a verified export for the target stack while preserving existing names. Check collisions, dependencies and unintended overwrites. |
+| Responsiveness | PARTIAL, viewport capture | DD09: check narrow and wide windows, long text, zoom and overflow. Account for tables and embedded regions. |
+| Motion | PARTIAL, motion_contract.py | DD09: check transition properties, reduced motion and content visibility without scripts. Evaluate scroll effects and textures against purpose and budget. |
+| Charts and figures | PARTIAL, FIGURES | DD10: check chart form against data, labels, units, source, accessible representation and interaction. Avoid invented metrics. |
+| Real material | PARTIAL, Asset Pack and capture | DD10: prefer authorized captures of the working product, recording rights, state and provenance. Label mockups as examples. Plan replacement and privacy review. |
+| Static checks | PLANNED | DD09: analyze a bounded CSS/HTML/TSX subset locally and list supported syntax. Separate mandatory defects, contextual warnings and craft questions. Add positive and negative fixtures. |
+| Browser checks | PARTIAL, ui_capture.py and visual_review.py | DD10: extend authorized local capture, verify actual readiness and states, record blocked requests. Inspect screenshots and flows separately. |
+| Justified exceptions | PLANNED | DD09: record rule, scope, evidence, reason and review date. Mandatory defects cannot be waived. Test fabricated and repeated records. |
+| Polish and audit | PARTIAL, VISUAL_REVIEW | DD10: audit reports findings without writes. Polish preserves structure and behavior. Deep redesign requires a separate scope and authorization. Test all three modes. |
+| Independent review | PARTIAL, visual_review.py | DD11: review the first viewport and final flow in fresh context, document findings and verify fixes. Label self-review when independence is unavailable. |
+| Decision history | PLANNED | DD11: retain direction, rejected alternatives, versions, evidence and outcomes. Bound local log size and exclude secrets and automatic uploads. |
+| Visual draft | OPTIONAL | DD12: assess composition review using an authorized draft. External generation needs separate permission for transfer, cost and retention. |
+| Brand context | PARTIAL, research and contract | DD08: accept an approved local package with dates and sources. Request confirmation for conflicts or stale data. Network collection is off by default. |
+| Reusable components | PARTIAL, UI catalog | DD09: preview applicable states and integration examples, checking stack and rights. Never execute generated code automatically. |
+| Speed modes | PLANNED | DD11: bound captures and review rounds by risk. Record skipped checks. Mandatory requirements remain mandatory. |
+| Installation and extensions | PARTIAL, standard skill distribution | DD12: verify installed skill compatibility and manual connection. Assess automatic hooks separately with explicit permission, rollback and conflict checks. |
+| Reference integrity | PLANNED | DD11: check links, versions and correspondence between rules and tests. Review stale examples and source availability separately. |
+| Licensing and provenance | PARTIAL, Asset Pack and catalog | DD12: review rights for each source and asset. Author new profiles and examples independently. Review external photos, fonts and generation before use. |
+| User value | PLANNED, DD03 | DD11: compare identical tasks on a holdout set by task completion, defects, time, cost and blinded review. Insufficient evidence leaves the result inconclusive. |
+
+### DD07–DD12
+
+1. **DD07 — context and scope.** Describe inputs and mode selection in the existing procedure. Accept new pages, existing screens, components, read-only audits and conflicting constraints.
+2. **DD08 — direction and composition.** After DD07, build a small set of original profiles and deterministic selection. Test repeatability, locked systems, manual selection, missing history and incompatible stacks. Verify export separately.
+3. **DD09 — bounded static checks.** Define supported syntax and rules. Start with tokens, transitions, focus and reduced motion. Report contextual preferences as warnings. Test false positives, exceptions and unsupported syntax.
+4. **DD10 — real states.** Bind captures to an independent state list, protect data and retain network restrictions. Test failure, incomplete loading and preservation of behavior. Accept authorized manual material for native screens.
+5. **DD11 — review and history.** Evaluate a bounded independent review cycle, decision log and DD03 pilot. Record unresolved findings and costs. Reconsider rules without measurable benefit.
+6. **DD12 — evidence-based extensions.** Assess visual drafts, external material and optional hooks for cost, rights, privacy and reversibility. Decline extensions without demonstrated value or authorization.
+
+### Transfer boundaries
+
+Implement decisions independently within the existing architecture. Images, fonts, text and code require individual rights and provenance checks. Rigid aesthetic bans, fixed word budgets and mandatory rotation are context dependent. External paid services, network access and profile changes remain off by default. Coverage is bounded by the snapshot and reviewed texts.
+
 ## Next session
 
-1. Open AGENTS.md and apply Repository Workflow. Check Git status, worktrees, current base and remote refs through the project's approved route. Preserve unfinished owner work.
-2. Check PR #254 and #258, current SHAs and CI. Do not transfer a prior PASS to a new HEAD. Resolve DD01 without bypassing gates.
-3. Read the main SKILL.md, VISUAL_REVIEW and this roadmap. Check catalog version and dependency boundaries. File presence cannot establish installation or release.
-4. After integration proceed to DD02 and DD03. Choose a minimal pilot and record evidence. If blocked, continue independent checks or documentation.
-5. Update statuses, SHAs, results and the next action here. Keep evidence free of secrets and personal paths. Follow microversion and project verification rules when finishing.
+1. Read AGENTS.md and apply Repository Workflow. Check Git status, worktrees, refs, versions and CI. Preserve owner changes.
+2. Read this roadmap, SKILL.md and VISUAL_REVIEW. Check actual implementation and dependencies. DD02 verifies activation in a new session, and DD03 defines the comparative pilot.
+3. Start DD07 with scope and context selection. Verify acceptance before DD08. Independent checks can run in parallel.
+4. Update states, SHAs, results and the next action. Run project gates and follow microversion rules. Exclude secrets and personal paths.
 
-To resume, ask “Continue Design Direction from docs/DESIGN_DIRECTION_ROADMAP.md at the first available stage.” The current session can end after this handoff.
+To resume, ask “Continue Design Direction from docs/DESIGN_DIRECTION_ROADMAP.md at the first available stage.”
