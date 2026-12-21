@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.86
+
+- Added a one-request Codex installation route and skill selection examples.
+
 ## 0.1.85
 
 - Added bounded diagnostics for failed GitHub requests and tag resolution phases.
