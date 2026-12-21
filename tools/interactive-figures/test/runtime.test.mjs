@@ -130,3 +130,36 @@ test('custom figures can replace and clear their scene', () => {
   assert.equal(svg.children.length, 15);
   figure.destroy();
 });
+
+test('themes and captions update without repeating identical descriptions', () => {
+  const { host, frames } = environment();
+  const captions = [];
+  const fig = mount(host, { theme: 'dark', onRead: text => captions.push(text) });
+  const svg = host.children[0];
+  assert.equal(svg.style.colorScheme, 'dark');
+  assert.match(captions[0], /Resting view/);
+  svg.events.get('pointermove')({ clientX: 390, clientY: 10, pointerType: 'mouse' });
+  for (let t = 16; t < 1000 && frames.size; t += 16) {
+    const pending = [...frames.values()]; frames.clear();
+    for (const tick of pending) tick(t);
+  }
+  assert.match(captions.at(-1), /upper right/);
+  const count = captions.length;
+  fig.update({ theme: 'light' });
+  assert.equal(svg.style.colorScheme, 'light');
+  assert.equal(captions.length, count);
+  fig.update({ theme: 'auto', onRead: null });
+  assert.equal(svg.style.colorScheme, '');
+  fig.destroy();
+});
+
+test('named factories mount their corresponding figures', async () => {
+  const { terrain, stack, signal } = await import('../index.mjs');
+  for (const [factory, count] of [[terrain, 147], [stack, 15], [signal, 39]]) {
+    const { host } = environment();
+    const figure = factory(host);
+    assert.equal(host.children[0].children.length, count);
+    figure.destroy();
+    assert.equal(host.children.length, 0);
+  }
+});
