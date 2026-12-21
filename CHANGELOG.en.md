@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.94
+
+- Added a self-use disposition review over Evidence Core. #183.
+
 ## 0.1.93
 
 - Exposed timeline evidence in the repository resource tool. #176.
