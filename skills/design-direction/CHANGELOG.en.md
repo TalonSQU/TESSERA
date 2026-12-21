@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.7
+
+- Added interactive isometric figures and bounded adoption.
+
 ## 0.0.6
 
 - Added visual polish with screenshot coverage and hash checks, keeping quality assessment separate.

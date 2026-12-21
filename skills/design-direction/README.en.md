@@ -2,7 +2,7 @@
 
 [Русский — оригинал](README.md) | **English — translation**
 
-Portable skill 0.0.6 for project-specific visual direction and implementation in the existing stack. [Instructions](SKILL.md) · [Contract](references/CONTRACT.en.md) · [Changelog](CHANGELOG.en.md).
+Portable skill 0.0.7 for project-specific visual direction and implementation in the existing stack. [Instructions](SKILL.md) · [Contract](references/CONTRACT.en.md) · [Changelog](CHANGELOG.en.md).
 
 [Visual polish](references/VISUAL_REVIEW.en.md) improves existing screens and checks supplied screenshot coverage and hashes. Quality assessment requires viewing the screens and testing journeys.
 
@@ -13,5 +13,7 @@ Dogfood: [bundled contract and expectation example](references/EXAMPLE.en.md) fr
 Does not establish originality, authorship, snapshot authenticity/freshness, authority, full WCAG/DTCG conformance, real UI quality, native acceptance or installation/auto-activation. No mandatory visual style, image generator, paid API or framework change. [MIT license](LICENSE.txt).
 
 [Motion contract](references/MOTION_CONTRACT.en.md) — declarative review, runtime unverified.
+
+[Interactive figures](references/FIGURES.en.md) — creation and limited import procedure.
 
 For implementation status and next steps, consult the repository's Design Direction roadmap when available.

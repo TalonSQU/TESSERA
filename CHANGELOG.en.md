@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.90
+
+- Added interactive isometric figures and bounded adoption.
+
 ## 0.1.89
 
 - Added visual polish and screenshot coverage and hash checks. #164.

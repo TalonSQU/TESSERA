@@ -1,6 +1,30 @@
 # Research and engineering decision register
 
-[Русский — оригинал](RESEARCH_REGISTER.md) | **English — translation**
+[Русский — оригинал](RESEARCH_REGISTER.md)
+
+## 2026-12-20 — interactive SVG figures
+
+The [roadmap and handoff](INTERACTIVE_FIGURES_ROADMAP.en.md) describe implementation
+status, limits, checks and criteria for continuing.
+
+The target user adds an editable lightweight illustration to an interface,
+documentation or an empty state. Demand for this specific solution remains
+a hypothesis. Public interest in similar tools is a category signal that needs
+validation on real tasks.
+
+| Approach | Decision |
+| --- | --- |
+| Ready interactive figures | Useful for quick integration. Started with three compositions and a shared API. |
+| Full interface component set | Increases maintenance. Deferred until demand is established. |
+| Description-based generation | May speed up scene creation. Requires quality and input validation. |
+| Full 3D rendering | Adds dependencies and device requirements. SVG projection suffices for current scenes. |
+| General animation | Useful for transitions. Figure motion is calculated from scene geometry. |
+
+[WCAG 2.3.3](https://www.w3.org/WAI/WCAG21/Understanding/animation-from-interactions)
+supports disabling nonessential animation. [Heer and Robertson](https://idl.uw.edu/papers/animated-transitions)
+studied transitions in data visualization. Transfer to decorative figures remains
+unverified. Before expansion, run a 12-task matched pilot measuring time, success,
+accessibility, size and performance.
 
 Summary of November 2026 research for TESSERA. Primary-source links are for review; third-party solutions are not mandatory dependencies. Published experiments were not reproduced. Links not rechecked are not published; names remain further research candidates. Actual verification status belongs to roadmaps and debt register.
 
