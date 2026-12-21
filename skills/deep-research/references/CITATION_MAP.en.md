@@ -17,3 +17,5 @@ SUPPORT_RECORDED, COUNTER_RECORDED, CONFLICT_RECORDED and NO_FULL_SOURCE_RECORDE
 Limits: 256 KiB input, 512 sources and claims of each kind, 64 references per side of a claim; duplicate keys/IDs, unknown links, invalid dates and observations after as_of are rejected. SHA-256 binds canonical JSON, with array order significant. Exit 0 means accepted structure including conflicts; 2 means invalid input. Output excludes locator. Absence of evidence is not disproof.
 
 Method references: [PRISMA-S](https://www.prisma-statement.org/prisma-search) — adapted transparent search reporting, not formal systematic review compliance; [Agent Skills evals](https://developers.openai.com/blog/eval-skills) — independent agent behavior evaluation, not replaced by validator tests.
+
+Exact duplicate locators are rejected. Different URLs for the same publication require manual origin grouping. Optional `--max-age-days N` (0–36500) excludes observations older than N calendar days relative to as_of from full support. Stale links appear in stale and unresolved. Without the option age is not assessed. This is a local policy, not verification of actual freshness.

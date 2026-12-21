@@ -72,20 +72,29 @@ def refs(value, sources):
     return ids
 
 
-def evaluate(data):
+def evaluate(data, max_age_days=None):
+    require(max_age_days is None or (type(max_age_days) is int and 0 <= max_age_days <= 36500),
+            "MAP_AGE_POLICY")
     fields(data, ("schema_version", "as_of", "sources", "claims"))
     require(type(data["schema_version"]) is int and data["schema_version"] == 1,
             "MAP_VERSION")
     as_of = day(data["as_of"])
     sources = {}
+    locators = set()
+    stale = set()
     for row in rows(data["sources"], allow_empty=True):
         fields(row, ("id", "origin", "locator", "access", "observed_on"))
         key = ident(row["id"])
         require(key not in sources, "MAP_DUPLICATE_SOURCE")
         ident(row["origin"])
-        text(row["locator"])
+        locator = text(row["locator"])
+        require(locator not in locators, "MAP_DUPLICATE_LOCATOR")
+        locators.add(locator)
         require(type(row["access"]) is str and row["access"] in ACCESS, "MAP_ACCESS")
-        require(day(row["observed_on"]) <= as_of, "MAP_FUTURE_OBSERVATION")
+        observed = day(row["observed_on"])
+        require(observed <= as_of, "MAP_FUTURE_OBSERVATION")
+        if max_age_days is not None and (as_of - observed).days > max_age_days:
+            stale.add(key)
         sources[key] = row
     seen = set()
     claims = []
@@ -97,9 +106,9 @@ def evaluate(data):
         support = refs(row["support"], sources)
         counter = refs(row["counter"], sources)
         require(not set(support) & set(counter), "MAP_AMBIGUOUS_RELATION")
-        full_support = sorted(k for k in support if sources[k]["access"] == "FULL")
-        full_counter = sorted(k for k in counter if sources[k]["access"] == "FULL")
-        unresolved = sorted(k for k in support + counter if sources[k]["access"] != "FULL")
+        full_support = sorted(k for k in support if sources[k]["access"] == "FULL" and k not in stale)
+        full_counter = sorted(k for k in counter if sources[k]["access"] == "FULL" and k not in stale)
+        unresolved = sorted(k for k in support + counter if sources[k]["access"] != "FULL" or k in stale)
         # Access and origin are supplied observations, not independent evidence.
         if full_support and full_counter:
             state = "CONFLICT_RECORDED"
@@ -113,6 +122,7 @@ def evaluate(data):
             "id": key, "state": state,
             "full_support": full_support, "full_counter": full_counter,
             "unresolved": unresolved,
+            "stale": sorted(set(support + counter) & stale),
             "declared_support_origins": len({sources[k]["origin"] for k in full_support}),
             "declared_counter_origins": len({sources[k]["origin"] for k in full_counter}),
         })
@@ -123,7 +133,7 @@ def evaluate(data):
         "schema_version": 1, "status": "MAP_VALIDATED",
         "map_sha256": hashlib.sha256(canonical).hexdigest(),
         "counts": dict(sorted(Counter(row["state"] for row in claims).items())),
-        "claims": claims, "coverage_scope": "SUPPLIED_CLAIMS_ONLY",
+        "claims": claims, "max_age_days": max_age_days, "coverage_scope": "SUPPLIED_CLAIMS_ONLY",
         "source_authenticity": "NOT_VERIFIED",
         "claim_support": "NOT_VERIFIED",
         "source_independence": "NOT_VERIFIED",
@@ -133,10 +143,14 @@ def evaluate(data):
 
 
 def main():
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--max-age-days", type=int, help="Optional age limit relative to supplied as_of")
+    args = parser.parse_args()
     try:
         raw = sys.stdin.buffer.read(MAX_BYTES + 1)
         require(0 < len(raw) <= MAX_BYTES, "MAP_SIZE")
-        result = evaluate(json.loads(raw, object_pairs_hook=unique_pairs))
+        result = evaluate(json.loads(raw, object_pairs_hook=unique_pairs), args.max_age_days)
     except (MapError, OSError, UnicodeError, ValueError, RecursionError) as exc:
         print(str(exc) if isinstance(exc, MapError) else "MAP_INPUT_INVALID", file=sys.stderr)
         return 2

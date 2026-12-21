@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.92
+
+- Deep Research 0.0.2: duplicate locator checks and an explicit observation age limit. #181.
+
 ## 0.1.91
 
 - Added bilingual Codex installation handoff and clarified the research register. #259.
