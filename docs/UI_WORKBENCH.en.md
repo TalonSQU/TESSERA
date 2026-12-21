@@ -2,6 +2,10 @@
 
 [Русский — оригинал](UI_WORKBENCH.md) | [English](UI_WORKBENCH.en.md)
 
+## CLI and templates
+
+The Design Direction skill's local `scripts/ui_tool.py` provides search, retrieval, planning, templates, composition and diagnostics. MCP uses the same catalog and builder. The catalog contains six sources and two templates. [Commands and limits](../skills/design-direction/references/UI_CATALOG.en.md). Generation returns proposals without writing. Application, handlers and type checks remain with the receiving project.
+
 ## Purpose
 
 The local catalog helps an agent find a component in an authorized set, retrieve its SHA-256-verified source, and prepare an integration plan. The implementation is part of `design-direction`. The separately launched MCP server works without network access, keys, or project writes. The owner supplies the catalog. Search returns metadata; source verification happens on retrieval and planning.

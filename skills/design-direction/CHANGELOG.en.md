@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.8
+
+- Added a CLI, templates and three UI components.
+
 ## 0.0.7
 
 - Added interactive isometric figures and bounded adoption.

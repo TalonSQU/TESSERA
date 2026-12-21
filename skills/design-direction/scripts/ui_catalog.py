@@ -80,6 +80,35 @@ class Catalog:
                 if entry["binding"] != "string" or "export_name" not in entry:
                     raise ValueError("invalid binding")
                 self.entries[entry["id"]]["binding"] = "string"
+        templates = data.get("templates", [])
+        if not isinstance(templates, list) or len(templates) > 200:
+            raise ValueError("invalid templates")
+        self.templates = {}
+        for template in templates:
+            if not isinstance(template, dict) or set(template) != {"id", "name", "description", "items"}:
+                raise ValueError("invalid template fields")
+            for key in ("id", "name", "description"):
+                if not isinstance(template[key], str) or not 0 < len(template[key].strip()) <= 500:
+                    raise ValueError("invalid template metadata")
+            ident = template["id"]
+            if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,79}", ident) or ident in self.templates:
+                raise ValueError("invalid or duplicate template id")
+            items = template["items"]
+            if not isinstance(items, list) or not 1 <= len(items) <= 30:
+                raise ValueError("invalid template items")
+            if any(not isinstance(item, dict) or not isinstance(item.get("id"), str)
+                   or item["id"] not in self.entries for item in items):
+                raise ValueError("unknown template component")
+            self.templates[ident] = template
+
+    def list_templates(self):
+        return [{key: value[key] for key in ("id", "name", "description")}
+                for _, value in sorted(self.templates.items())]
+
+    def template(self, id):
+        if not isinstance(id, str) or id not in self.templates:
+            raise ValueError("unknown template")
+        return self.templates[id]
 
     def search(self, query, stack=None, limit=10):
         if not isinstance(query, str) or len(query) > 500 or not query.strip():

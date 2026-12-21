@@ -40,7 +40,7 @@ class ExampleTests(unittest.TestCase):
     def test_examples_are_retrievable_and_plannable(self):
         root = ROOT / "skills/design-direction/assets/ui-workbench"
         catalog = Catalog(root / "catalog.json", root)
-        self.assertEqual(len(catalog.entries), 3)
+        self.assertEqual(len(catalog.entries), 6)
         self.assertEqual(catalog.search("поиск", "react")[0]["id"], "search-filter")
         for id in catalog.entries:
             with self.subTest(id=id):
