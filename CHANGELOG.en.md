@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.94
+
+- Added visual direction recommendations in Design Direction 0.0.9.
+
 ## 0.1.93
 
 - Added local UI template building and catalog diagnostics.
