@@ -44,6 +44,18 @@ class FirstVersionRoutingTests(unittest.TestCase):
                 for term in terms:
                     self.assertIn(term.casefold(), text.casefold())
 
+    def test_full_read_and_order_are_explicit(self):
+        for path, terms in (
+            ("tools/integrations/codex/tessera/SKILL.md",
+             ("полный SKILL.md", "до инспекции", "до первого изменения версии")),
+            ("tools/integrations/codex/tessera/references/SKILL.en.md",
+             ("complete selected SKILL.md", "before inspection", "before the first version write")),
+        ):
+            with self.subTest(path=path):
+                text = (ROOT / path).read_text(encoding="utf-8").casefold()
+                for term in terms:
+                    self.assertIn(term.casefold(), text)
+
     def test_version_calculation_without_git(self):
         script = ROOT / "skills/microversion-release/scripts/next_version.py"
         with tempfile.TemporaryDirectory() as directory:

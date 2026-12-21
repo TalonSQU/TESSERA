@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.14
+
+- Clarified initial version assignment during project extraction without Git and release boundaries.
+
 ## 0.0.13 — Updated installation URLs after owner rename
 
 - Canonical Hermes commands and TESSERA links use TalonSQU. Helper code and prior annotated tags are unchanged; new version requires CI and a new tag.

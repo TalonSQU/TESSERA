@@ -37,3 +37,7 @@ Record discovery, routing decision, the SKILL.md read event with path and conten
 The separation follows the [Agent Skills stages](https://agentskills.io/home) and [explicit, implicit and negative invocation evals](https://developers.openai.com/blog/eval-skills). These sources describe the method and do not establish TESSERA results.
 
 A guided agent trial at revision `b5a6355f753821571109be5b966ad9ef9bb12c41` reported reading Microversion Release (blob `d7ea56974e96f7398e9890b9aa0b336f318cecac`) and Project Bootstrap. It proposed 0.0.0 for a genuinely new project and 0.0.1 after verification, preserving an applicable source version. No files were written. This is AGENT_REPORTED; the read trace was not independently audited. Native Codex discovery and write execution remain NOT_VERIFIED.
+
+### Combined cleanup scenario
+
+For cleanup involving structural and version changes, check complete Repository Workflow and Project Cleanup SKILL.md reads before inspection, then Microversion Release before the first version write. If the version change is known upfront, check early route selection. Record truncated reads separately. Verify event order from tool traces; incomplete traces are NOT_VERIFIED. This client scenario has not been run.
