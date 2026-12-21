@@ -73,3 +73,7 @@ Candidate selects `--publish --strategy sequential` in advance in the same restr
 ## Fast catalog projection check
 
 In a trusted TESSERA checkout, after staging and before commit/push: `python -B tools/check_repository_version.py --catalog-projections`. Checks only staged CATALOG.json and current RU/EN README tables, using exact blob OIDs and repeating the selected index observation. Does not verify worktree, historical pins, tag existence or generators; creates no Git tree, does not modify the index, and authorizes no release. PASS does not replace required CI. Repeat after any index change. Trusted Git configuration without redirected index or tracing required.
+
+## Missing tag diagnostics
+
+`python -B tools/publish_skill_tags.py --repo . --expected-commit <full-sha> --diagnose-catalog-gaps` lists missing **local** catalog tags and affected skill versions. It requires clean full history with tags fetched. The command does not contact the remote or authorize publication. Verify remote refs and CI evidence separately. Historical tag creation requires a verified authorized procedure. Never move existing tags.
