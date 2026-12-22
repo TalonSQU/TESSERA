@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.105
+
+- Added local visual analysis and polish tools. Design Direction 0.0.11.
+
 ## 0.1.104
 
 - Clarified visual capabilities and DD07–DD12 acceptance criteria.

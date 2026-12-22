@@ -19,7 +19,7 @@ class Fixture(http.server.BaseHTTPRequestHandler):
                 "<main><h1>Skill catalog</h1>" +
                 ("<button>Search</button>" if self.path == "/before" else
                  "<label>Search skills<input></label>") +
-                "</main>"
+                "<div style=\"height:1800px\">Lower section</div></main>"
                 "<script>fetch('/write',{method:'POST'}).catch(()=>{})</script>").encode()
         self.send_response(200)
         self.send_header("Content-Type", "text/html")
@@ -64,6 +64,20 @@ class BrowserCaptureTests(unittest.TestCase):
                         self.assertEqual(metadata["artifact"]["sha256"], digest)
                         self.assertGreaterEqual(metadata["activity"]["blocked_requests"], 1)
                         capture[phase] = {"path": phase + "/capture.png", "sha256": digest}
+                    full = root / "full"
+                    run = subprocess.run(
+                        [sys.executable, "-B", str(SCRIPTS / "ui_capture.py"),
+                         "--url", f"http://127.0.0.1:{server.server_port}/before",
+                         "--output", str(full), "--state", "home-full",
+                         "--width", "390", "--height", "844", "--theme", "light",
+                         "--full-page", "--scroll-lazy",
+                         "--browser-executable", os.environ["TESSERA_UI_BROWSER"]],
+                        capture_output=True, text=True, timeout=60, check=False)
+                    self.assertEqual(run.returncode, 0, run.stdout)
+                    metadata = json.loads((full / "capture.json").read_text(encoding="utf-8"))
+                    self.assertGreater(metadata["full_page"]["steps"], 0)
+                    self.assertTrue(metadata["full_page"]["reached_end"])
+                    self.assertGreater(metadata["full_page"]["height"], 844)
                     self.assertEqual(server.writes, 0)
                     self.assertNotEqual(capture["before"]["sha256"], capture["after"]["sha256"])
                     scope = {"version": 1, "states": [{"id": "home-light",
