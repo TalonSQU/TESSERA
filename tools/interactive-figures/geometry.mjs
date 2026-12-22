@@ -11,6 +11,8 @@ export function normalizeOptions(options = {}) {
     figure: figures.includes(o.figure) ? o.figure : 'terrain',
     intensity: Number.isFinite(o.intensity) ? Math.max(0, Math.min(1, o.intensity)) : 0.5,
     play: o.play === true,
+    theme: ['auto', 'light', 'dark'].includes(o.theme) ? o.theme : 'auto',
+    onRead: typeof o.onRead === 'function' ? o.onRead : null,
     label: typeof o.label === 'string' && o.label.trim() ? o.label : 'Interactive isometric figure',
     boxes: o.boxes == null ? null : validateBoxes(o.boxes),
   };

@@ -59,10 +59,28 @@ export function mount(host, initial = {}) {
   let target = [0, 0, 0], current = [0, 0, 0], last = null, start = null;
   let interacting = false;
   const polygons = [];
+  let lastRead = null, lastReader = null;
+  function describe(pointer) {
+    const name = options.boxes ? `Custom scene, ${options.boxes.length} volumes`
+      : { terrain: 'Terrain', stack: 'Layer stack', signal: 'Signal bars' }[options.figure];
+    if (!pointer) return `${name}. Resting view.`;
+    const horizontal = pointer[0] < -0.33 ? 'left' : pointer[0] > 0.33 ? 'right' : 'center';
+    const vertical = pointer[1] < -0.33 ? 'upper' : pointer[1] > 0.33 ? 'lower' : 'middle';
+    return `${name}. Response near the ${vertical} ${horizontal}.`;
+  }
   function draw() {
     svg.setAttribute('aria-label', options.label);
+    svg.style.colorScheme = options.theme === 'auto' ? '' : options.theme;
     const pointer = current[2] > 0.0001 ? current.slice(0, 2) : null;
     const strength = options.intensity * current[2];
+    if (options.onRead) {
+      const caption = describe(pointer);
+      if (caption !== lastRead || options.onRead !== lastReader) {
+        lastRead = caption;
+        lastReader = options.onRead;
+        options.onRead(caption);
+      }
+    } else { lastRead = null; lastReader = null; }
     const faces = custom ? custom(pointer, strength)
       : scene(options.figure, pointer, strength);
     while (polygons.length > faces.length) polygons.pop().remove();
@@ -186,3 +204,8 @@ export function toSvg(input = {}) {
   const polygons = faces.map(f => `<polygon points="${pointsText(f)}" fill="${colors[f.side]}" stroke="#334155" stroke-width="0.9" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`).join('');
   return `<svg xmlns="${NS}" viewBox="0 0 400 320" role="img" aria-label="${escape(o.label)}">${polygons}</svg>`;
 }
+
+/** Named entry points for the built-in figures. */
+export const terrain = (host, options = {}) => mount(host, { ...options, figure: 'terrain', boxes: null });
+export const stack = (host, options = {}) => mount(host, { ...options, figure: 'stack', boxes: null });
+export const signal = (host, options = {}) => mount(host, { ...options, figure: 'signal', boxes: null });
