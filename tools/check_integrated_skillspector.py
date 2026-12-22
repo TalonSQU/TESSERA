@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -125,7 +126,12 @@ def accept(args, root, package_root):
 def main(args, root, package_root):
     try:
         rc, raw = accept(args, pathlib.Path(root), pathlib.Path(package_root))
-    except (OSError, RuntimeError, ValueError, TypeError, KeyError, subprocess.SubprocessError):
+    except (OSError, RuntimeError, ValueError, TypeError, KeyError, subprocess.SubprocessError) as exc:
+        code = str(exc)
+        code = code if re.fullmatch(r"[A-Z][A-Z0-9_]{0,80}", code) else "UNCLASSIFIED"
+        if len(args) > 1 and NAME.fullmatch(pathlib.Path(args[1]).name):
+            with (pathlib.Path(root) / "sp-diagnostic.jsonl").open("a", encoding="ascii") as stream:
+                stream.write(json.dumps({"skill": pathlib.Path(args[1]).name, "code": code}) + "\n")
         print("BLOCKED: INTEGRATED_SP_FAILED", file=sys.stderr)
         return 2
     sys.stdout.buffer.write(raw)
