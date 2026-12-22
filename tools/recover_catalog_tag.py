@@ -59,6 +59,14 @@ def verify_evidence(run, jobs):
         require(isinstance(job, dict) and job.get("name") not in by_name
                 and job.get("status") == "completed", "CATALOG_RECOVERY_JOB_INVALID")
         by_name[job["name"]] = job
+    if set(by_name) != SUCCESS_JOBS | {TAG_JOB}:
+        missing = sorted((SUCCESS_JOBS | {TAG_JOB}) - set(by_name))
+        print("CATALOG_RECOVERY_MISSING_JOBS:" + ",".join(missing), file=sys.stderr)
+        print("CATALOG_RECOVERY_UNKNOWN_JOB_COUNT:" + str(len(set(by_name) - SUCCESS_JOBS - {TAG_JOB})),
+              file=sys.stderr)
+    for name in sorted(SUCCESS_JOBS | {TAG_JOB}):
+        if name in by_name and by_name[name].get("conclusion") != ("failure" if name == TAG_JOB else "success"):
+            print("CATALOG_RECOVERY_UNEXPECTED_RESULT:" + name, file=sys.stderr)
     require(set(by_name) == SUCCESS_JOBS | {TAG_JOB}
             and all(by_name[name].get("conclusion") == "success" for name in SUCCESS_JOBS)
             and by_name[TAG_JOB].get("conclusion") == "failure",
