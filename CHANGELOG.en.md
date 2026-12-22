@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.107
+
+- Added Photo Collage Print: original-photo offline compositing, SHA-256 report and print-size verification.
+
 ## 0.1.106
 
 - Added a review of self-use evidence coverage.
