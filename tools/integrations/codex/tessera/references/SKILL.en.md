@@ -37,6 +37,7 @@ the need for a fresh Codex session. Check discovery and application separately.
 | Business value | customer-value-assessment |
 | User-flow parity | flow-parity |
 | Integration operations | integration-operations |
+| Photo collages for print | photo-collage-print |
 
 Initial version assignment for a new or extracted project triggers microversion-release even without Git. Establish whether a version already exists and which policy applies. Check skill reading, the application decision, and procedure execution separately. Missing observations do not prove a client failure.
 

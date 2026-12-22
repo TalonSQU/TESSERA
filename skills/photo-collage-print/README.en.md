@@ -1,0 +1,7 @@
+# Photo Collage Print
+
+[**Русский — original**](README.md) | [English — translation](README.en.md)
+
+Portable Agent Skill to compose physical print collages from original photos without regenerating faces: millimeter size, DPI, default `contain`, SHA-256 and offline Pillow renderer.
+
+[Instructions](SKILL.md) · [JSON layout](references/LAYOUT.en.md) · [Changelog](CHANGELOG.en.md). Tests: `python -m unittest discover -s skills/photo-collage-print/tests -v`. Pillow is optional for documentation and needed for rendering. Artistic frames, perspective, printer color proof and human visual QA are not provided. Never publish customer photos.
