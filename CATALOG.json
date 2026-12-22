@@ -41,8 +41,8 @@
     {
       "id": "microversion-release",
       "path": "skills/microversion-release",
-      "version": "0.0.13",
-      "ref": "refs/tags/microversion-release/v0.0.13"
+      "version": "0.0.14",
+      "ref": "refs/tags/microversion-release/v0.0.14"
     },
     {
       "id": "naming-studio",

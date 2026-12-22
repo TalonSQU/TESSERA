@@ -28,7 +28,7 @@ the need for a fresh Codex session. Check discovery and application separately.
 | Repository setup, Git, branches, PR, CI | repository-workflow |
 | Evidence-based project audit | project-audit |
 | Inventory and safe cleanup | project-cleanup |
-| Versioning, commits, release preparation | microversion-release |
+| Versioning, initial version assignment, project extraction, commits, release preparation | microversion-release |
 | Research and source verification | deep-research |
 | UI visual direction | design-direction |
 | New project planning | project-bootstrap |
@@ -38,7 +38,9 @@ the need for a fresh Codex session. Check discovery and application separately.
 | User-flow parity | flow-parity |
 | Integration operations | integration-operations |
 
-Read the selected skill's SKILL.md and follow project instructions. If a skill
+Initial version assignment for a new or extracted project triggers microversion-release even without Git. Establish whether a version already exists and which policy applies. Check skill reading, the application decision, and procedure execution separately. Missing observations do not prove a client failure.
+
+Read the complete selected SKILL.md without a line limit. Choose the primary route before inspection and changes. If cleanup or migration requires a version change, read microversion-release before the first version write. Select both routes during planning when the need is already known. Follow project instructions. If a skill
 is missing, report that and continue with available instructions. Do not install
 skills or change the profile without permission. Verify important results
 independently. Respect explicit user choices. Do not run every skill for each task.
