@@ -34,3 +34,12 @@ GR03 / #176. Только advisory. Переиспользует существ�
 Локальный интеграционный pilot Python 3.13.5 — 62/62 методов PASS (12 classifier + 18 HTTP adapter, из них 2 loopback + 17 quota + 15 composition/CLI), 960 комбинаций бюджета, 128 задач / 127 отказов с offline fallback, 12 ref-write classes, без внешнего API и новых пакетов. Повторно 62/62; все 10 source/test blobs совпали с локальными. Полный exact-source CI ожидается. Реальный derived snapshot 24 строки / 20 Issues: конфликт с history CI отложил integration и выбрал независимые направления; контрфактический завершённый CI при UNKNOWN scope оставил WAIT_SCOPE. Это advisory self-use, не real reservation. Приватные snapshots/paths/отчёты не публикуются. Следующий этап GR04: фактические наблюдения в двух разрешённых проектах и отдельный coordinator, не очередная теоретическая модель. #176 #162 #165 #183.
 
 Источники: [GitHub REST limits](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api), [best practices](https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api), [Actions concurrency](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency), [RFC 9110 Retry-After](https://datatracker.ietf.org/doc/html/rfc9110#section-10.2.3). Не заменять observed scope документированными defaults.
+
+
+## Свидетельства R7 из истории PR
+
+`tools/pr_cycle_evidence.py:measure` принимает предоставленную историю PR и измеряет интервал от явного ready_for_review до merged. Перевод в черновик сбрасывает готовность. При отсутствии событий или неоднозначном порядке результат UNKNOWN. Слияние не подтверждает приёмку продукта. PR, открытый сразу готовым, может не иметь явного события готовности и исключается из измерения. Вызывающая сторона проверяет репозиторий, номер PR, полноту страниц и происхождение данных. Функция не обращается к сети.
+
+GitHub описывает [типы событий](https://docs.github.com/en/rest/using-the-rest-api/issue-event-types) и [запуски workflows](https://docs.github.com/en/rest/actions/workflow-runs). Попытки CI, время jobs, квоты и приёмку собирают отдельно. Для R7 по-прежнему нужны три сопоставимых принятых цикла. Один интервал не подтверждает пропускную способность или квоту.
+
+Запусти `python tools/plan_repo_resources.py --timeline timeline.json` для переданного JSON-массива. Для существующего планирования используй `--tasks`. Размер JSON ограничен существующим лимитом. Оба режима не обращаются к сети и не разрешают выполнение.
