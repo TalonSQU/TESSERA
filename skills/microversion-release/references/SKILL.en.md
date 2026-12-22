@@ -18,7 +18,7 @@ SKILL.md cannot enforce automatic activation. In 0.1.0 use manual calculation an
 
 ## Microversion rules
 
-1. New projects start at 0.0.0. For existing projects, establish the version from metadata and Git; preserve published versions.
+1. Read this skill before initial version assignment. A genuinely new project starts at 0.0.0 when this policy applies. For extraction or migration, inspect source metadata and history and preserve an existing version that belongs to the project. Without Git, use available metadata and disclose the missing history. Do not initialize Git or a remote without authorization. The first independently verified substantive change is 0.0.1. Version 0.1.0 requires separate release readiness and authorization; a successful build alone does not establish either.
 2. Each independently verified substantive change increments PATCH by 1.
 3. .99 is a milestone, not a limit. If the task is complete and mandatory checks pass, prepare 0.0.99 → 0.1.0, 0.1.99 → 0.2.0, or 0.99.99 → 1.0.0.
 4. If unfinished at .99, continue .100, .101 and beyond. Release after actual completion and checks, e.g. 0.0.107 → 0.1.0.

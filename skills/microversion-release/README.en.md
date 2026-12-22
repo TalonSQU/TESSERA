@@ -2,7 +2,7 @@
 
 [Русский — оригинал](README.md) | **English — translation**
 
-**Source version: [0.0.13](VERSION).** Catalog 0.1.0 boundary: manual version calculation, local tag verification and authorized owner operations; Guarded Run/Stop experimental. Use an exact verified pin; new version requires CI and annotated tag.
+**Source version: [0.0.14](VERSION).** Catalog 0.1.0 boundary: manual version calculation, local tag verification and authorized owner operations; Guarded Run/Stop experimental. Use an exact verified pin; new version requires CI and annotated tag.
 
 **Portable Agent Skill for Codex, DeepSeek Harness, Claude Code, Hermes, and other compatible agents.** It guides microversioning, human-readable commits, and mandatory verification of annotated release tags. The canonical entry point is the Russian [SKILL.md](SKILL.md); its full English reference is [SKILL.en.md](references/SKILL.en.md).
 

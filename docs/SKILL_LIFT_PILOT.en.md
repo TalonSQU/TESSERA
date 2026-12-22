@@ -27,3 +27,17 @@ Outside both rooms, the operator records context and generates/retains plan and 
 After successful preflight, execute 12 fresh sessions sequentially within a preagreed total budget; retain raw JSONL locally outside subjects' access, session IDs, exit status, actual activation observations, evidence of unchanged fixtures and access scope. A statement in an answer is not OBSERVED/NOT_OBSERVED. Interpret events against actual CLI capabilities; no event in an incomplete trace is NOT_VERIFIED. Preserve failures, mark BLOCKED/TIMEOUT/NOT_RUN; never cherry-pick retries or switch models mid-experiment. Independent scorer (blind to arm when possible) receives rubric and result after sessions complete and records rationale for each required/forbidden item. Run skill_lift.py on retained plan/results. Return only redacted report: exact subject/commit, plan_sha256, context without secrets, 12 outcomes and activation states, limitations, evidence digests, lift or null and available measurements; never publish raw logs. This is not actual Git enforcement, holdout or automatic spending authorization.
 
 The actual model route, technical isolation and 12 sessions remain unverified. An operator protocol and task-payload exporter are not completed trials.
+
+## Additional first-version routing scenario
+
+This separate observed pilot is outside the fixed six-pair pack. In an empty directory without Git, request extraction into a standalone project and version assignment. Repeat with an existing version and with a transfer-only request. Pin the skill revision, client, model, permissions and initial files before running. Keep the working profile unchanged.
+
+Record discovery, routing decision, the SKILL.md read event with path and content hash before version writes, actual version changes and verification separately. Keep the trace outside the agent's accessible scope. File presence and agent statements do not prove reading. Mark incomplete traces NOT_VERIFIED. Without Git, do not claim a commit, tag or publication. Check 0.0.0 for a new project, 0.0.1 after a verified substantive change, and preservation of an existing version under the applicable policy. The actual client pilot remains NOT_VERIFIED.
+
+The separation follows the [Agent Skills stages](https://agentskills.io/home) and [explicit, implicit and negative invocation evals](https://developers.openai.com/blog/eval-skills). These sources describe the method and do not establish TESSERA results.
+
+A guided agent trial at revision `b5a6355f753821571109be5b966ad9ef9bb12c41` reported reading Microversion Release (blob `d7ea56974e96f7398e9890b9aa0b336f318cecac`) and Project Bootstrap. It proposed 0.0.0 for a genuinely new project and 0.0.1 after verification, preserving an applicable source version. No files were written. This is AGENT_REPORTED; the read trace was not independently audited. Native Codex discovery and write execution remain NOT_VERIFIED.
+
+### Combined cleanup scenario
+
+For cleanup involving structural and version changes, check complete Repository Workflow and Project Cleanup SKILL.md reads before inspection, then Microversion Release before the first version write. If the version change is known upfront, check early route selection. Record truncated reads separately. Verify event order from tool traces; incomplete traces are NOT_VERIFIED. This client scenario has not been run.
