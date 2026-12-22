@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.104
+
+- Clarified visual capabilities and DD07–DD12 acceptance criteria.
+
 ## 0.1.103
 
 - Added themes, captions and named figures.
