@@ -77,3 +77,7 @@ In a trusted TESSERA checkout, after staging and before commit/push: `python -B 
 ## Missing tag diagnostics
 
 `python -B tools/publish_skill_tags.py --repo . --expected-commit <full-sha> --diagnose-catalog-gaps` lists missing **local** catalog tags and affected skill versions. It requires clean full history with tags fetched. The command does not contact the remote or authorize publication. Verify remote refs and CI evidence separately. Historical tag creation requires a verified authorized procedure. Never move existing tags.
+
+## Recovery of the skipped 0.1.93 tag
+
+Run 50784142291 passed validate, but tagging stopped before creation after main changed. The narrow `tools/recover_catalog_tag.py` route accepts only source SHA `3b50209972952858421c571b62c790ed428e51fa`, verifies the original run and required jobs, main first-parent ancestry, and absence of conflicting tags. It runs in the existing tag job after current main validation. Existing tags are never moved. Design Direction 0.0.8 and 0.0.9 skill tags require their pinned SHAs and corresponding annotated catalog tags. Any mismatch blocks publication. This does not publish a GitHub Release.
