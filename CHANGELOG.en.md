@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.97
+
+- Added bounded recovery for the skipped catalog tag and two Design Direction versions after checking original CI.
+
 ## 0.1.96
 
 - Added a read-only diagnostic for missing local catalog tags.

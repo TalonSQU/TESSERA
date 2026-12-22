@@ -110,6 +110,14 @@ class SkillTagsTests(unittest.TestCase):
         with self.assertRaisesRegex(m.TagError, 'CATALOG_MISSING'):
             m.plan(self.root, self.second, backfill=self.backfill)
 
+    def test_reviewed_catalog_backfill_requires_exact_source_and_catalog(self):
+        rows = m.plan(self.root, self.second, backfill={},
+                      reviewed={'audit/v0.0.1': (self.first, 'v0.0.1')})
+        self.assertTrue(rows[0]['creation_allowed'])
+        with self.assertRaisesRegex(m.TagError, 'REVIEWED_BACKFILL_MISMATCH'):
+            m.plan(self.root, self.second, backfill={},
+                   reviewed={'audit/v0.0.1': (self.first, 'v0.0.2')})
+
     def test_dirty_and_wrong_head(self):
         with self.assertRaisesRegex(m.TagError, 'HEAD_MISMATCH'):
             m.plan(self.root, self.first, backfill=self.backfill)

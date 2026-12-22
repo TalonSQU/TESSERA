@@ -13,6 +13,12 @@ import sys
 SHA = re.compile(r'[0-9a-f]{40}\Z')
 VERSION = re.compile(r'(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\Z')
 SLUG = re.compile(r'[a-z0-9]+(?:-[a-z0-9]+)*\Z')
+# Reviewed missing skill tags whose catalog tags are verified by exact target.
+# Catalog v0.1.93 is recovered by the narrowly scoped catalog recovery job.
+REVIEWED_CATALOG_BACKFILL = {
+    'design-direction/v0.0.8': ('3b50209972952858421c571b62c790ed428e51fa', 'v0.1.93'),
+    'design-direction/v0.0.9': ('9b1b5e49f2400d1a1d4eef438962355c82ec20e4', 'v0.1.94'),
+}
 # Reviewed historical backfill: name, exact first-parent commit, catalog tag object.
 BACKFILL = {
     'microversion-release/v0.0.1': ('a550e0e638ca51a8a9b034773930da7ba5c25796', '70ff367c08de917b2374ee75cfc76707bab8c50c'),
@@ -114,7 +120,7 @@ def remote_refs(root):
     return data
 
 
-def plan(root, expected, *, backfill=BACKFILL, _catalog_gaps=None):
+def plan(root, expected, *, backfill=BACKFILL, reviewed=REVIEWED_CATALOG_BACKFILL, _catalog_gaps=None):
     require(SHA.fullmatch(expected) and git(root, 'rev-parse', 'HEAD') == expected, 'SKILL_TAG_HEAD_MISMATCH')
     require(not git(root, 'status', '--porcelain=v1', '--untracked-files=all'), 'SKILL_TAG_DIRTY')
     require(git(root, 'rev-parse', '--is-shallow-repository') == 'false', 'SKILL_TAG_SHALLOW')
@@ -156,9 +162,11 @@ def plan(root, expected, *, backfill=BACKFILL, _catalog_gaps=None):
                 verify_tag(root, name, sha, obj)
             if name in backfill:
                 require(backfill[name] == (sha, catalog_obj), 'SKILL_TAG_BACKFILL_MISMATCH')
+            if name in reviewed:
+                require(reviewed[name] == (sha, catalog_name), 'SKILL_TAG_REVIEWED_BACKFILL_MISMATCH')
             rows.append({'name': name, 'commit': sha, 'catalog': catalog_name,
                          'catalog_object': catalog_obj, 'local_object': obj,
-                         'creation_allowed': sha == expected or name in backfill})
+                         'creation_allowed': sha == expected or name in backfill or name in reviewed})
     require(set(backfill) <= seen, 'SKILL_TAG_BACKFILL_MISSING')
     return rows
 
