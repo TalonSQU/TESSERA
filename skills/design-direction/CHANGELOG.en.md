@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.10
+
+- Accept common Russian context and goal names for direction selection.
+
 ## 0.0.9
 
 - Added original visual direction recommendations with selection reasons.

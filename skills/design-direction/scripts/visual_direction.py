@@ -23,6 +23,18 @@ PROFILES = (
 )
 
 
+# Exact aliases for common Russian briefs. Unknown terms still require a brief.
+CONTEXT_ALIASES = {
+    "публикация": "publishing", "портфолио": "portfolio", "панель управления": "dashboard",
+    "рабочее пространство": "workspace", "онбординг": "onboarding", "форма": "form",
+    "лендинг": "landing", "продукт": "product",
+}
+GOAL_ALIASES = {
+    "читать": "read", "изучить": "discover", "сравнить": "compare", "управлять": "operate",
+    "завершить": "complete", "обучиться": "learn", "купить": "convert",
+}
+
+
 def recommend(context, goal, *, locked=None, history=()):
     """Rank original profiles by explicit brief, with stable tie breaking."""
     if not isinstance(context, str) or not context.strip() or not isinstance(goal, str) or not goal.strip():
@@ -30,11 +42,13 @@ def recommend(context, goal, *, locked=None, history=()):
     if not isinstance(history, (tuple, list)) or any(not isinstance(x, str) for x in history):
         raise ValueError("history must be a list of profile IDs")
     ids = {p["id"] for p in PROFILES}
-    if locked is not None and locked not in ids:
+    if locked is not None and (not isinstance(locked, str) or locked not in ids):
         raise ValueError("unknown locked profile")
     if any(x not in ids for x in history):
         raise ValueError("unknown history profile")
     context, goal = context.strip().lower(), goal.strip().lower()
+    context = CONTEXT_ALIASES.get(context, context)
+    goal = GOAL_ALIASES.get(goal, goal)
     ranked = []
     for p in PROFILES:
         if locked is not None and p["id"] != locked:

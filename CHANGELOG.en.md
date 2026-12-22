@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.100
+
+- Design Direction 0.0.10: accept common Russian context and goal names. #164.
+
 ## 0.1.99
 
 - Verify the latest original CI job results during tag recovery.

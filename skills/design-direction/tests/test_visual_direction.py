@@ -15,6 +15,13 @@ class DirectionTests(unittest.TestCase):
         self.assertEqual(result["recommendations"][0]["profile"], "operational")
         self.assertFalse(result["writes"])
 
+    def test_russian_brief_matches_english(self):
+        self.assertEqual(MODULE.recommend(" Панель управления ", "Сравнить"),
+                         MODULE.recommend("dashboard", "compare"))
+        self.assertEqual(MODULE.recommend("форма", "завершить"),
+                         MODULE.recommend("form", "complete"))
+        self.assertEqual(MODULE.recommend("неизвестно", "неизвестно")["status"], "NEEDS_BRIEF")
+
     def test_locked_identity_wins(self):
         result = MODULE.recommend("dashboard", "compare", locked="editorial")
         self.assertEqual(result["status"], "LOCKED")
@@ -28,7 +35,7 @@ class DirectionTests(unittest.TestCase):
         self.assertEqual(MODULE.recommend("unknown", "unknown")["status"], "NEEDS_BRIEF")
 
     def test_invalid_inputs(self):
-        for kwargs in ({"locked": "missing"}, {"history": ["missing"]}, {"history": "editorial"}):
+        for kwargs in ({"locked": []}, {"locked": "missing"}, {"history": ["missing"]}, {"history": "editorial"}):
             with self.assertRaises(ValueError):
                 MODULE.recommend("form", "complete", **kwargs)
         with self.assertRaises(ValueError):
