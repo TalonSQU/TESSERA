@@ -548,6 +548,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
+      actions: read
     steps:
       - name: Получить подтверждённый коммит
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 (node24)
@@ -605,6 +606,11 @@ jobs:
           python-version: '3.13'
       - name: Проверить удалённый объект тега и сформировать отчёт
         run: python core/release_report.py --repo . --version "$(cat VERSION)" --verify-remote --remote origin --format json
+      - name: Восстановить проверенный пропущенный тег каталога
+        env:
+          CHECKED_SHA: ${{ github.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: python -B tools/recover_catalog_tag.py --repo . --expected-commit "$CHECKED_SHA" --publish
       - name: Опубликовать и проверить независимые аннотированные теги навыков
         env:
           CHECKED_SHA: ${{ github.sha }}
