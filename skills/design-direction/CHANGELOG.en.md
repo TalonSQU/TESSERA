@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.11
+
+- Added local visual review, briefs, textures and frame-based video.
+
 ## 0.0.10
 
 - Accept common Russian context and goal names for direction selection.

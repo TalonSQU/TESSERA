@@ -45,6 +45,8 @@ def validate(url, output, state, width, height, theme):
 
 def capture(args):
     target = validate(args.url, args.output, args.state, args.width, args.height, args.theme)
+    if args.scroll_lazy and not args.full_page:
+        raise ValueError("scroll-lazy requires full-page")
     executable = args.browser_executable
     if executable is not None:
         if not executable.is_absolute() or not executable.is_file():
@@ -97,7 +99,29 @@ def capture(args):
             response = page.goto(args.url, wait_until='domcontentloaded', timeout=15000)
             if not response or not response.ok or origin(page.url) != target:
                 raise ValueError('page unavailable')
-            png = page.screenshot(type='png', timeout=15000)
+            page_info = None
+            if args.full_page:
+                page_info = page.evaluate('''async (scroll) => {
+                    const root = document.scrollingElement || document.documentElement;
+                    const startX = window.scrollX, startY = window.scrollY;
+                    let steps = 0;
+                    if (scroll) {
+                        try {
+                            while (steps < 24 && root.scrollTop + innerHeight < root.scrollHeight
+                                   && root.scrollHeight <= 16000) {
+                                window.scrollBy(0, innerHeight);
+                                await new Promise(resolve => setTimeout(resolve, 150));
+                                steps++;
+                            }
+                        } finally { window.scrollTo(startX, startY); }
+                    }
+                    return {width: root.scrollWidth, height: root.scrollHeight, steps,
+                            reached_end: root.scrollTop + innerHeight >= root.scrollHeight
+                                         || (scroll && steps < 24 && root.scrollHeight <= 16000)};
+                }''', args.scroll_lazy)
+                if page_info['width'] > 4096 or page_info['height'] > 16000:
+                    raise ValueError("full page exceeds capture bounds")
+            png = page.screenshot(type='png', timeout=15000, full_page=args.full_page)
             if len(png) > 16 * 1024 * 1024:
                 raise ValueError('capture exceeds evidence limit')
         finally:
@@ -105,6 +129,8 @@ def capture(args):
     metadata = {'state_id': args.state, 'viewport': viewport, 'theme': args.theme,
                 'artifact': {'path': 'capture.png', 'sha256': hashlib.sha256(png).hexdigest()},
                 'activity': activity}
+    if page_info is not None:
+        metadata['full_page'] = page_info
     direct(args.output)
     args.output.mkdir()
     with (args.output / 'capture.png').open('xb') as stream:
@@ -122,6 +148,8 @@ def main(argv=None):
     parser.add_argument('--width', type=int, required=True)
     parser.add_argument('--height', type=int, required=True)
     parser.add_argument('--theme', choices=('light', 'dark', 'system'), required=True)
+    parser.add_argument('--full-page', action='store_true')
+    parser.add_argument('--scroll-lazy', action='store_true')
     parser.add_argument('--browser-executable', type=Path,
                         help='Optional absolute path to a trusted Chromium executable')
     args = parser.parse_args(argv)
