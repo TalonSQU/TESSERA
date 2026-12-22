@@ -415,6 +415,15 @@ def accept(repo, cli, skillspector, bandit, gitleaks, semgrep, semgrep_rules, ba
                         "FULL_TIER1_BANDIT_RECEIPT")
                 require(sp_count > 0, "FULL_TIER1_SP_RECEIPT")
             except InstallCheckError as exc:
+                diagnostic_path = temp / "sp-diagnostic.jsonl"
+                if diagnostic_path.is_file():
+                    for line in diagnostic_path.read_text(encoding="ascii").splitlines():
+                        item = json.loads(line)
+                        if (isinstance(item, dict) and isinstance(item.get("skill"), str)
+                                and NAME.fullmatch(item["skill"]) and isinstance(item.get("code"), str)
+                                and re.fullmatch(r"[A-Z][A-Z0-9_]{0,80}", item["code"])):
+                            print("FULL_TIER1_SP_ADAPTER_DIAGNOSTIC: " + json.dumps(item, sort_keys=True),
+                                  file=sys.stderr)
                 if str(exc) in ("FULL_TIER1_SCANNER_VERSION:skillspector",
                                "FULL_TIER1_SCANNER_INCOMPLETE:skillspector",
                                "FULL_TIER1_SP_RECEIPT"):

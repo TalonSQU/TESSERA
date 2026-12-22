@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -85,8 +86,17 @@ def checked_report(rc, raw, expected):
     require(0 < len(raw) < MAX_OUTPUT, "INTEGRATED_SP_REPORT")
     data = json.loads(raw)
     report = summary(data, rc, expected)
-    require(report["analysis_status"] == "complete" and report["missing_files"] == 0
-            and report["coverage_percent"] == 100, "INTEGRATED_SP_COVERAGE")
+    if not (report["analysis_status"] == "complete" and report["missing_files"] == 0
+            and report["coverage_percent"] == 100):
+        locations = report.get("coverage_locations", [])
+        row = locations[0] if locations else {}
+        reason = row.get("reason", "UNKNOWN")
+        reason = reason.upper() if isinstance(reason, str) and re.fullmatch(r"[A-Za-z0-9_]{1,25}", reason) else "UNKNOWN"
+        file = row.get("file")
+        location = "SKILL" if file == "SKILL.md" else "SCRIPT" if file == "scripts/collage.py" else "OTHER"
+        line = row.get("start_line")
+        line = line if type(line) is int and 0 <= line <= 99999 else 0
+        raise RuntimeError(f"INTEGRATED_SP_COVERAGE_{reason}_{location}_{line}")
     # Preserve upstream schema for NVIDIA's own validation. This raw payload is
     # private process-to-process data, not a log or published report.
     return report
@@ -125,7 +135,12 @@ def accept(args, root, package_root):
 def main(args, root, package_root):
     try:
         rc, raw = accept(args, pathlib.Path(root), pathlib.Path(package_root))
-    except (OSError, RuntimeError, ValueError, TypeError, KeyError, subprocess.SubprocessError):
+    except (OSError, RuntimeError, ValueError, TypeError, KeyError, subprocess.SubprocessError) as exc:
+        code = str(exc)
+        code = code if re.fullmatch(r"[A-Z][A-Z0-9_]{0,80}", code) else "UNCLASSIFIED"
+        if len(args) > 1 and NAME.fullmatch(pathlib.Path(args[1]).name):
+            with (pathlib.Path(root) / "sp-diagnostic.jsonl").open("a", encoding="ascii") as stream:
+                stream.write(json.dumps({"skill": pathlib.Path(args[1]).name, "code": code}) + "\n")
         print("BLOCKED: INTEGRATED_SP_FAILED", file=sys.stderr)
         return 2
     sys.stdout.buffer.write(raw)
