@@ -73,6 +73,12 @@
       "path": "skills/repository-workflow",
       "version": "0.0.12",
       "ref": "refs/tags/repository-workflow/v0.0.12"
+    },
+    {
+      "id": "photo-collage-print",
+      "path": "skills/photo-collage-print",
+      "version": "0.0.1",
+      "ref": "refs/tags/photo-collage-print/v0.0.1"
     }
   ]
 }
