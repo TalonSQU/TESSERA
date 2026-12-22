@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.103
+
+- Added themes, captions and named figures.
+
 ## 0.1.102
 
 - Added measurement of explicit PR readiness cycles.

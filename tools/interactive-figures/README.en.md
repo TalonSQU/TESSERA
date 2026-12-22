@@ -72,3 +72,22 @@ User-task comparisons remain pending. See the
 evaluation plan.
 
 The [roadmap](../../docs/INTERACTIVE_FIGURES_ROADMAP.en.md) explains how to continue.
+
+## Color scheme and descriptions
+
+The theme option accepts auto, light or dark. Auto inherits the page color
+scheme. CSS color variables take precedence. onRead receives a description
+on mount and when the interaction region changes. Identical descriptions are
+deduplicated. Playback may change descriptions automatically. Connect output
+to an appropriate interface region with announcement frequency in mind.
+
+    mount(element, { theme: 'dark', onRead: text => { caption.textContent = text; } });
+
+Descriptions are in English. Localization and screen-reader testing remain open.
+
+Named functions terrain, stack and signal and React components Terrain, Stack
+and Signal are available for the built-in figures. The generic Figure remains
+available.
+
+    import { Terrain } from '@tessera/interactive-figures/react';
+    <Terrain theme="auto" intensity={0.7} onRead={text => console.log(text)} />

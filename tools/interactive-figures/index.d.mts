@@ -4,6 +4,8 @@ export interface FigureOptions {
   figure?: FigureName;
   intensity?: number;
   play?: boolean;
+  theme?: 'auto' | 'light' | 'dark';
+  onRead?: ((text: string) => void) | null;
   label?: string;
   boxes?: Box[] | null;
 }
@@ -17,3 +19,6 @@ export function project(x: number, y: number, z: number): [number, number];
 export function boxesFor(name: FigureName, pointer?: [number, number] | null, intensity?: number): Box[];
 export function projectBoxes(boxes: Box[]): Face[];
 export function customScene(boxes: Box[], pointer?: [number, number] | null, intensity?: number): Face[];
+export function terrain(host: Element, options?: FigureOptions): FigureHandle;
+export function stack(host: Element, options?: FigureOptions): FigureHandle;
+export function signal(host: Element, options?: FigureOptions): FigureHandle;
