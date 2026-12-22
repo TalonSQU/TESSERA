@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.99
+
+- Verify the latest original CI job results during tag recovery.
+
 ## 0.1.98
 
 - Added bounded diagnostics for historical CI job mismatches during tag recovery.

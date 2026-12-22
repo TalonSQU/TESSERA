@@ -98,8 +98,8 @@ def recover(root, expected, *, publish=False, get_api=api):
         verify_tag(root, tag, SOURCE, obj)
         return "ALREADY_VERIFIED"
     require(obj is None, "CATALOG_RECOVERY_LOCAL_CONFLICT")
-    prefix = f"repos/{REPO}/actions/runs/{RUN}/attempts/1"
-    verify_evidence(get_api(prefix), get_api(prefix + "/jobs?per_page=100"))
+    prefix = f"repos/{REPO}/actions/runs/{RUN}"
+    verify_evidence(get_api(prefix), get_api(prefix + "/jobs?per_page=100&filter=latest"))
     if not publish:
         return "READY_FOR_REVIEW"
     require(remote_refs(root) == refs and git(root, "rev-parse", "HEAD") == expected,
