@@ -53,8 +53,8 @@
     {
       "id": "photo-collage-print",
       "path": "skills/photo-collage-print",
-      "version": "0.0.1",
-      "ref": "refs/tags/photo-collage-print/v0.0.1"
+      "version": "0.0.2",
+      "ref": "refs/tags/photo-collage-print/v0.0.2"
     },
     {
       "id": "project-audit",

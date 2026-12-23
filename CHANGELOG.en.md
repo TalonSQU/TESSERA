@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.1.108
+
+- Protected original photos from hard-link aliases during Photo Collage Print export.
+
 ## 0.1.107
 
 - Added Photo Collage Print: original-photo offline compositing, SHA-256 report and print-size verification.

@@ -2,6 +2,10 @@
 
 [**Русский — original**](CHANGELOG.md) | [English — translation](CHANGELOG.en.md)
 
+## 0.0.2
+
+- Protected inputs against hard-link aliases and staged output before publication.
+
 ## 0.0.1
 
 - Added an offline compositor validating dimensions, DPI, SHA-256 and source integrity.

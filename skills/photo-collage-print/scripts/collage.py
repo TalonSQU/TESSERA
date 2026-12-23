@@ -5,6 +5,8 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
+import tempfile
 from pathlib import Path
 
 
@@ -14,6 +16,23 @@ def digest(path: Path) -> str:
 
 def pixels(mm: float, dpi: int) -> int:
     return round(mm / 25.4 * dpi)
+
+
+def publish_file(destination: Path, writer, overwrite: bool) -> None:
+    """Stage in the destination directory and publish without writing through links."""
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    fd, name = tempfile.mkstemp(suffix=destination.suffix, dir=destination.parent)
+    os.close(fd)
+    temporary = Path(name)
+    try:
+        writer(temporary)
+        if overwrite:
+            os.replace(temporary, destination)
+        else:
+            # Linking publishes the complete file without replacing an existing entry.
+            os.link(temporary, destination)
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 def compose(config: dict, base: Path, output: Path, report: Path) -> dict:
@@ -36,6 +55,13 @@ def compose(config: dict, base: Path, output: Path, report: Path) -> dict:
         blocked.add(background)
     if output.resolve() in blocked or report.resolve() in blocked or output.resolve() == report.resolve():
         raise ValueError("output/report path conflicts with an input")
+    for destination in (output, report):
+        if destination.is_symlink():
+            raise ValueError("output/report must not be a symbolic link")
+        if destination.exists() and any(destination.samefile(path) for path in blocked if path.exists()):
+            raise ValueError("output/report aliases an input")
+    if output.exists() and report.exists() and output.samefile(report):
+        raise ValueError("output and report alias each other")
     if (output.exists() or report.exists()) and not config.get("overwrite", False):
         raise FileExistsError("output/report already exists")
     if output.suffix.lower() not in (".png", ".jpg", ".jpeg", ".tif", ".tiff"):
@@ -79,17 +105,17 @@ def compose(config: dict, base: Path, output: Path, report: Path) -> dict:
             raise RuntimeError("source changed during rendering")
         audit.append({"file": str(path), "sha256": initial, "source_px": source_size,
                       "rect_px": rect, "fit": mode, "cropped": mode == "cover"})
-    output.parent.mkdir(parents=True, exist_ok=True)
-    report.parent.mkdir(parents=True, exist_ok=True)
     options = {"dpi": (dpi, dpi)}
     if output.suffix.lower() in (".jpg", ".jpeg"):
         options["quality"] = 95
-    canvas.save(output, **options)
+    overwrite = bool(config.get("overwrite", False))
+    publish_file(output, lambda path: canvas.save(path, **options), overwrite)
     data = {"status": "RENDERED_NOT_VISUALLY_VERIFIED", "size_mm": size,
             "pixel_size": [W, H], "dpi": dpi, "photos": len(audit),
             "background_sha256": bg_hash, "output_sha256": digest(output),
             "sources": audit, "visual_qa": "NOT_VERIFIED", "print_qa": "NOT_VERIFIED"}
-    report.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    payload = json.dumps(data, ensure_ascii=False, indent=2) + "\n"
+    publish_file(report, lambda path: path.write_text(payload, encoding="utf-8"), overwrite)
     return data
 
 

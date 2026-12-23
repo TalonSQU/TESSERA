@@ -1,5 +1,6 @@
 """Synthetic tests for offline photo collage."""
 import importlib.util
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -64,6 +65,32 @@ class PrintCollageTests(unittest.TestCase):
                 collage.compose({"size_mm": [30, 40], "frames": [
                     {"image": "a.png", "rect_mm": [20, 0, 20, 20]}]},
                     p, p / "out.png", p / "report.json")
+
+    def test_hardlinked_destinations_cannot_modify_inputs(self):
+        with tempfile.TemporaryDirectory() as directory:
+            p = Path(directory)
+            Image.new("RGB", (20, 20), "red").save(p / "source.png")
+            before = collage.digest(p / "source.png")
+            try:
+                os.link(p / "source.png", p / "alias.png")
+            except OSError as exc:
+                self.skipTest(f"hard links unavailable: {exc}")
+            cfg = {"size_mm": [20, 20], "dpi": 72, "overwrite": True,
+                   "frames": [{"image": "source.png", "rect_mm": [0, 0, 20, 20]}]}
+            for output, report in ((p / "alias.png", p / "report.json"),
+                                   (p / "out.png", p / "alias.png")):
+                with self.subTest(output=output), self.assertRaises(ValueError):
+                    collage.compose(cfg, p, output, report)
+                self.assertEqual(collage.digest(p / "source.png"), before)
+
+    def test_publish_does_not_clobber_without_permission(self):
+        with tempfile.TemporaryDirectory() as directory:
+            p = Path(directory) / "existing.png"
+            p.write_bytes(b"original")
+            with self.assertRaises(FileExistsError):
+                collage.publish_file(p, lambda temp: temp.write_bytes(b"new"), False)
+            self.assertEqual(p.read_bytes(), b"original")
+            self.assertEqual(list(p.parent.iterdir()), [p])
 
     def test_contain_uncropped_and_no_overwrite(self):
         with tempfile.TemporaryDirectory() as directory:
