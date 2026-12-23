@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.2.0
+
+- Prepared the 13-skill catalog release with explicit UP02 and native acceptance limitations.
+
 ## 0.1.108
 
 - Protected original photos from hard-link aliases during Photo Collage Print export.

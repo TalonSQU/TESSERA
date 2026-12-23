@@ -1,6 +1,6 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "mode": "current",
-  "version": "0.1.1",
-  "publish": true
+  "version": "0.2.0",
+  "prepare": true
 }
