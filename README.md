@@ -43,7 +43,7 @@ Codex сверяет проверенный тег каталога и верс�
 | [Naming Studio](skills/naming-studio/README.md) | Нейминг, технические идентификаторы и проверка коллизий в предъявленном снимке | 0.0.1 — кандидат; внешняя доступность и native не подтверждены |
 | [Photo Collage Print](skills/photo-collage-print/README.md) | Фотоколлажи из оригинальных фото, контроль DPI, SHA-256 и офлайн-экспорт | 0.0.2 — кандидат; визуальная и печатная приёмка отдельно |
 | [Project Audit](skills/project-audit/README.md) | Доказательный аудит, инвентаризация, семантика и сверка пофайлового охвата | 0.0.18 — кандидат; без автоматических исправлений |
-| [Repository Workflow](skills/repository-workflow/README.md) | Локальный Git и GitHub, независимые задачи, CI, интеграция, технический долг и ScopeAnchor | 0.0.12 — кандидат; переносимое продолжение, контракт задач, диагностика origin и покрытия, пилот gh |
+| [Repository Workflow](skills/repository-workflow/README.md) | Локальный Git и GitHub, независимые задачи, CI, интеграция, технический долг и ScopeAnchor | 0.0.13 — кандидат; переносимое продолжение, контракт задач, диагностика origin и покрытия, пилот gh |
 | [Project Bootstrap](skills/project-bootstrap/README.md) | Требования, безопасный план создания файлов и проверяемый MVP | 0.0.1 — кандидат; реальная агентная приёмка ожидается |
 | [Project Cleanup](skills/project-cleanup/README.md) | Инвентаризация, безопасная очистка локального проекта и GitHub, контроль роста | 0.0.7 — кандидат; инвентаризация, REVIEW-план и сверка recovery-манифестов |
 

@@ -8,6 +8,8 @@ TESSERA is a skill catalog, not a desktop product. The goal is verifiable portab
 ## Algorithm First
 For formalizable work prefer Git/gh, existing Release Core, skill scripts, tests and CI. AI handles acceptance criteria, semantic analysis, unknown root causes, architecture choices and creative work. A new algorithm needs explicit inputs/outputs, boundaries, error handling, invariants, negative tests and measurable benefit. Avoid duplicating an existing contract.
 
+For compound requests use [stage coordination](../skills/repository-workflow/references/COORDINATION.en.md). The algorithm recommends the next step from declared goals, grants and evidence; the agent verifies facts.
+
 ## Cycle and queue
 The single task source is the [ROADMAP](ROADMAP.en.md) and related Issues; a snapshot is derived, not a new registry. Reconcile completed checks, main and tags first; priority: infrastructure/blocking defects, Microversion Release, Project Audit, Repository Workflow, Project Cleanup, then bounded research. Record ID, goal, acceptance, dependencies, scope/resources, branch/worktree, owner, check and next action. Use existing [TASKS](../skills/repository-workflow/references/TASKS.en.md) statuses, not a second vocabulary. Default to one AI and two active write streams; one integration slot. Independent tests/CI can run concurrently; isolate writes and shared resources. Return to completed checks at safe boundaries. Do not invent busywork.
 
