@@ -111,3 +111,10 @@ class RenderVerificationTests(unittest.TestCase):
             with mock.patch.object(verifier, 'hash_stream', side_effect=change_after_hash):
                 result = verifier.verify(spec, report, root, root / 'out.png')
             self.assertIn('OUTPUT_CHANGED', result['issues'])
+
+    def test_tiff_rational_dpi(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            spec, _ = self.fixture(root)
+            report = collage.compose(spec, root, root / 'out.tiff', root / 'tiff-report.json')
+            self.assertEqual(verifier.verify(spec, report, root, root / 'out.tiff')['status'], 'PASS')

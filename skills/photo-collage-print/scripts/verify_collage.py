@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import math
+from numbers import Real
 import os
 from pathlib import Path
 import stat
@@ -158,7 +159,7 @@ def verify(spec, report, base, image_path, *, expected_count=None):
                             issues.add('OUTPUT_FRAMES')
                         density = image.info.get('dpi')
                         if (not isinstance(density, (tuple, list)) or len(density) != 2 or
-                                any(not isinstance(v, (int, float)) or not math.isfinite(v) or abs(v - dpi) > 1 for v in density)):
+                                any(not isinstance(v, Real) or not math.isfinite(v) or abs(v - dpi) > 1 for v in density)):
                             issues.add('OUTPUT_DPI')
                         if image.width * image.height <= MAX_OUTPUT_PIXELS:
                             image.load()
