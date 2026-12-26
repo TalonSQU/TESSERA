@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "two-portraits",
+  "version": "1.0.0",
+  "trim_mm": [300, 400],
+  "bleed_mm": 3,
+  "safe_mm": 5,
+  "layers": [
+    {"id": "rectangle", "kind": "mask", "z": 0, "polygon": [[0, 0], [1, 0], [1, 1], [0, 1]]},
+    {"id": "oval", "kind": "mask", "z": 1, "polygon": [[0.5, 0], [0.85, 0.15], [1, 0.5], [0.85, 0.85], [0.5, 1], [0.15, 0.85], [0, 0.5], [0.15, 0.15]]},
+    {"id": "left", "kind": "photo", "z": 2, "rect_mm": [10, 25, 135, 250], "rotation_deg": 4, "mask": "oval"},
+    {"id": "right", "kind": "photo", "z": 3, "rect_mm": [155, 25, 135, 250], "mask": "rectangle"}
+  ]
+}

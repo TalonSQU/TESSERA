@@ -2,6 +2,10 @@
 
 [**Русский — original**](CHANGELOG.md) | [English — translation](CHANGELOG.en.md)
 
+## 0.0.4
+
+- Added versioned templates and validation of layers, masks, rotation and bleed.
+
 ## 0.0.3
 
 - Added local photo inventory with count, orientation, ICC and effective DPI checks.
