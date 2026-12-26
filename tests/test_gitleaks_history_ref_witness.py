@@ -51,6 +51,44 @@ class WitnessTests(unittest.TestCase):
         self.g("branch", "-D", "duplicate")
         self.assertEqual(first, self.witness())
 
+    def test_frozen_snapshot_survives_new_refs_without_including_them(self):
+        from history_ref_witness import freeze
+        snapshot = freeze(self.root, self.env, git=h.git, require=h.require, oid=h.OID,
+                          max_objects=h.MAX_OBJECTS, max_blobs=h.SHARDED_MAX_BLOBS,
+                          blob_metadata=h.blob_metadata)
+        before = h.capture_sharded_inventory(self.root, self.env, snapshot=snapshot)
+        self.g("switch", "-q", "-c", "new")
+        (self.root / "new.txt").write_text("new fixture\n", encoding="utf-8")
+        self.g("add", "new.txt")
+        self.g("commit", "-qm", "new content")
+        self.g("switch", "-q", "main")
+        self.assertNotEqual(before, h.capture_sharded_inventory(self.root, self.env))
+        self.assertEqual(before, h.capture_sharded_inventory(self.root, self.env, snapshot=snapshot))
+
+    def test_frozen_snapshot_rejects_tampering_missing_objects_and_wrong_head(self):
+        from history_ref_witness import freeze, snapshot_digest
+        snapshot = freeze(self.root, self.env, git=h.git, require=h.require, oid=h.OID,
+                          max_objects=h.MAX_OBJECTS, max_blobs=h.SHARDED_MAX_BLOBS,
+                          blob_metadata=h.blob_metadata)
+        changed = {**snapshot, "refs_sha256": "0" * 64}
+        with self.assertRaisesRegex(h.InstallCheckError, "SNAPSHOT_DIGEST"):
+            h.capture_sharded_inventory(self.root, self.env, snapshot=changed)
+        for field, value in (("roots", sorted([*snapshot["roots"], "f" * 40])),
+                             ("head", "e" * 40)):
+            body = {key: val for key, val in snapshot.items() if key != "snapshot_sha256"}
+            body[field] = value
+            bad = {**body, "snapshot_sha256": snapshot_digest(body)}
+            with self.subTest(field=field), self.assertRaises((h.InstallCheckError, subprocess.SubprocessError)):
+                h.capture_sharded_inventory(self.root, self.env, snapshot=bad)
+
+    def test_snapshot_reader_rejects_duplicate_and_oversized_input(self):
+        from history_ref_witness import read_snapshot
+        path = self.root.parent / "snapshot.json"
+        for raw in (b'{"head":"a","head":"b"}', b"null", b"[]", b" " * 65537):
+            path.write_bytes(raw)
+            with self.assertRaises(ValueError):
+                read_snapshot(path)
+
     def test_annotated_tag_rewrite_same_blobs(self):
         self.g("tag", "-a", "v1", "-m", "original")
         first = self.witness()

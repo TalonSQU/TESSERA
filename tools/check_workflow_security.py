@@ -16,8 +16,147 @@ CHECKED_SHA_STEP = "      - name: Проверить точный SHA канди
 DOCKER_STEP = "      - name: Проверить живой Linux Docker preflight\n        run: python tools/check_docker_preflight.py\n"
 GITLEAKS_DOWNLOAD = "      - name: Скачать и проверить официальный Gitleaks 8.30.1\n        shell: bash\n        run: |\n          set -euo pipefail\n          umask 077\n          archive=\"$RUNNER_TEMP/gitleaks_8.30.1_linux_x64.tar.gz\"\n          curl --fail --location --silent --show-error --retry 2 --connect-timeout 10 --max-time 120 \\\n            --proto '=https' --tlsv1.2 --output \"$archive\" \\\n            https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz\n          echo \"551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $archive\" | sha256sum --check --\n          tar --extract --gzip --to-stdout --file \"$archive\" gitleaks > \"$RUNNER_TEMP/gitleaks-8.30.1\"\n          chmod 700 \"$RUNNER_TEMP/gitleaks-8.30.1\"\n"
 # Mandatory exact pilot-derived job bodies.
-HISTORY_SHARD_TEMPLATE = "  history_shard_@INDEX@:\n    runs-on: ubuntu-latest\n    timeout-minutes: 28\n    env:\n      PYTHONDONTWRITEBYTECODE: '1'\n    outputs:\n      receipt: ${{ steps.report.outputs.receipt }}\n    steps:\n      - name: Получить исходники и историю Git\n        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 (node24)\n        with:\n          fetch-depth: 0\n          persist-credentials: false\n      - name: Настроить Python\n        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0 (node24)\n        with:\n          python-version: '3.13'\n      - name: Проверить точный SHA кандидата\n        env:\n          CHECKED_SHA: ${{ github.sha }}\n        run: test \"$(git rev-parse HEAD)\" = \"$CHECKED_SHA\"\n      - name: Проверить живой Linux Docker preflight\n        run: python tools/check_docker_preflight.py\n\n      - name: Скачать и проверить официальный Gitleaks 8.30.1\n        shell: bash\n        run: |\n          set -euo pipefail\n          umask 077\n          archive=\"$RUNNER_TEMP/gitleaks_8.30.1_linux_x64.tar.gz\"\n          curl --fail --location --silent --show-error --retry 2 --connect-timeout 10 --max-time 120 \\\n            --proto '=https' --tlsv1.2 --output \"$archive\" \\\n            https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz\n          echo \"551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $archive\" | sha256sum --check --\n          tar --extract --gzip --to-stdout --file \"$archive\" gitleaks > \"$RUNNER_TEMP/gitleaks-8.30.1\"\n          chmod 700 \"$RUNNER_TEMP/gitleaks-8.30.1\"\n      - name: Проверить offline регрессии истории\n        run: python -B -m unittest discover -s tests -p 'test_gitleaks_history*.py' -v\n      - name: Проверить часть @INDEX@ на host и Docker\n        shell: bash\n        run: |\n          set -euo pipefail\n          umask 077\n          python -B tools/check_gitleaks_history.py --repo . --cli \"$RUNNER_TEMP/gitleaks-8.30.1\" --shard-index @INDEX@ > \"$RUNNER_TEMP/shard-host.jsonl\"\n          python -B tools/check_gitleaks_history_container.py --repo . --cli \"$RUNNER_TEMP/gitleaks-8.30.1\" --host-report \"$RUNNER_TEMP/shard-host.jsonl\" --shard-index @INDEX@ > \"$RUNNER_TEMP/shard-container.jsonl\"\n      - name: Передать ограниченный отчёт внутри текущего run\n        id: report\n        shell: bash\n        run: |\n          set -euo pipefail\n          python -B - <<'PY'\n          import json, os, pathlib, sys\n          sys.path.insert(0, \"tools\")\n          import check_gitleaks_history_shards as shards\n          report = shards.read_report(pathlib.Path(os.environ[\"RUNNER_TEMP\"]) / \"shard-container.jsonl\")\n          assert report[\"shard\"][\"index\"] == @INDEX@\n          assert report[\"shard\"][\"head\"] == os.environ[\"GITHUB_SHA\"]\n          payload = json.dumps(report, sort_keys=True, separators=(\",\", \":\"), allow_nan=False)\n          assert len(payload.encode(\"ascii\")) <= 32768 and \"\\n\" not in payload and \"\\r\" not in payload\n          with open(os.environ[\"GITHUB_OUTPUT\"], \"a\", encoding=\"utf-8\") as stream:\n              stream.write(\"receipt=\" + payload + \"\\n\")\n          PY"
-HISTORY_AGGREGATE_GROUP = "  history_checks:\n    needs: [history_shard_0, history_shard_1]\n    runs-on: ubuntu-latest\n    timeout-minutes: 5\n    env:\n      PYTHONDONTWRITEBYTECODE: '1'\n    steps:\n      - name: Получить исходники и историю Git\n        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 (node24)\n        with:\n          fetch-depth: 0\n          persist-credentials: false\n      - name: Настроить Python\n        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0 (node24)\n        with:\n          python-version: '3.13'\n      - name: Проверить точный SHA кандидата\n        env:\n          CHECKED_SHA: ${{ github.sha }}\n        run: test \"$(git rev-parse HEAD)\" = \"$CHECKED_SHA\"\n      - name: Независимо сверить обе части с полным снимком\n        shell: bash\n        env:\n          SHARD_0: ${{ needs.history_shard_0.outputs.receipt }}\n          SHARD_1: ${{ needs.history_shard_1.outputs.receipt }}\n          CHECKED_SHA: ${{ github.sha }}\n        run: |\n          set -euo pipefail\n          umask 077\n          python -B - <<'PY'\n          import os, pathlib\n          for index in range(2):\n              data = os.environ[\"SHARD_\" + str(index)].encode(\"ascii\")\n              assert 0 < len(data) <= 32768 and b\"\\n\" not in data and b\"\\r\" not in data\n              path = pathlib.Path(os.environ[\"RUNNER_TEMP\"]) / (\"receipt-\" + str(index) + \".jsonl\")\n              with path.open(\"xb\") as stream:\n                  stream.write(b\"GITLEAKS_HISTORY_SHARD_CONTAINER_PASS: \" + data + b\"\\n\")\n          PY\n          python -B tools/check_gitleaks_history_shards.py --repo . --expected-head \"$CHECKED_SHA\" \\\n            --report \"$RUNNER_TEMP/receipt-0.jsonl\" --report \"$RUNNER_TEMP/receipt-1.jsonl\""
+HISTORY_SNAPSHOT_GROUP = r"""
+  history_ref_snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    outputs:
+      snapshot: ${{ steps.freeze.outputs.snapshot }}
+    steps:
+      - name: Получить исходники и историю Git
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 (node24)
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Настроить Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0 (node24)
+        with:
+          python-version: '3.13'
+      - name: Зафиксировать все наблюдаемые корни истории
+        id: freeze
+        shell: bash
+        env:
+          CHECKED_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          umask 077
+          python -B tools/history_ref_witness.py --repo . --expected-head "$CHECKED_SHA" > "$RUNNER_TEMP/ref-snapshot.json"
+          echo "snapshot=$(cat "$RUNNER_TEMP/ref-snapshot.json")" >> "$GITHUB_OUTPUT"
+""".strip("\n")
+HISTORY_SHARD_TEMPLATE = r"""
+  history_shard_@INDEX@:
+    needs: [history_ref_snapshot]
+    runs-on: ubuntu-latest
+    timeout-minutes: 28
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    outputs:
+      receipt: ${{ steps.report.outputs.receipt }}
+    steps:
+      - name: Получить исходники и историю Git
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 (node24)
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Настроить Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0 (node24)
+        with:
+          python-version: '3.13'
+      - name: Проверить точный SHA кандидата
+        env:
+          CHECKED_SHA: ${{ github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$CHECKED_SHA"
+      - name: Проверить живой Linux Docker preflight
+        run: python tools/check_docker_preflight.py
+
+      - name: Скачать и проверить официальный Gitleaks 8.30.1
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          archive="$RUNNER_TEMP/gitleaks_8.30.1_linux_x64.tar.gz"
+          curl --fail --location --silent --show-error --retry 2 --connect-timeout 10 --max-time 120 \
+            --proto '=https' --tlsv1.2 --output "$archive" \
+            https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $archive" | sha256sum --check --
+          tar --extract --gzip --to-stdout --file "$archive" gitleaks > "$RUNNER_TEMP/gitleaks-8.30.1"
+          chmod 700 "$RUNNER_TEMP/gitleaks-8.30.1"
+      - name: Проверить offline регрессии истории
+        run: python -B -m unittest discover -s tests -p 'test_gitleaks_history*.py' -v
+      - name: Проверить часть @INDEX@ на host и Docker
+        shell: bash
+        env:
+          REF_SNAPSHOT: ${{ needs.history_ref_snapshot.outputs.snapshot }}
+        run: |
+          set -euo pipefail
+          umask 077
+          printf '%s' "$REF_SNAPSHOT" > "$RUNNER_TEMP/ref-snapshot.json"
+          python -B tools/check_gitleaks_history.py --repo . --ref-snapshot "$RUNNER_TEMP/ref-snapshot.json" --cli "$RUNNER_TEMP/gitleaks-8.30.1" --shard-index @INDEX@ > "$RUNNER_TEMP/shard-host.jsonl"
+          python -B tools/check_gitleaks_history_container.py --repo . --ref-snapshot "$RUNNER_TEMP/ref-snapshot.json" --cli "$RUNNER_TEMP/gitleaks-8.30.1" --host-report "$RUNNER_TEMP/shard-host.jsonl" --shard-index @INDEX@ > "$RUNNER_TEMP/shard-container.jsonl"
+      - name: Передать ограниченный отчёт внутри текущего run
+        id: report
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -B - <<'PY'
+          import json, os, pathlib, sys
+          sys.path.insert(0, "tools")
+          import check_gitleaks_history_shards as shards
+          report = shards.read_report(pathlib.Path(os.environ["RUNNER_TEMP"]) / "shard-container.jsonl")
+          assert report["shard"]["index"] == @INDEX@
+          assert report["shard"]["head"] == os.environ["GITHUB_SHA"]
+          payload = json.dumps(report, sort_keys=True, separators=(",", ":"), allow_nan=False)
+          assert len(payload.encode("ascii")) <= 32768 and "\n" not in payload and "\r" not in payload
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as stream:
+              stream.write("receipt=" + payload + "\n")
+          PY
+""".strip("\n")
+HISTORY_AGGREGATE_GROUP = r"""
+  history_checks:
+    needs: [history_ref_snapshot, history_shard_0, history_shard_1]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Получить исходники и историю Git
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 (node24)
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Настроить Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0 (node24)
+        with:
+          python-version: '3.13'
+      - name: Проверить точный SHA кандидата
+        env:
+          CHECKED_SHA: ${{ github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$CHECKED_SHA"
+      - name: Независимо сверить обе части с полным снимком
+        shell: bash
+        env:
+          REF_SNAPSHOT: ${{ needs.history_ref_snapshot.outputs.snapshot }}
+          SHARD_0: ${{ needs.history_shard_0.outputs.receipt }}
+          SHARD_1: ${{ needs.history_shard_1.outputs.receipt }}
+          CHECKED_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          umask 077
+          printf '%s' "$REF_SNAPSHOT" > "$RUNNER_TEMP/ref-snapshot.json"
+          python -B - <<'PY'
+          import os, pathlib
+          for index in range(2):
+              data = os.environ["SHARD_" + str(index)].encode("ascii")
+              assert 0 < len(data) <= 32768 and b"\n" not in data and b"\r" not in data
+              path = pathlib.Path(os.environ["RUNNER_TEMP"]) / ("receipt-" + str(index) + ".jsonl")
+              with path.open("xb") as stream:
+                  stream.write(b"GITLEAKS_HISTORY_SHARD_CONTAINER_PASS: " + data + b"\n")
+          PY
+          python -B tools/check_gitleaks_history_shards.py --repo . --ref-snapshot "$RUNNER_TEMP/ref-snapshot.json" --expected-head "$CHECKED_SHA" \
+            --report "$RUNNER_TEMP/receipt-0.jsonl" --report "$RUNNER_TEMP/receipt-1.jsonl"
+""".strip("\n")
 
 
 def history_group(index):
@@ -32,7 +171,7 @@ def parallel_gate_errors(section: str) -> list[str]:
     if len(jobs) != 2:
         return ["PARALLEL_JOB_LAYOUT_INVALID"]
     parts = re.split(r"(?m)^  ([a-z][a-z0-9_]*):\n", jobs[1])
-    expected = ["catalog_checks", "history_shard_0", "history_shard_1",
+    expected = ["catalog_checks", "history_ref_snapshot", "history_shard_0", "history_shard_1",
                 "history_checks", "source_secret_checks", "windows_skill_checks", "validate"]
     if parts[0].strip() or parts[1::2] != expected:
         return ["PARALLEL_JOB_LAYOUT_INVALID"]
@@ -51,7 +190,7 @@ def parallel_gate_errors(section: str) -> list[str]:
                 or GITLEAKS_DOWNLOAD not in group or "fetch-depth: 0" not in group
                 or "persist-credentials: false" not in group
                 or "PYTHONDONTWRITEBYTECODE: '1'" not in group
-                or re.search(r"(?m)^ +(?:if|continue-on-error|permissions|needs|concurrency):", group)
+                or re.search(r"(?m)^ +(?:if|continue-on-error|permissions|concurrency):", group)
                 or "persist-credentials: true" in group):
             errors.append("PARALLEL_CHECK_GROUP_UNSAFE")
     if (CHECKED_SHA_STEP not in history or "fetch-depth: 0" not in history
@@ -60,6 +199,12 @@ def parallel_gate_errors(section: str) -> list[str]:
             or re.search(r"(?m)^ +(?:if|continue-on-error|permissions|concurrency):", history)
             or "persist-credentials: true" in history):
         errors.append("PARALLEL_CHECK_GROUP_UNSAFE")
+    if (re.search(r"(?m)^ +(?:if|continue-on-error|permissions|needs|concurrency):",
+                  groups["history_ref_snapshot"])
+            or any(re.search(r"(?m)^ +needs:", group) for group in (catalog, source))):
+        errors.append("PARALLEL_CHECK_GROUP_UNSAFE")
+    if ("  history_ref_snapshot:\n" + groups["history_ref_snapshot"]).strip() != HISTORY_SNAPSHOT_GROUP.strip():
+        errors.append("PARALLEL_HISTORY_SCOPE_INVALID")
     if (any(("  history_shard_" + str(index) + ":\n" + group).strip()
             != history_group(index).strip() for index, group in enumerate(shards))
             or ("  history_checks:\n" + history).strip() != HISTORY_AGGREGATE_GROUP.strip()
@@ -150,9 +295,9 @@ def validate_workflow(workflow: str) -> list[str]:
     if 'run: python tools/check_gitleaks_container.py --repo . --cli "$RUNNER_TEMP/gitleaks-8.30.1" --host-report "$RUNNER_TEMP/gitleaks-host-report.jsonl"' not in validate:
         errors.append("Нет обязательной контейнерной проверки Gitleaks")
     for index in range(2):
-        if (f'python -B tools/check_gitleaks_history.py --repo . --cli "$RUNNER_TEMP/gitleaks-8.30.1" --shard-index {index} > "$RUNNER_TEMP/shard-host.jsonl"' not in validate):
+        if (f'python -B tools/check_gitleaks_history.py --repo . --ref-snapshot "$RUNNER_TEMP/ref-snapshot.json" --cli "$RUNNER_TEMP/gitleaks-8.30.1" --shard-index {index} > "$RUNNER_TEMP/shard-host.jsonl"' not in validate):
             errors.append("Нет обязательной проверки истории Gitleaks")
-        if (f'python -B tools/check_gitleaks_history_container.py --repo . --cli "$RUNNER_TEMP/gitleaks-8.30.1" --host-report "$RUNNER_TEMP/shard-host.jsonl" --shard-index {index} > "$RUNNER_TEMP/shard-container.jsonl"' not in validate):
+        if (f'python -B tools/check_gitleaks_history_container.py --repo . --ref-snapshot "$RUNNER_TEMP/ref-snapshot.json" --cli "$RUNNER_TEMP/gitleaks-8.30.1" --host-report "$RUNNER_TEMP/shard-host.jsonl" --shard-index {index} > "$RUNNER_TEMP/shard-container.jsonl"' not in validate):
             errors.append("Нет обязательной контейнерной проверки истории Gitleaks")
     if 'python tools/check_gitleaks_paths.py --repo . --cli "$RUNNER_TEMP/gitleaks-8.30.1" > "$RUNNER_TEMP/gitleaks-path-host.jsonl"' not in validate:
         errors.append("Нет обязательной проверки правил Gitleaks по пути")

@@ -64,11 +64,14 @@ class WorkflowSecurityTests(unittest.TestCase):
 
     def test_history_shards_and_exact_aggregate_are_mandatory(self):
         for old, new in (
-                ("needs: [history_shard_0, history_shard_1]", "needs: [history_shard_0]"),
+                ("needs: [history_ref_snapshot, history_shard_0, history_shard_1]", "needs: [history_shard_0]"),
                 ("--shard-index 1", "--shard-index 0"),
                 ('assert report["shard"]["head"] == os.environ["GITHUB_SHA"]', "assert True"),
                 ("SHARD_1: ${{ needs.history_shard_1.outputs.receipt }}", "SHARD_1: ${{ needs.history_shard_0.outputs.receipt }}"),
                 ('python -B tools/check_gitleaks_history_shards.py', "echo omitted"),
+                ('needs: [history_ref_snapshot]', 'needs: []'),
+                ('--ref-snapshot "$RUNNER_TEMP/ref-snapshot.json"', '--omitted'),
+                ('REF_SNAPSHOT: ${{ needs.history_ref_snapshot.outputs.snapshot }}', 'REF_SNAPSHOT: empty'),
                 ('--expected-head "$CHECKED_SHA"', '--expected-head "wrong"'),
                 ('with path.open("xb") as stream:', 'with path.open("wb") as stream:')):
             with self.subTest(old=old):
@@ -77,7 +80,7 @@ class WorkflowSecurityTests(unittest.TestCase):
                 self.assertIn("PARALLEL_HISTORY_SCOPE_INVALID", module.validate_workflow(changed))
 
     def test_history_shard_cannot_skip_or_continue_after_error(self):
-        for key in ("history_shard_0", "history_shard_1", "history_checks"):
+        for key in ("history_ref_snapshot", "history_shard_0", "history_shard_1", "history_checks"):
             for flag in ("if: false", "continue-on-error: true"):
                 with self.subTest(key=key, flag=flag):
                     changed = WORKFLOW.replace("  " + key + ":\n", "  " + key + ":\n    " + flag + "\n")
