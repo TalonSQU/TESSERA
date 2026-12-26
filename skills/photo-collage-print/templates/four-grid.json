@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "four-grid",
+  "version": "1.0.0",
+  "trim_mm": [300, 400],
+  "bleed_mm": 3,
+  "safe_mm": 5,
+  "layers": [
+    {"id": "top-left", "kind": "photo", "z": 0, "rect_mm": [10, 10, 135, 185]},
+    {"id": "top-right", "kind": "photo", "z": 1, "rect_mm": [155, 10, 135, 185]},
+    {"id": "bottom-left", "kind": "photo", "z": 2, "rect_mm": [10, 205, 135, 185]},
+    {"id": "bottom-right", "kind": "photo", "z": 3, "rect_mm": [155, 205, 135, 185]}
+  ]
+}

@@ -6,4 +6,6 @@ Portable Agent Skill to compose physical print collages from original photos wit
 
 `python scripts/source_inventory.py --expected-count 7 --target-mm 50 70 <photo1> <photo2> ...` checks sources without modifying them. JSON is written to stdout. The size applies to each image, and errors or low DPI require review.
 
+[Versioned templates](references/TEMPLATES.en.md) contain validated slots, layers and masks. Rendering them requires a separate implementation.
+
 [Instructions](SKILL.md) · [JSON layout](references/LAYOUT.en.md) · [Changelog](CHANGELOG.en.md). Tests: `python -m unittest discover -s skills/photo-collage-print/tests -v`. Pillow is optional for documentation and needed for rendering. Artistic frames, perspective, printer color proof and human visual QA are not provided. Never publish customer photos.

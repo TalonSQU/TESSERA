@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.2.8
+
+- Added versioned templates and layer structure validation to Photo Collage Print.
+
 ## 0.2.7
 
 - Added source photo and effective DPI checks to Photo Collage Print.
