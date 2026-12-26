@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.2.4
+
+- Added an isolated Codex Plugin pilot from a verified ZIP and recorded Windows CLI results.
+
 ## 0.2.3
 
 - Bound release ZIP bytes to Git blobs at the exact commit, independent of checkout line endings.

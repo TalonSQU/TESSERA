@@ -4,6 +4,10 @@
 
 [Codex installation handoff](CODEX_INSTALL_HANDOFF.en.md)
 
+### 2026-12-26 — Codex Plugin pilot
+
+For #280, an isolated marketplace can be prepared from a ZIP. Installation of signed v0.2.0 in a separate CLI profile, local upgrade and return, and a synthetic SHA-pinned Git pilot were checked. Repeated add overwrites cache edits. HTTPS marketplace, Desktop discovery and safe migration remain open. [Results and limitations](CODEX_INSTALL_RESEARCH.en.md).
+
 ### 2026-12-26 — Installation and updates in Codex
 
 P0 [#159](https://github.com/TalonSQU/TESSERA/issues/159) — complete safe production updates in UP02. P1 [#280](https://github.com/TalonSQU/TESSERA/issues/280) — unified install, update and check interface, followed by a separate Codex Plugin pilot. [Research and acceptance criteria](CODEX_INSTALL_RESEARCH.en.md).
