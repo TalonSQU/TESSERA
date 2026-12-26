@@ -4,6 +4,10 @@
 
 [Передача направления установки в Codex](CODEX_INSTALL_HANDOFF.md)
 
+### 26.12.2026 — Установка и обновление в Codex
+
+P0 [#159](https://github.com/TalonSQU/TESSERA/issues/159) — завершить безопасное production-обновление UP02. P1 [#280](https://github.com/TalonSQU/TESSERA/issues/280) — единый интерфейс установки, обновления и проверки, затем отдельный пилот Codex Plugin. [Исследование и критерии приёмки](CODEX_INSTALL_RESEARCH.md).
+
 **Design Direction:** [дорожная карта визуального качества и передача работы](DESIGN_DIRECTION_ROADMAP.md). Там указаны состояние кандидата и границы приёмки.
 
 ### 21.12.2026 — Пилот сбора GitHub CLI (#251)

@@ -2,6 +2,10 @@
 
 [Русский — оригинал](RESEARCH_REGISTER.md)
 
+## 2026-12-26 — TESSERA installation and updates in Codex
+
+The [research and audit](CODEX_INSTALL_RESEARCH.en.md) compare UP02, native Codex Plugin distribution, verified ZIPs and actual activation. Complete safe updates and add a thin interface. Implementation [#280](https://github.com/TalonSQU/TESSERA/issues/280) is P1 and depends on P0 [#159](https://github.com/TalonSQU/TESSERA/issues/159). Signed ZIP evidence applies to v0.2.0; production updates and Plugin migration remain NOT_VERIFIED.
+
 ## 2026-12-20 — interactive SVG figures
 
 The [roadmap and handoff](INTERACTIVE_FIGURES_ROADMAP.en.md) describe implementation
