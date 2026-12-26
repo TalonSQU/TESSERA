@@ -129,4 +129,6 @@ Production CLI and recovery are unaccepted. ZIP speed and request savings are un
 
 ## 9. Revisit conditions
 
+For #280, the build now reads content from Git blobs at the exact commit. The regression reproduces a clean CRLF checkout and checks ZIP bytes. Signing, publication and native Codex pilot acceptance remain separate checks.
+
 If the plugin pilot confirms updates, preservation and no duplicate selection, prefer it for new users. Existing standalone skills need a separate migration. Keep UP02 as the primary mechanism if the client cannot support version control and recovery. Measure benefits on identical scenarios.

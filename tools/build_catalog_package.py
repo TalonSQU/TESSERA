@@ -136,20 +136,77 @@ def file_bytes(root: pathlib.Path, relative: pathlib.Path) -> bytes:
     return data
 
 
-def package_bytes(root: pathlib.Path, version: str, commit_sha: str) -> bytes:
+def committed_files(root: pathlib.Path, commit: str, paths: list[pathlib.Path]) -> dict[str, bytes]:
+    """Read exact Git blobs, independent of checkout filters and line endings."""
+    def run_git(*args: str, data: bytes | None = None) -> bytes:
+        try:
+            result = subprocess.run(
+                ["git", "--no-replace-objects", "-C", str(root), *args], input=data,
+                capture_output=True, check=True, timeout=30,
+            )
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise PackageError("PACKAGE_GIT_FAILED") from exc
+        return result.stdout
+
+    tree = {}
+    for record in run_git("ls-tree", "-r", "-z", "-l", commit).split(b"\0"):
+        if not record:
+            continue
+        header, name = record.split(b"\t", 1)
+        mode, kind, oid, size = header.split()
+        tree[name] = (mode, kind, oid, size)
+    selected = []
+    total = 0
+    for path in paths:
+        name = path.as_posix()
+        entry = tree.get(name.encode("utf-8"))
+        if not entry or entry[0] not in (b"100644", b"100755") or entry[1] != b"blob":
+            raise PackageError("PACKAGE_GIT_FILE_INVALID")
+        size = int(entry[3])
+        total += size
+        if size > 4 * 1024 * 1024 or total > 64 * 1024 * 1024:
+            raise PackageError("PACKAGE_FILE_TOO_LARGE")
+        selected.append((name, entry[2], size))
+    raw = run_git("cat-file", "--batch", data=b"".join(oid + b"\n" for _, oid, _ in selected))
+    files = {}
+    offset = 0
+    for name, oid, size in selected:
+        end = raw.find(b"\n", offset)
+        if end < 0 or raw[offset:end] != oid + b" blob " + str(size).encode("ascii"):
+            raise PackageError("PACKAGE_GIT_FILE_INVALID")
+        start = end + 1
+        if raw[start + size:start + size + 1] != b"\n":
+            raise PackageError("PACKAGE_GIT_FILE_INVALID")
+        files[name] = raw[start:start + size]
+        offset = start + size + 1
+    if offset != len(raw):
+        raise PackageError("PACKAGE_GIT_FILE_INVALID")
+    return files
+
+
+def package_bytes(root: pathlib.Path, version: str, commit_sha: str, *,
+                  source_files: dict[str, bytes] | None = None) -> bytes:
     """Чистое детерминированное содержимое ZIP при одинаковых исходных байтах."""
     if not isinstance(version, str) or not VERSION.fullmatch(version):
         raise PackageError("PACKAGE_VERSION_INVALID")
     if not isinstance(commit_sha, str) or not SHA.fullmatch(commit_sha):
         raise PackageError("PACKAGE_COMMIT_INVALID")
+    def read(relative: pathlib.Path) -> bytes:
+        if source_files is None:
+            return file_bytes(root, relative)
+        try:
+            return source_files[relative.as_posix()]
+        except KeyError:
+            raise PackageError("PACKAGE_GIT_FILE_INVALID") from None
+
     files = {}
     for relative in included_paths(root):
-        files[relative.as_posix()] = file_bytes(root, relative)
+        files[relative.as_posix()] = read(relative)
     if files["VERSION"].decode("utf-8").strip() != version:
         raise PackageError("PACKAGE_VERSION_MISMATCH")
     if requires_update_files(version):
         for name in sorted(update_files(version)):
-            files[name] = file_bytes(root, pathlib.Path(name))
+            files[name] = read(pathlib.Path(name))
         try:
             check_update_catalog(files, files["CATALOG.json"], {
                 name.split("/")[1]: data.decode("utf-8").strip()
@@ -197,8 +254,12 @@ def build(
     *, require_tag: bool = False, check_reproducible: bool = False,
 ) -> dict[str, object]:
     version, sha = inspect_source(root, require_tag=require_tag)
-    blob = package_bytes(root, version, sha)
-    if check_reproducible and blob != package_bytes(root, version, sha):
+    paths = included_paths(root)
+    if requires_update_files(version):
+        paths.extend(pathlib.Path(name) for name in sorted(update_files(version)))
+    source = committed_files(root, sha, paths)
+    blob = package_bytes(root, version, sha, source_files=source)
+    if check_reproducible and blob != package_bytes(root, version, sha, source_files=source):
         raise PackageError("PACKAGE_NOT_DETERMINISTIC")
     if len(blob) > 64 * 1024 * 1024:
         raise PackageError("PACKAGE_ARCHIVE_TOO_LARGE")

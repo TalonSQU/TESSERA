@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.2.3
+
+- Bound release ZIP bytes to Git blobs at the exact commit, independent of checkout line endings.
+
 ## 0.2.2
 
 - Added Repository Workflow stage coordination and SHA-bound evidence checks.
