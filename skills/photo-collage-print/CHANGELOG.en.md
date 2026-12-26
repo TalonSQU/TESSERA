@@ -2,6 +2,10 @@
 
 [**Русский — original**](CHANGELOG.md) | [English — translation](CHANGELOG.en.md)
 
+## 0.0.7
+
+- Added marked PSD layer bounds inspection.
+
 ## 0.0.6
 
 - Added magenta PNG marker extraction with mandatory review.
