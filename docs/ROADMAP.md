@@ -4,6 +4,10 @@
 
 [Передача направления установки в Codex](CODEX_INSTALL_HANDOFF.md)
 
+### 26.12.2026 — Пилот Codex Plugin
+
+Для #280 подготовлен изолированный marketplace из ZIP. Подтверждены установка подписанного v0.2.0 в отдельном CLI-профиле, локальные обновление и возврат, а также Git-пилот с SHA. Повторный add перезаписывает правки кеша. HTTPS marketplace, Desktop discovery и безопасная миграция остаются открытыми. [Результаты и ограничения](CODEX_INSTALL_RESEARCH.md).
+
 ### 26.12.2026 — Установка и обновление в Codex
 
 P0 [#159](https://github.com/TalonSQU/TESSERA/issues/159) — завершить безопасное production-обновление UP02. P1 [#280](https://github.com/TalonSQU/TESSERA/issues/280) — единый интерфейс установки, обновления и проверки, затем отдельный пилот Codex Plugin. [Исследование и критерии приёмки](CODEX_INSTALL_RESEARCH.md).

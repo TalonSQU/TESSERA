@@ -132,3 +132,29 @@ Production CLI and recovery are unaccepted. ZIP speed and request savings are un
 For #280, the build now reads content from Git blobs at the exact commit. The regression reproduces a clean CRLF checkout and checks ZIP bytes. Signing, publication and native Codex pilot acceptance remain separate checks.
 
 If the plugin pilot confirms updates, preservation and no duplicate selection, prefer it for new users. Existing standalone skills need a separate migration. Keep UP02 as the primary mechanism if the client cannot support version control and recovery. Measure benefits on identical scenarios.
+
+## Isolated Codex Plugin pilot
+
+`tools/build_codex_plugin_pilot.py` prepares a local marketplace from a catalog ZIP. Supply the version, full commit SHA and archive SHA-256 from an independent trusted source. The manifest is verified against a snapshot of the same bytes. Verify release asset signatures and provenance separately using [TRUSTED_BUILD](TRUSTED_BUILD.en.md). The script does not install skills or change the Codex profile. It previews by default. `--apply` creates a new directory and refuses an existing one.
+
+~~~powershell
+python -B tools/build_codex_plugin_pilot.py --archive $archive --version $version --source-commit $commit --archive-sha256 $digest --output $newPilotDirectory
+# After reviewing the plan:
+python -B tools/build_codex_plugin_pilot.py --archive $archive --version $version --source-commit $commit --archive-sha256 $digest --output $newPilotDirectory --apply
+~~~
+
+Test `codex plugin marketplace add` and `codex plugin add tessera@tessera-pilot` only with a fresh `CODEX_HOME` and isolated home directory. Do not copy production auth or configuration. Preserve the test directory for diagnosis on failure.
+
+Windows Codex CLI 0.166.0 was tested for local installation, repeated add, upgrade from 0.2.2 to 0.2.3 and return to 0.2.2. Each result was checked against 287 source files in the cache. A synthetic standalone edit survived. The ZIPs were locally built, with attestation NOT_VERIFIED. The CLI warned that it could not create PATH aliases under the temporary directory. Desktop discovery, selection and execution, duplicate discovery, HTTPS Git marketplace, interruptions and network cost remain NOT_VERIFIED. Restoring the local source from its saved copy was a test rollback, with production rollback awaiting acceptance.
+
+The marketplace format follows [OpenAI documentation](https://developers.openai.com/plugins/build/plugins). The pilot uses a local source. A Git marketplace needs a separately published source with a verified SHA and fresh acceptance.
+
+The Windows CLI negative control showed that repeated `plugin add` overwrites a synthetic local edit in the same-version plugin cache. The original copy was retained separately. Automatic cache updates remain unsuitable until local changes can be preserved.
+
+Pilot source 0.2.2 was commit `6b6aec37f1df55bd78e8056313f65bc8f607cbb3`, ZIP SHA-256 `1827fe47c0f7c24ba7ba86312385d14abb3a9dc8ab92790f8483553082d6445d`; 0.2.3 was `f15dd194010b41932f1c5150c3e390762558b83c`, ZIP SHA-256 `88aeddca1df44195e0690dc2accce4960912c97ceb820631ec6b59ac192ab5b5`. The cache file set matched the source for both versions.
+
+The published immutable [v0.2.0 Release](https://github.com/TalonSQU/TESSERA/releases/tag/v0.2.0) was checked separately. `gh release verify-asset` and `gh attestation verify` confirmed the specific ZIP, `build-attested-catalog.yml` workflow, `refs/tags/v0.2.0` ref and commit `34b9f37379c1c29cff0a42cac22435e5835e9ee2` with self-hosted runners denied. SHA-256 was `7f58533faddf5bd9c2b2bb0fdc258077c9a2a1b49a4811e7a469bed3d9525c94`. The pilot built from that ZIP was installed in a separate Windows CLI profile and 285 cache files matched byte for byte. The script does not itself verify signatures and reports them as NOT_VERIFIED.
+
+Three preliminary fresh Windows installations took 262/255/244 ms for standalone and 228/209/202 ms for local marketplace registration and plugin add. Standalone includes an additional router, so the comparison does not establish an advantage for equal contents. Network requests were not measured.
+
+A synthetic Git marketplace with a local `file:` source and SHA `01198fe16df0c95c88c8e0ca5f0f5e3891c5d42a` installed successfully. A nonexistent SHA was rejected. All 287 Windows files differed in bytes due to CRLF checkout and matched after line-ending normalization. The generated plugin `.gitattributes` fixed the mismatch. A repeat local Git pilot at SHA `d7b443ebecd31e53e1d671df40d0ba8ceefbfb80` matched all 288 files byte for byte. HTTPS remains a separate test.

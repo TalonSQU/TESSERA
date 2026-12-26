@@ -1,0 +1,93 @@
+"""Offline pilot packaging from an independently identified catalog archive."""
+import hashlib
+import json
+import pathlib
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+import build_catalog_package as catalog
+import build_codex_plugin_pilot as pilot
+
+
+class PilotTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = pathlib.Path(temporary.name)
+        source = self.root / "source"
+        (source / "skills" / "example").mkdir(parents=True)
+        for name, data in {"VERSION": b"0.0.14\n", "LICENSE": b"license\n",
+                           "README.md": b"readme\n", "README.en.md": b"readme\n",
+                           "skills/example/SKILL.md": b"---\nname: example\n---\n"}.items():
+            (source / name).write_bytes(data)
+        self.sha = "a" * 40
+        self.archive = self.root / "catalog.zip"
+        self.archive.write_bytes(catalog.package_bytes(source, "0.0.14", self.sha))
+        self.digest = hashlib.sha256(self.archive.read_bytes()).hexdigest()
+        self.output = self.root / "pilot"
+
+    def build(self, **overrides):
+        args = dict(archive=self.archive, version="0.0.14", source_commit=self.sha,
+                    archive_sha256=self.digest, output=self.output)
+        args.update(overrides)
+        return pilot.build(**args)
+
+    def test_build_isolated_marketplace_and_skill(self):
+        result = self.build()
+        marketplace = json.loads((self.output / ".agents/plugins/marketplace.json").read_text())
+        self.assertEqual(marketplace["plugins"][0]["source"]["path"], "./plugins/tessera")
+        manifest = json.loads((self.output / "plugins/tessera/.codex-plugin/plugin.json").read_text())
+        self.assertEqual(manifest["skills"], "./skills/")
+        self.assertEqual(manifest["version"], "0.0.14")
+        self.assertTrue((self.output / "plugins/tessera/skills/example/SKILL.md").is_file())
+        self.assertIn("eol=lf", (self.output / "plugins/tessera/.gitattributes").read_text())
+        self.assertEqual(result["native_client"], "NOT_VERIFIED")
+
+    def test_wrong_digest_or_commit_never_writes_output(self):
+        for change in ({"archive_sha256": "b" * 64}, {"source_commit": "b" * 40}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                self.build(**change)
+            self.assertFalse(self.output.exists())
+
+    def test_existing_output_is_preserved(self):
+        self.output.mkdir()
+        marker = self.output / "local.txt"
+        marker.write_text("keep", encoding="utf-8")
+        with self.assertRaises(ValueError):
+            self.build()
+        self.assertEqual(marker.read_text(encoding="utf-8"), "keep")
+
+    def test_cli_previews_without_creating_output(self):
+        run = subprocess.run(
+            [sys.executable, "-B", str(ROOT / "tools/build_codex_plugin_pilot.py"),
+             "--archive", str(self.archive), "--version", "0.0.14",
+             "--source-commit", self.sha, "--archive-sha256", self.digest,
+             "--output", str(self.output)], capture_output=True, text=True, check=True,
+        )
+        self.assertEqual(json.loads(run.stdout)["mode"], "PREVIEW")
+        self.assertFalse(self.output.exists())
+
+    def test_modified_archive_is_rejected(self):
+        self.archive.write_bytes(self.archive.read_bytes() + b"changed")
+        with self.assertRaisesRegex(ValueError, "PILOT_DIGEST_MISMATCH"):
+            self.build()
+        self.assertFalse(self.output.exists())
+
+    def test_cli_preview_rejects_existing_output(self):
+        self.output.mkdir()
+        run = subprocess.run(
+            [sys.executable, "-B", str(ROOT / "tools/build_codex_plugin_pilot.py"),
+             "--archive", str(self.archive), "--version", "0.0.14",
+             "--source-commit", self.sha, "--archive-sha256", self.digest,
+             "--output", str(self.output)], capture_output=True, text=True,
+        )
+        self.assertNotEqual(run.returncode, 0)
+        self.assertTrue(self.output.is_dir())
+
+
+if __name__ == "__main__":
+    unittest.main()
