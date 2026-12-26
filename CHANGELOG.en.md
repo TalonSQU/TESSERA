@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.2.16
+
+- Added a Real Asset Composer pilot for verifiable photo editing.
+
 ## 0.2.15
 
 - Added source snapshots, RGB ICC and an independent collage pixel oracle.

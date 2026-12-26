@@ -75,6 +75,12 @@
       "ref": "refs/tags/project-cleanup/v0.0.7"
     },
     {
+      "id": "real-asset-composer",
+      "path": "skills/real-asset-composer",
+      "version": "0.0.1",
+      "ref": "refs/tags/real-asset-composer/v0.0.1"
+    },
+    {
       "id": "repository-workflow",
       "path": "skills/repository-workflow",
       "version": "0.0.13",
