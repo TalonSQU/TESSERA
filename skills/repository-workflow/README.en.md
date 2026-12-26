@@ -2,7 +2,7 @@
 
 [Русский — оригинал](README.md) | **English — translation**
 
-**Source version: [0.0.12](VERSION).** Catalog 0.1.0 boundary: manual planning and verifiable guidance for local Git and GitHub. Start with [SKILL.md](SKILL.md) or [English translation](references/SKILL.en.md); [workflow](references/WORKFLOW.en.md), [tasks](references/TASKS.en.md), [CI](references/CI.en.md), [debt](references/DEBT.en.md), [acceptance](references/ACCEPTANCE.en.md), [roadmap](references/ROADMAP.en.md). Planner is not an executor or lock; new version requires CI and annotated tag.
+**Source version: [0.0.13](VERSION).** Catalog 0.1.0 boundary: manual planning and verifiable guidance for local Git and GitHub. Start with [SKILL.md](SKILL.md) or [English translation](references/SKILL.en.md); [workflow](references/WORKFLOW.en.md), [tasks](references/TASKS.en.md), [CI](references/CI.en.md), [debt](references/DEBT.en.md), [acceptance](references/ACCEPTANCE.en.md), [roadmap](references/ROADMAP.en.md). Planner is not an executor or lock; new version requires CI and annotated tag.
 
 The optional Python planner operates only on an explicitly supplied snapshot. Windows 11 / Python 3.14.3: 17/17 tests. It does not establish evidence truth or block writes; actual agent evaluation remains NOT_VERIFIED. No paid APIs, external database or orchestration service is required.
 

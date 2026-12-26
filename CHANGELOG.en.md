@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.2.2
+
+- Added Repository Workflow stage coordination and SHA-bound evidence checks.
+
 ## 0.2.1
 
 - Documented Codex installation and update research, acceptance criteria and priority for issue #280.

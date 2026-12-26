@@ -77,8 +77,8 @@
     {
       "id": "repository-workflow",
       "path": "skills/repository-workflow",
-      "version": "0.0.12",
-      "ref": "refs/tags/repository-workflow/v0.0.12"
+      "version": "0.0.13",
+      "ref": "refs/tags/repository-workflow/v0.0.13"
     }
   ]
 }

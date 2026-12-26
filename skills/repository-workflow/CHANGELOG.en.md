@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.13
+
+- Added deterministic coordination of research, audit, issues and synchronization with SHA and explicit grant checks. The planner does not execute actions.
+
 ## 0.0.12
 
 - Read-only REST observation adapter, identity and page checks. Native transport and acceptance pending.
