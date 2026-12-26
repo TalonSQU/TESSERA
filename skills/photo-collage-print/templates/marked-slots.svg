@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300mm" height="400mm" viewBox="0 0 300 400">
+  <g>
+    <rect data-photo-slot="left" x="10" y="25" width="135" height="250" />
+    <rect data-photo-slot="right" x="155" y="25" width="135" height="250" />
+  </g>
+</svg>
