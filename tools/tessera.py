@@ -8,9 +8,12 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import hmac
 import json
+import os
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
 
@@ -304,6 +307,23 @@ def historical_preview(get, agents_root, stage_agents_root, stage_raw, *,
                           require_published=True)
 
 
+def deferred_review(plan, resume_digest):
+    """Wrap a freshly recomputed staged plan; a digest never grants write authority."""
+    require(isinstance(plan, dict) and plan.get("apply_authorized") is False,
+            "CLI_REVIEW_PLAN")
+    field = {"DRY_RUN_STAGED_PLAN_ONLY": "review_sha256",
+             "HISTORICAL_MIGRATION_PLAN_ONLY": "plan_sha256"}.get(plan.get("status"))
+    require(field is not None and isinstance(plan.get(field), str), "CLI_REVIEW_PLAN")
+    digest = hashlib.sha256(encoded({k: v for k, v in plan.items() if k != field})).hexdigest()
+    require(hmac.compare_digest(digest, plan[field]), "CLI_REVIEW_CHANGED")
+    if resume_digest is not None:
+        require(hmac.compare_digest(digest, resume_digest), "CLI_REVIEW_CHANGED")
+    return {"schema_version": 1,
+            "status": "WAITING_RESTART" if resume_digest is None else "REVIEW_REVALIDATED",
+            "review_sha256": digest, "plan": plan, "restart_observed": "NOT_VERIFIED",
+            "exclusive_access": "NOT_VERIFIED", "apply_authorized": False}
+
+
 class Parser(argparse.ArgumentParser):
     def error(self, message):
         # Do not echo arbitrary arguments or local paths in diagnostics.
@@ -314,8 +334,10 @@ def main(argv=None):
     parser = Parser(description=__doc__)
     parser.add_argument("operation", choices=("install", "update"))
     parser.add_argument("--scope", required=True, choices=("codex-user",))
-    parser.add_argument("--agents-root", type=pathlib.Path, required=True)
-    parser.add_argument("--gh", type=pathlib.Path, required=True)
+    parser.add_argument("--agents-root", type=pathlib.Path,
+                        help="Explicit .agents root; defaults to the current user's home")
+    parser.add_argument("--gh", type=pathlib.Path,
+                        help="Trusted GitHub CLI executable; defaults to gh on PATH")
     parser.add_argument("--version", help="Exact published immutable catalog version; default latest Release")
     parser.add_argument("--stage-agents-root", type=pathlib.Path)
     parser.add_argument("--stage-raw", type=pathlib.Path)
@@ -331,6 +353,11 @@ def main(argv=None):
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--dry-run", action="store_true")
     mode.add_argument("--apply", action="store_true", help="Not implemented; fails before I/O")
+    review = parser.add_mutually_exclusive_group()
+    review.add_argument("--defer-review", action="store_true",
+                        help="Return a staged review digest for later revalidation")
+    review.add_argument("--resume-review-sha256",
+                        help="Recompute a staged review and compare its previous digest")
     args = parser.parse_args(argv)
     try:
         require(not args.apply, "CLI_APPLY_NOT_IMPLEMENTED")
@@ -338,6 +365,12 @@ def main(argv=None):
         if args.version is not None:
             version(args.version)
         staged = (args.stage_agents_root, args.stage_raw)
+        if args.defer_review or args.resume_review_sha256 is not None:
+            require(args.operation == "update" and all(p is not None for p in staged),
+                    "CLI_REVIEW_INPUT")
+            require(args.resume_review_sha256 is None or
+                    re.fullmatch(r"[0-9a-f]{64}", args.resume_review_sha256),
+                    "CLI_REVIEW_DIGEST")
         prior = (args.baseline_version, args.baseline_agents_root, args.baseline_raw)
         require(all(p is None for p in staged) or all(p is not None for p in staged),
                 "CLI_STAGED_INPUT")
@@ -349,20 +382,31 @@ def main(argv=None):
                     "CLI_HISTORY_INPUT")
             history_inputs(args.history, operation=args.operation,
                            skills=args.skill, all_skills=args.all)
-        transport = gh_transport(args.gh, releases=True,
+        agents_root = args.agents_root if args.agents_root is not None else pathlib.Path.home() / ".agents"
+        gh = args.gh
+        if gh is None:
+            found = shutil.which("gh")
+            require(found is not None and pathlib.Path(found).is_absolute(), "CLI_GH_UNAVAILABLE")
+            gh = pathlib.Path(found).resolve()
+            require(not gh.is_relative_to(pathlib.Path(__file__).resolve().parents[1])
+                    and gh.parent != pathlib.Path.cwd().resolve()
+                    and (os.name != "nt" or gh.suffix.lower() == ".exe"), "CLI_GH_UNTRUSTED_LOCATION")
+        transport = gh_transport(gh, releases=True,
                                  cwd=pathlib.Path(__file__).resolve().parent)
         options = dict(scope=args.scope, operation=args.operation, skills=args.skill,
                        all_skills=args.all, catalog_version=args.version)
         if args.history:
-            result = historical_preview(transport, args.agents_root, *staged,
+            result = historical_preview(transport, agents_root, *staged,
                                         **options, history=args.history)
         elif args.stage_agents_root is None:
-            result = preview(transport, args.agents_root, **options)
+            result = preview(transport, agents_root, **options)
         else:
-            result = staged_preview(transport, args.agents_root, *staged, **options,
+            result = staged_preview(transport, agents_root, *staged, **options,
                                     baseline_version=args.baseline_version,
                                     baseline_agents_root=args.baseline_agents_root,
                                     baseline_raw=args.baseline_raw)
+        if args.defer_review or args.resume_review_sha256 is not None:
+            result = deferred_review(result, args.resume_review_sha256)
     except (OSError, ValueError, TypeError, KeyError, RecursionError, subprocess.SubprocessError) as exc:
         code = str(exc) if isinstance(exc, CatalogError) else ""
         print("BLOCKED: " + (code if re.fullmatch(r"[A-Z][A-Z0-9_]{0,80}", code)

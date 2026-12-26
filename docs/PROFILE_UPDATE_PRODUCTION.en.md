@@ -279,3 +279,11 @@ The private `_mixed_historical_lock_contract` reuses existing lock computation, 
 ### P04-U — mixed rollback interruption
 
 Two new test-only scenarios reuse existing spawn/kill/observe helpers and the checked mixed dispatcher: after one completed mutation the child pauses before postcheck, the parent confirms nonzero exit and a fresh process observes the next step; 22 boundaries, 23 observations, 16 preserved files, original lock and copy identities. Separately, a deliberately truncated upgrade journal must fail without repair. Failure stops the test; no uncertain write retry. This is process interruption at completed boundaries, not sudden power loss or a hostile writer; no production apply. Full exact-source CI NOT_RUN at preparation. After acceptance move to P05–P07, without claiming Desktop discovery. #159.
+
+## Short read-only CLI invocation
+
+For the current user, run `python -B tools/tessera.py update --all --scope codex-user --dry-run` from a trusted checkout. The CLI defaults to the home `.agents` directory and `gh` on PATH. Automatically discovered executables in the repository or current directory are blocked. For an isolated profile, provide absolute `--agents-root` and `--gh` paths. PATH discovery does not establish provenance, so use a trusted installation. `--apply` is blocked before path discovery or network requests. A successful dry-run observes metadata and leaves write authorization false.
+
+### Deferred plan review
+
+For a staged update, `--defer-review` returns `WAITING_RESTART` and the fresh plan SHA-256. After the agreed client shutdown, the operator can repeat the same arguments with `--resume-review-sha256 <digest>` in place of `--defer-review`. The command rebuilds the plan and rejects a mismatch, including changes to observed refs or profile metadata and bytes covered by the plan. `REVIEW_REVALIDATED` confirms only the matching plan. Client shutdown, exclusivity and write permission remain unverified. Both modes require a staged update; `--apply` remains blocked. #159.

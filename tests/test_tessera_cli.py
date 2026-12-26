@@ -18,6 +18,37 @@ from profile_update_inspect import inspect
 
 
 class CliPreviewTests(unittest.TestCase):
+    def test_default_user_scope_resolves_paths_only_for_preview(self):
+        with mock.patch.object(t.pathlib.Path, "home", return_value=self.root.parent), \
+             mock.patch.object(t.shutil, "which", return_value=str(self.root.parent / "gh.exe")), \
+             mock.patch.object(t, "gh_transport", return_value=object()) as transport, \
+             mock.patch.object(t, "preview", return_value={"apply_authorized": False}) as preview, \
+             contextlib.redirect_stdout(io.StringIO()):
+            code = t.main(["update", "--scope", "codex-user", "--all", "--dry-run"])
+        self.assertEqual(code, 0)
+        self.assertEqual(transport.call_args.args[0], self.root.parent / "gh.exe")
+        self.assertEqual(preview.call_args.args[1], self.root)
+
+    def test_default_apply_refuses_before_discovery(self):
+        with mock.patch.object(t.shutil, "which") as discover, \
+             mock.patch.object(t.pathlib.Path, "home") as home, \
+             contextlib.redirect_stderr(io.StringIO()) as stderr:
+            code = t.main(["update", "--scope", "codex-user", "--all", "--apply"])
+        self.assertEqual(code, 2)
+        self.assertIn("CLI_APPLY_NOT_IMPLEMENTED", stderr.getvalue())
+        discover.assert_not_called()
+        home.assert_not_called()
+
+    def test_default_gh_from_repository_is_rejected(self):
+        executable = pathlib.Path(t.__file__).resolve().parents[1] / "gh.exe"
+        with mock.patch.object(t.shutil, "which", return_value=str(executable)), \
+             mock.patch.object(t, "gh_transport") as transport, \
+             contextlib.redirect_stderr(io.StringIO()) as stderr:
+            code = t.main(["update", "--scope", "codex-user", "--all", "--dry-run"])
+        self.assertEqual(code, 2)
+        self.assertIn("CLI_GH_UNTRUSTED_LOCATION", stderr.getvalue())
+        transport.assert_not_called()
+
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
