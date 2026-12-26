@@ -14,4 +14,6 @@
 
 Техническая проверка результата выполняется командой `python scripts/verify_collage.py --spec <layout> --report <report> --image <image> --expected-count 7`.
 
+[Пакетный экспорт и восстановление](references/EXPORT.md).
+
 [Инструкция](SKILL.md) · [Формат JSON](references/LAYOUT.md) · [История](CHANGELOG.md). Тесты: `python -m unittest discover -s skills/photo-collage-print/tests -v`. Pillow — необязательная зависимость навыка, обязательная для инвентаризации, планирования, рендера, проверки и извлечения PNG-разметки. Художественные рамки, перспектива, печатная цветопроба и визуальная приёмка этим скриптом не обеспечиваются. Реальные фотографии пользователей не публикуются.

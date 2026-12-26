@@ -16,6 +16,7 @@ Build print collages **without generatively modifying photographs or faces**. Co
 5. For rectangular slots, run `python scripts/plan_layout.py --template <template.json> <photo1> <photo2> ...`. Review assignments, DPI and hashes. Photos are kept whole by default. See the [JSON layout](LAYOUT.en.md). From the skill directory, with Pillow available run `python scripts/collage.py --spec <layout> --output <image> --report <report>`. Install Pillow only with permission. Processing is offline.
 6. Validate `round(mm / 25.4 * dpi)` for each edge: **300×400 mm at 300 DPI = 3543×4724 pixels**. Embed DPI, report hashes, image counts, and composition config.
 7. Check technical consistency with `python scripts/verify_collage.py --spec <layout> --report <report> --image <image> --expected-count 7`. Conduct independent visual QA for unchanged visible faces, correct ordering, captions and decoration. Printer QA (bleed, ICC, physical proof) is not provided. Return RENDERED, VISUAL_QA, PRINT_QA each as PASS, NOT_VERIFIED, or BLOCKED.
+   For batch export and restoration into a new directory use the [verified snapshot](EXPORT.en.md). Keep reports private.
 
 ## Limits and self-test
 No facial recognition, mask extraction, frame graphics, photo enhancement, perspective or certified print quality. Consult `design-direction` for visuals and `repository-workflow` for TESSERA operations. Skill presence does not imply activation.
