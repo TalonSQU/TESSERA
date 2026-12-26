@@ -109,7 +109,8 @@ def svg_slots(raw):
                 found.append(slot(name, reason='UNSUPPORTED_GEOMETRY'))
             else:
                 try:
-                    x, y, rw, rh = (decimal(element.get(k, '')) for k in ('x', 'y', 'width', 'height'))
+                    x, y = (decimal(element.get(k, '0')) for k in ('x', 'y'))
+                    rw, rh = (decimal(element.get(k, '')) for k in ('width', 'height'))
                     if rw <= 0 or rh <= 0 or x + rw > w or y + rh > h:
                         raise ValueError('SVG_BOUNDS')
                     found.append(slot(name, [x, y, rw, rh]))

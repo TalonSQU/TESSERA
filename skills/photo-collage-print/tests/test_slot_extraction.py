@@ -14,6 +14,13 @@ SVG = b'''<svg xmlns="http://www.w3.org/2000/svg" width="300mm" height="400mm" v
 
 
 class SlotExtractionTests(unittest.TestCase):
+    def test_svg_rect_defaults_missing_coordinates_to_zero(self):
+        raw = SVG.replace(b'x="10" y="20" ', b'')
+        result = slots.extract(raw, 'svg')
+        self.assertEqual(result['slots'][0]['rect_mm'], [0, 0, 100, 150])
+        invalid = SVG.replace(b'x="10"', b'x="invalid"')
+        self.assertEqual(slots.extract(invalid, 'svg')['slots'][0]['reason'], 'INVALID_GEOMETRY')
+
     def test_explicit_svg_slots_require_review(self):
         result = slots.extract(SVG, 'svg')
         self.assertEqual(result['status'], 'REVIEW_REQUIRED')
