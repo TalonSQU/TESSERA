@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.2.10
+
+- Added explicit PNG marker extraction to Photo Collage Print.
+
 ## 0.2.9
 
 - Added explicitly marked photo slot extraction to Photo Collage Print.

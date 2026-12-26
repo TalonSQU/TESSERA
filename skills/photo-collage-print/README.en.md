@@ -8,6 +8,6 @@ Portable Agent Skill to compose physical print collages from original photos wit
 
 [Versioned templates](references/TEMPLATES.en.md) contain validated slots, layers and masks. Rendering them requires a separate implementation.
 
-`python scripts/extract_slots.py templates/marked-slots.svg` extracts marked slots for manual review. SVG and JSON templates are supported.
+`python scripts/extract_slots.py templates/marked-slots.svg` extracts marked slots for manual review. SVG and JSON templates are supported. For explicitly marked PNGs, use `python scripts/extract_png_slots.py <source.png> --size-mm 300 400`.
 
-[Instructions](SKILL.md) · [JSON layout](references/LAYOUT.en.md) · [Changelog](CHANGELOG.en.md). Tests: `python -m unittest discover -s skills/photo-collage-print/tests -v`. Pillow is optional for documentation and needed for rendering. Artistic frames, perspective, printer color proof and human visual QA are not provided. Never publish customer photos.
+[Instructions](SKILL.md) · [JSON layout](references/LAYOUT.en.md) · [Changelog](CHANGELOG.en.md). Tests: `python -m unittest discover -s skills/photo-collage-print/tests -v`. Pillow is optional for the skill and required for rendering and PNG marker extraction. Artistic frames, perspective, printer color proof and human visual QA are not provided. Never publish customer photos.

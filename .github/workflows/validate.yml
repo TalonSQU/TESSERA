@@ -52,6 +52,10 @@ jobs:
         run: python tools/build_catalog_package.py --repo . --output-dir dist --check-reproducible
       - name: Запустить тесты каталога
         run: python -m unittest discover -s tests -v
+      - name: Установить проверенный Pillow для тестов фотоколлажей
+        run: >-
+          python -m pip install --disable-pip-version-check --no-cache-dir --only-binary=:all:
+          --require-hashes --index-url https://pypi.org/simple -r tools/photo-pillow-requirements.txt
       - name: Запустить тесты всех навыков
         run: python tools/run_skill_tests.py
       - name: Проверить интерактивные фигуры
