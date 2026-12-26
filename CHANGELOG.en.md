@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.2.11
+
+- Added explicit PSD layer bounds extraction.
+
 ## 0.2.10
 
 - Added explicit PNG marker extraction to Photo Collage Print.
