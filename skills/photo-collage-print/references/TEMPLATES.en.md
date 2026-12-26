@@ -8,6 +8,14 @@ The `templates/` directory contains two versioned examples. Validate the structu
 python scripts/validate_template.py templates/two-portraits.json
 ~~~
 
+## Extracting marked slots
+
+`python scripts/extract_slots.py templates/marked-slots.svg` extracts explicitly marked SVG rectangles. Contract 1 JSON templates are also supported. SVG requires millimeter dimensions, a matching `viewBox`, and `data-photo-slot`. Transformations, rounded corners and complex geometry require manual review, and overlapping rotated bounds are reported separately, without evaluating mask shapes. Styles, active elements and DTD declarations are rejected.
+
+`confidence` reflects explicit marking. Image quality and visual slot recognition remain unassessed. Results always require `REVIEW_REQUIRED`. PSD and PNG remain unsupported. After review, transfer corrected coordinates into a template and validate it.
+
+The TESSERA self-test on `marked-slots.svg` returned two candidates and `REVIEW_REQUIRED`. Script Git blob `0d90961ac72bbc99e60f372b7c7db4eacd4f0897`, input `57ba04efa1cde66c1ad7c066d2afce0929ebd235`. A JSON template and ambiguous synthetic SVGs were also tested. The local Windows Python 3.14 run of `python -B -m unittest discover -s skills/photo-collage-print/tests -q` passed 23 tests. Hosted CI and visual acceptance remain separate.
+
 ## Contract 1
 
 - `id` identifies the template and `version` uses `X.Y.Z`.

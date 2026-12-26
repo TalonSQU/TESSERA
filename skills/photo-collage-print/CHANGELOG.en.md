@@ -2,6 +2,10 @@
 
 [**Русский — original**](CHANGELOG.md) | [English — translation](CHANGELOG.en.md)
 
+## 0.0.5
+
+- Added explicit SVG and JSON slot extraction with mandatory manual review.
+
 ## 0.0.4
 
 - Added versioned templates and validation of layers, masks, rotation and bleed.
