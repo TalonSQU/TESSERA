@@ -2,6 +2,10 @@
 
 [**Русский — original**](CHANGELOG.md) | [English — translation](CHANGELOG.en.md)
 
+## 0.0.3
+
+- Added local photo inventory with count, orientation, ICC and effective DPI checks.
+
 ## 0.0.2
 
 - Protected inputs against hard-link aliases and staged output before publication.
