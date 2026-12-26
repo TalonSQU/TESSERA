@@ -16,4 +16,8 @@ Check technical consistency with `python scripts/verify_collage.py --spec <layou
 
 [Batch export and restoration](references/EXPORT.en.md).
 
+[Color management](references/COLOR.en.md).
+
+[Source workspace snapshot](references/SOURCES.en.md).
+
 [Instructions](SKILL.md) · [JSON layout](references/LAYOUT.en.md) · [Changelog](CHANGELOG.en.md). Tests: `python -m unittest discover -s skills/photo-collage-print/tests -v`. Pillow is optional for the skill and required for inventory, planning, rendering, verification and PNG marker extraction. Artistic frames, perspective, printer color proof and human visual QA are not provided. Never publish customer photos.

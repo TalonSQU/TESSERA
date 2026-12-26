@@ -14,6 +14,7 @@ import stat
 import sys
 
 import collage
+import color_management
 import validate_template as templates
 import verify_collage as verifier
 from source_inventory import inspect_sources
@@ -33,7 +34,8 @@ def regular(path):
 @contextmanager
 def open_regular(path):
     before = regular(path).lstat()
-    flags = os.O_RDONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0)
+    flags = (os.O_RDONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0) |
+             getattr(os, 'O_NONBLOCK', 0))
     fd = os.open(path, flags)
     with os.fdopen(fd, 'rb') as stream:
         opened = os.fstat(stream.fileno())
@@ -68,7 +70,7 @@ def relative_file(base, value):
 
 def preflight(spec, base, *, allow_crop=False):
     if (not isinstance(spec, dict) or set(spec) - {'size_mm', 'dpi', 'frames', 'background', 'background_color',
-                                                  'overwrite', 'allow_reuse'} or
+                                                  'overwrite', 'allow_reuse', 'color_management'} or
             spec.get('overwrite') or spec.get('allow_reuse')):
         raise ValueError('LAYOUT_OPTIONS')
     size, dpi, frames = spec.get('size_mm'), spec.get('dpi', 300), spec.get('frames')
@@ -114,7 +116,14 @@ def preflight(spec, base, *, allow_crop=False):
         if background['status'] != 'PASS':
             raise ValueError('BACKGROUND_INVENTORY')
         background_hash = background['sources'][0]['sha256']
-    return [row['sha256'] for row in inventory['sources']], background_hash
+    target_hash = None
+    if 'color_management' in spec:
+        options = spec['color_management']
+        if not isinstance(options, dict) or 'target_icc' not in options:
+            raise ValueError('ICC_OPTIONS')
+        relative_file(base, options['target_icc'])
+        target_hash = color_management.load_config(options, base)['record']['target_sha256']
+    return [row['sha256'] for row in inventory['sources']], background_hash, target_hash
 
 
 def save_manifest(destination, value, overwrite):
@@ -149,13 +158,14 @@ def build(plan_path, destination, *, allow_crop=False):
             layout_path = relative_file(plan_path.parent, job['layout'])
             raw, spec = document(layout_path)
             row['layout_sha256'] = hashlib.sha256(raw).hexdigest()
-            source_hashes, background_hash = preflight(spec, layout_path.parent, allow_crop=allow_crop)
+            source_hashes, background_hash, target_hash = preflight(spec, layout_path.parent, allow_crop=allow_crop)
             image = destination / (job['id'] + '.' + job['format'])
             report = destination / (job['id'] + '.report.json')
             collage.compose(spec, layout_path.parent, image, report)
             report_raw, report_value = document(report)
             if ([entry.get('sha256') for entry in report_value['sources']] != source_hashes or
-                    report_value.get('background_sha256') != background_hash):
+                    report_value.get('background_sha256') != background_hash or
+                    (report_value.get('color_management') or {}).get('target_sha256') != target_hash):
                 raise ValueError('SOURCE_CHANGED')
             result = verifier.verify(spec, report_value, layout_path.parent, image,
                                      expected_count=len(spec['frames']))

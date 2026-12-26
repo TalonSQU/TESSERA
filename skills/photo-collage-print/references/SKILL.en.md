@@ -23,4 +23,6 @@ No facial recognition, mask extraction, frame graphics, photo enhancement, persp
 
 The inventory reads up to 100 explicitly supplied JPEG, PNG, TIFF or WebP files, limited to 64 MiB and 100 million pixels each. Multi-frame images require separate preparation. Exit code 1 means `REVIEW`. The ICC hash does not verify color fidelity. Protected storage and printer color proof remain separate steps.
 
+For source snapshots use the [workspace procedure](SOURCES.en.md). Check parent permissions and account for retained metadata.
+
 Synthetic tests from the skill directory: `python -m unittest discover -s tests -v`. Do not commit customer photos.

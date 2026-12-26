@@ -14,6 +14,7 @@ import warnings
 import json
 
 import validate_template as templates
+import color_management
 from source_inventory import inspect_sources
 
 MAX_OUTPUT_BYTES = 512 * 1024 * 1024
@@ -129,6 +130,14 @@ def verify(spec, report, base, image_path, *, expected_count=None):
         issues.add('BACKGROUND_HASH')
     image_path = Path(image_path)
     protected = list(paths)
+    target = (color_management.load_config(spec['color_management'], base)
+              if 'color_management' in spec else None)
+    if target:
+        protected.append(target['path'])
+        if report.get('color_management') != target['record']:
+            issues.add('ICC_REPORT')
+    elif 'color_management' in report:
+        issues.add('ICC_REPORT')
     if isinstance(spec.get('background'), str) and spec['background']:
         protected.append(Path(base) / spec['background'])
     for path in protected:
@@ -153,6 +162,8 @@ def verify(spec, report, base, image_path, *, expected_count=None):
                 with warnings.catch_warnings():
                     warnings.simplefilter('error', Image.DecompressionBombWarning)
                     with Image.open(stream, formats=('PNG', 'JPEG', 'TIFF')) as image:
+                        if target and image.info.get('icc_profile') != target['raw']:
+                            issues.add('OUTPUT_ICC')
                         if image.size != (width, height) or image.width * image.height > MAX_OUTPUT_PIXELS:
                             issues.add('OUTPUT_DIMENSIONS')
                         if getattr(image, 'n_frames', 1) != 1:
