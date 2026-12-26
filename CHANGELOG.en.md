@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.2.15
+
+- Added source snapshots, RGB ICC and an independent collage pixel oracle.
+
 ## 0.2.14
 
 - Added batch collage export and snapshot restoration.

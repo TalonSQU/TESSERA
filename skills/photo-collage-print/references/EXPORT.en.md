@@ -22,4 +22,4 @@ Each job is checked before and after rendering. The new directory contains image
 
 To return to a saved version run `python scripts/batch_export.py restore <snapshot-directory> <new-directory>`. Restoration checks all artifact hashes and copies them into a new directory. Existing directories are never replaced. A failed restore leaves its partial directory. Hashes establish snapshot consistency without authenticating its origin.
 
-The self-test creates temporary synthetic photos, exports and restores a snapshot. Tests cover tampering, partial results, crop consent and three formats. Script Git blob `6b5b324d615ab82b1cb17d1b5fba7113ea5905fe`, test blob `a314023d336f4a0717da049636e4ce7eeaba450f`. Windows Python 3.14 with Pillow passed 67 skill tests.
+The self-test creates temporary synthetic photos, exports and restores a snapshot. Tests cover tampering, partial results, crop consent and three formats. Script Git blob `819275297ce70c8813477dc0425012a2a0c205ce`, test blob `a314023d336f4a0717da049636e4ce7eeaba450f`. Windows Python 3.14 with Pillow passed 67 skill tests.

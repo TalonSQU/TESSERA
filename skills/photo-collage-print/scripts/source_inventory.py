@@ -17,7 +17,7 @@ MAX_PIXELS = 100_000_000
 FORMATS = ('JPEG', 'PNG', 'TIFF', 'WEBP')
 
 
-def inspect_sources(paths, *, target_mm=None, min_dpi=300, expected_count=None):
+def inspect_sources(paths, *, target_mm=None, min_dpi=300, expected_count=None, opener=None):
     paths = list(paths)
     if not 1 <= len(paths) <= MAX_FILES:
         raise ValueError('source count outside supported range')
@@ -41,7 +41,7 @@ def inspect_sources(paths, *, target_mm=None, min_dpi=300, expected_count=None):
         try:
             if path.is_symlink() or not path.is_file():
                 raise OSError('not a regular source')
-            with path.open('rb') as stream:
+            with (opener(path) if opener else path.open('rb')) as stream:
                 raw = stream.read(MAX_BYTES + 1)
             if not raw or len(raw) > MAX_BYTES:
                 raise OSError('source size outside supported range')

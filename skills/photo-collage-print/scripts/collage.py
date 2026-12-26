@@ -8,6 +8,7 @@ import json
 import os
 import tempfile
 from pathlib import Path
+import color_management
 
 
 def digest(path: Path) -> str:
@@ -50,9 +51,13 @@ def compose(config: dict, base: Path, output: Path, report: Path) -> dict:
     if len(set(sources)) != len(sources) and not config.get("allow_reuse", False):
         raise ValueError("duplicate photo without allow_reuse")
     background = (base / config["background"]).resolve() if "background" in config else None
+    target = (color_management.load_config(config["color_management"], base)
+              if "color_management" in config else None)
     blocked = set(sources)
     if background:
         blocked.add(background)
+    if target:
+        blocked.add(target["path"].resolve())
     if output.resolve() in blocked or report.resolve() in blocked or output.resolve() == report.resolve():
         raise ValueError("output/report path conflicts with an input")
     for destination in (output, report):
@@ -73,10 +78,14 @@ def compose(config: dict, base: Path, output: Path, report: Path) -> dict:
     if background:
         bg_hash = digest(background)
         with Image.open(background) as loaded:
-            canvas = ImageOps.exif_transpose(loaded).convert("RGB").resize((W, H), Image.Resampling.LANCZOS)
+            canvas = ImageOps.exif_transpose(loaded)
+            canvas = (color_management.convert(canvas, target) if target else canvas.convert("RGB"))
+            canvas = canvas.resize((W, H), Image.Resampling.LANCZOS)
     else:
         bg_hash = None
-        canvas = Image.new("RGB", (W, H), config.get("background_color", "#ffffff"))
+        color = config.get("background_color", "#ffffff")
+        canvas = (color_management.solid((W, H), color, target) if target else
+                  Image.new("RGB", (W, H), color))
     audit = []
     for frame, path in zip(frames, sources):
         if not path.is_file():
@@ -92,11 +101,14 @@ def compose(config: dict, base: Path, output: Path, report: Path) -> dict:
         if mode not in ("contain", "cover"):
             raise ValueError("fit must be contain or cover")
         with Image.open(path) as loaded:
-            photo = ImageOps.exif_transpose(loaded).convert("RGB")
+            photo = ImageOps.exif_transpose(loaded)
+            photo = color_management.convert(photo, target) if target else photo.convert("RGB")
             source_size = list(photo.size)
             if mode == "contain":
                 photo.thumbnail((w, h), Image.Resampling.LANCZOS)
-                tile = Image.new("RGB", (w, h), frame.get("matte", "#ffffff"))
+                color = frame.get("matte", "#ffffff")
+                tile = (color_management.solid((w, h), color, target) if target else
+                        Image.new("RGB", (w, h), color))
                 tile.paste(photo, ((w - photo.width) // 2, (h - photo.height) // 2))
             else:
                 tile = ImageOps.fit(photo, (w, h), method=Image.Resampling.LANCZOS)
@@ -106,6 +118,8 @@ def compose(config: dict, base: Path, output: Path, report: Path) -> dict:
         audit.append({"file": str(path), "sha256": initial, "source_px": source_size,
                       "rect_px": rect, "fit": mode, "cropped": mode == "cover"})
     options = {"dpi": (dpi, dpi)}
+    if target:
+        options["icc_profile"] = target["raw"]
     if output.suffix.lower() in (".jpg", ".jpeg"):
         options["quality"] = 95
     overwrite = bool(config.get("overwrite", False))
@@ -114,6 +128,8 @@ def compose(config: dict, base: Path, output: Path, report: Path) -> dict:
             "pixel_size": [W, H], "dpi": dpi, "photos": len(audit),
             "background_sha256": bg_hash, "output_sha256": digest(output),
             "sources": audit, "visual_qa": "NOT_VERIFIED", "print_qa": "NOT_VERIFIED"}
+    if target:
+        data["color_management"] = target["record"]
     payload = json.dumps(data, ensure_ascii=False, indent=2) + "\n"
     publish_file(report, lambda path: path.write_text(payload, encoding="utf-8"), overwrite)
     return data
