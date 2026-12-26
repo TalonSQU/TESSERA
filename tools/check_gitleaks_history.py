@@ -16,7 +16,7 @@ import tempfile
 import time
 
 from check_gitleaks_review import VERSION, MAX_FILE, synthetic_marker, scan
-from history_ref_witness import capture
+from history_ref_witness import capture, capture_frozen, read_snapshot
 from check_nvidia_tier1 import require
 from check_official_local_install import InstallCheckError, fixture_env
 
@@ -120,17 +120,20 @@ def shard_context(blobs, index, head, refs_sha256):
                   "shard_snapshot_sha256": history_snapshot(part)}
 
 
-def capture_sharded_inventory(repo, env):
-    return capture(repo, env, git=git, require=require, oid=OID,
-                   max_objects=MAX_OBJECTS, max_blobs=SHARDED_MAX_BLOBS,
-                   blob_metadata=blob_metadata)
+def capture_sharded_inventory(repo, env, *, snapshot=None):
+    kwargs = dict(git=git, require=require, oid=OID, max_objects=MAX_OBJECTS,
+                  max_blobs=SHARDED_MAX_BLOBS, blob_metadata=blob_metadata)
+    if snapshot is not None:
+        return capture_frozen(repo, env, snapshot, **kwargs)
+    return capture(repo, env, **kwargs)
 
 
-def scoped_inventory(repo, env, index):
+def scoped_inventory(repo, env, index, snapshot=None):
     if index is None:
+        require(snapshot is None, "HISTORY_SNAPSHOT_SHARD_REQUIRED")
         return inventory(repo, env), None
     require(type(index) is int and 0 <= index < SHARD_COUNT, "HISTORY_SHARD_INDEX")
-    head, blobs, refs_sha256 = capture_sharded_inventory(repo, env)
+    head, blobs, refs_sha256 = capture_sharded_inventory(repo, env, snapshot=snapshot)
     return shard_context(blobs, index, head, refs_sha256)
 
 
@@ -199,14 +202,14 @@ def checked_blob_batch(repo, env, batch):
     return parse_blob_batch(raw, batch)
 
 
-def review(repo, cli, temp, env, *, shard_index=None):
+def review(repo, cli, temp, env, *, shard_index=None, snapshot=None):
     started = time.monotonic()
     deadline = started + MAX_SECONDS
 
     def check_deadline():
         require(time.monotonic() < deadline, "HISTORY_TIMEOUT")
 
-    before, context = scoped_inventory(repo, env, shard_index)
+    before, context = scoped_inventory(repo, env, shard_index, snapshot)
     check_deadline()
 
     def one(item):
@@ -238,7 +241,7 @@ def review(repo, cli, temp, env, *, shard_index=None):
     require(seen == set(before) and bytes_scanned == sum(before.values()),
             "HISTORY_BLOB_COVERAGE_MISMATCH")
     check_deadline()
-    require(scoped_inventory(repo, env, shard_index) == (before, context), "HISTORY_REFS_CHANGED")
+    require(scoped_inventory(repo, env, shard_index, snapshot) == (before, context), "HISTORY_REFS_CHANGED")
     check_deadline()
     return {**({"shard": context} if context is not None else {}),
             "snapshot_sha256": history_snapshot(before), "distinct_blobs": len(before), "empty": empty,
@@ -271,7 +274,7 @@ def fixture(cli, temp, env):
             "HISTORY_REMOVED_MARKER_NOT_DETECTED")
 
 
-def accept(repo, cli, *, shard_index=None):
+def accept(repo, cli, *, shard_index=None, snapshot=None):
     repo, cli = repo.resolve(strict=True), cli.resolve(strict=True)
     require(cli.is_file() and os.access(cli, os.X_OK), "HISTORY_CLI_MISSING")
     with tempfile.TemporaryDirectory(prefix="tessera-gitleaks-history-") as folder:
@@ -285,7 +288,7 @@ def accept(repo, cli, *, shard_index=None):
         require(version.returncode == 0 and version.stdout.strip() == VERSION.encode(),
                 "HISTORY_VERSION_MISMATCH")
         fixture(cli, temp, env)
-        result = review(repo, cli, temp, env, shard_index=shard_index)
+        result = review(repo, cli, temp, env, shard_index=shard_index, snapshot=snapshot)
     return {"execution": "PASS", "scanner": "gitleaks", "version": VERSION,
             "scope": ("DISTINCT_REACHABLE_UTF8_BLOBS_LOCAL_REFS_AND_HEAD" if shard_index is None
                       else "HISTORY_SHARD_HOST_ONLY"),
@@ -300,9 +303,11 @@ def main():
     parser.add_argument("--repo", type=pathlib.Path, required=True)
     parser.add_argument("--cli", type=pathlib.Path, required=True)
     parser.add_argument("--shard-index", type=int, choices=range(SHARD_COUNT))
+    parser.add_argument("--ref-snapshot", type=pathlib.Path)
     args = parser.parse_args()
     try:
-        result = accept(args.repo, args.cli, shard_index=args.shard_index)
+        snapshot = read_snapshot(args.ref_snapshot) if args.ref_snapshot else None
+        result = accept(args.repo, args.cli, shard_index=args.shard_index, snapshot=snapshot)
     except (InstallCheckError, OSError, UnicodeError, ValueError, subprocess.SubprocessError) as exc:
         print("BLOCKED: " + (str(exc) if isinstance(exc, InstallCheckError)
                               else "HISTORY_RUNTIME_FAILED"), file=sys.stderr)

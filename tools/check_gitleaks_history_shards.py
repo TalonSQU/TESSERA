@@ -17,7 +17,7 @@ import sys
 import tempfile
 
 from check_gitleaks_history import (capture_sharded_inventory, shard_context, history_snapshot,
-                                    SHARD_COUNT, OID, MAX_SECONDS)
+                                    SHARD_COUNT, OID, MAX_SECONDS, read_snapshot)
 from check_gitleaks_history_container import LIMIT, RULE, MAX_CONTAINERS, DEADLINE, batches
 from check_gitleaks_review import VERSION
 from check_nvidia_tier1 import require
@@ -164,7 +164,7 @@ def compare_baseline(result, host, isolated):
             "measurement_scope": "SCANNER_SECONDS_EXCLUDES_JOB_SETUP_QUEUE_AND_TRANSFER"}
 
 
-def accept(repo, paths, expected_head, *, baseline_host=None, baseline_container=None):
+def accept(repo, paths, expected_head, *, baseline_host=None, baseline_container=None, snapshot=None):
     require(isinstance(expected_head, str) and OID.fullmatch(expected_head)
             and len(paths) == SHARD_COUNT, "HISTORY_SHARD_INPUT")
     require((baseline_host is None) == (baseline_container is None),
@@ -174,7 +174,7 @@ def accept(repo, paths, expected_head, *, baseline_host=None, baseline_container
         env = fixture_env(pathlib.Path(folder))
         env.update({"GIT_NO_LAZY_FETCH": "1", "CI": "true"})
         def observe():
-            head, blobs, refs_sha256 = capture_sharded_inventory(repo, env)
+            head, blobs, refs_sha256 = capture_sharded_inventory(repo, env, snapshot=snapshot)
             require(head == expected_head, "HISTORY_SHARD_HEAD")
             return blobs, refs_sha256
         before, refs_sha256 = observe()
@@ -194,10 +194,13 @@ def main():
     parser.add_argument("--report", type=pathlib.Path, action="append", required=True)
     parser.add_argument("--baseline-host", type=pathlib.Path)
     parser.add_argument("--baseline-container", type=pathlib.Path)
+    parser.add_argument("--ref-snapshot", type=pathlib.Path)
     args = parser.parse_args()
     try:
+        snapshot = read_snapshot(args.ref_snapshot) if args.ref_snapshot else None
         result = accept(args.repo, args.report, args.expected_head,
-                        baseline_host=args.baseline_host, baseline_container=args.baseline_container)
+                        baseline_host=args.baseline_host, baseline_container=args.baseline_container,
+                        snapshot=snapshot)
     except (OSError, ValueError, TypeError, KeyError, RuntimeError, subprocess.SubprocessError) as exc:
         code = str(exc) if isinstance(exc, InstallCheckError) else ""
         if not re.fullmatch(r"[A-Z][A-Z0-9_]{0,100}", code):

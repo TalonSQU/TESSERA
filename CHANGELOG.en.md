@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.2.6
+
+- Froze Git roots for consistent parallel history checks.
+
 ## 0.2.5
 
 - Added safe update CLI previews, deferred plan revalidation and an isolated Codex discovery pilot.

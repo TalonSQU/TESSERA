@@ -248,7 +248,36 @@ jobs:
         run: python tools/check_go_dependency_review.py --gh "$RUNNER_TEMP/gh_2.106.1_linux_amd64/bin/gh" --gitleaks "$RUNNER_TEMP/gitleaks-8.30.1" --gh-archive "$RUNNER_TEMP/gh_2.106.1_linux_amd64.tar.gz" --gitleaks-archive "$RUNNER_TEMP/gitleaks_8.30.1_linux_x64.tar.gz"
 
 
+  history_ref_snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    outputs:
+      snapshot: ${{ steps.freeze.outputs.snapshot }}
+    steps:
+      - name: Получить исходники и историю Git
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 (node24)
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Настроить Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0 (node24)
+        with:
+          python-version: '3.13'
+      - name: Зафиксировать все наблюдаемые корни истории
+        id: freeze
+        shell: bash
+        env:
+          CHECKED_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          umask 077
+          python -B tools/history_ref_witness.py --repo . --expected-head "$CHECKED_SHA" > "$RUNNER_TEMP/ref-snapshot.json"
+          echo "snapshot=$(cat "$RUNNER_TEMP/ref-snapshot.json")" >> "$GITHUB_OUTPUT"
+
   history_shard_0:
+    needs: [history_ref_snapshot]
     runs-on: ubuntu-latest
     timeout-minutes: 28
     env:
@@ -288,11 +317,14 @@ jobs:
         run: python -B -m unittest discover -s tests -p 'test_gitleaks_history*.py' -v
       - name: Проверить часть 0 на host и Docker
         shell: bash
+        env:
+          REF_SNAPSHOT: ${{ needs.history_ref_snapshot.outputs.snapshot }}
         run: |
           set -euo pipefail
           umask 077
-          python -B tools/check_gitleaks_history.py --repo . --cli "$RUNNER_TEMP/gitleaks-8.30.1" --shard-index 0 > "$RUNNER_TEMP/shard-host.jsonl"
-          python -B tools/check_gitleaks_history_container.py --repo . --cli "$RUNNER_TEMP/gitleaks-8.30.1" --host-report "$RUNNER_TEMP/shard-host.jsonl" --shard-index 0 > "$RUNNER_TEMP/shard-container.jsonl"
+          printf '%s' "$REF_SNAPSHOT" > "$RUNNER_TEMP/ref-snapshot.json"
+          python -B tools/check_gitleaks_history.py --repo . --ref-snapshot "$RUNNER_TEMP/ref-snapshot.json" --cli "$RUNNER_TEMP/gitleaks-8.30.1" --shard-index 0 > "$RUNNER_TEMP/shard-host.jsonl"
+          python -B tools/check_gitleaks_history_container.py --repo . --ref-snapshot "$RUNNER_TEMP/ref-snapshot.json" --cli "$RUNNER_TEMP/gitleaks-8.30.1" --host-report "$RUNNER_TEMP/shard-host.jsonl" --shard-index 0 > "$RUNNER_TEMP/shard-container.jsonl"
       - name: Передать ограниченный отчёт внутри текущего run
         id: report
         shell: bash
@@ -312,6 +344,7 @@ jobs:
           PY
 
   history_shard_1:
+    needs: [history_ref_snapshot]
     runs-on: ubuntu-latest
     timeout-minutes: 28
     env:
@@ -351,11 +384,14 @@ jobs:
         run: python -B -m unittest discover -s tests -p 'test_gitleaks_history*.py' -v
       - name: Проверить часть 1 на host и Docker
         shell: bash
+        env:
+          REF_SNAPSHOT: ${{ needs.history_ref_snapshot.outputs.snapshot }}
         run: |
           set -euo pipefail
           umask 077
-          python -B tools/check_gitleaks_history.py --repo . --cli "$RUNNER_TEMP/gitleaks-8.30.1" --shard-index 1 > "$RUNNER_TEMP/shard-host.jsonl"
-          python -B tools/check_gitleaks_history_container.py --repo . --cli "$RUNNER_TEMP/gitleaks-8.30.1" --host-report "$RUNNER_TEMP/shard-host.jsonl" --shard-index 1 > "$RUNNER_TEMP/shard-container.jsonl"
+          printf '%s' "$REF_SNAPSHOT" > "$RUNNER_TEMP/ref-snapshot.json"
+          python -B tools/check_gitleaks_history.py --repo . --ref-snapshot "$RUNNER_TEMP/ref-snapshot.json" --cli "$RUNNER_TEMP/gitleaks-8.30.1" --shard-index 1 > "$RUNNER_TEMP/shard-host.jsonl"
+          python -B tools/check_gitleaks_history_container.py --repo . --ref-snapshot "$RUNNER_TEMP/ref-snapshot.json" --cli "$RUNNER_TEMP/gitleaks-8.30.1" --host-report "$RUNNER_TEMP/shard-host.jsonl" --shard-index 1 > "$RUNNER_TEMP/shard-container.jsonl"
       - name: Передать ограниченный отчёт внутри текущего run
         id: report
         shell: bash
@@ -375,7 +411,7 @@ jobs:
           PY
 
   history_checks:
-    needs: [history_shard_0, history_shard_1]
+    needs: [history_ref_snapshot, history_shard_0, history_shard_1]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
@@ -397,12 +433,14 @@ jobs:
       - name: Независимо сверить обе части с полным снимком
         shell: bash
         env:
+          REF_SNAPSHOT: ${{ needs.history_ref_snapshot.outputs.snapshot }}
           SHARD_0: ${{ needs.history_shard_0.outputs.receipt }}
           SHARD_1: ${{ needs.history_shard_1.outputs.receipt }}
           CHECKED_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
           umask 077
+          printf '%s' "$REF_SNAPSHOT" > "$RUNNER_TEMP/ref-snapshot.json"
           python -B - <<'PY'
           import os, pathlib
           for index in range(2):
@@ -412,7 +450,7 @@ jobs:
               with path.open("xb") as stream:
                   stream.write(b"GITLEAKS_HISTORY_SHARD_CONTAINER_PASS: " + data + b"\n")
           PY
-          python -B tools/check_gitleaks_history_shards.py --repo . --expected-head "$CHECKED_SHA" \
+          python -B tools/check_gitleaks_history_shards.py --repo . --ref-snapshot "$RUNNER_TEMP/ref-snapshot.json" --expected-head "$CHECKED_SHA" \
             --report "$RUNNER_TEMP/receipt-0.jsonl" --report "$RUNNER_TEMP/receipt-1.jsonl"
 
   source_secret_checks:
