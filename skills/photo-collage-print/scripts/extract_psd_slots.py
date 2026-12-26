@@ -39,6 +39,43 @@ class Reader:
         return Reader(self.take(self.number(4)))
 
 
+def check_packbits(data, width):
+    """Validate a PackBits row's decoded length without allocating pixels."""
+    i = produced = 0
+    while i < len(data):
+        control = data[i]
+        i += 1
+        if control < 128:
+            length = control + 1
+            i += length
+            produced += length
+        elif control > 128:
+            i += 1
+            produced += 257 - control
+        if i > len(data) or produced > width:
+            raise ValueError('PSD_PACKBITS_ROW')
+    if produced != width:
+        raise ValueError('PSD_PACKBITS_ROW')
+
+
+def check_pixels(data, width, rows, *, allow_zip=False):
+    stream = Reader(data)
+    compression = stream.number(2)
+    if compression == 0:
+        stream.take(width * rows)
+    elif compression == 1:
+        sizes = stream.take(2 * rows)
+        for (length,) in struct.iter_unpack('>H', sizes):
+            check_packbits(stream.take(length), width)
+    elif compression in (2, 3) and allow_zip:
+        return False  # ZIP data is not decoded or certified.
+    else:
+        raise ValueError('PSD_COMPRESSION')
+    if stream.remaining:
+        raise ValueError('PSD_CHANNEL_LENGTH')
+    return True
+
+
 def layer_name(extra):
     mask = extra.section().remaining
     extra.section()  # blending ranges
@@ -89,19 +126,19 @@ def extract(raw, size_mm):
     count = abs(info.number(2, signed=True))
     if not 1 <= count <= 256:
         raise ValueError('PSD_LAYER_COUNT')
-    records, channel_bytes, grouped = [], 0, False
+    records, grouped = [], False
     for _ in range(count):
         top, left, bottom, right = (info.number(4, signed=True) for _ in range(4))
         channel_count = info.number(2)
         if channel_count > 56:
             raise ValueError('PSD_CHANNEL_COUNT')
-        ids = set()
+        ids, channels_info = set(), []
         for _ in range(channel_count):
             channel_id, length = info.number(2, signed=True), info.number(4)
             if channel_id in ids or length < 2:
                 raise ValueError('PSD_CHANNEL')
             ids.add(channel_id)
-            channel_bytes += length
+            channels_info.append((channel_id, length))
         if bytes(info.take(4)) != b'8BIM':
             raise ValueError('PSD_BLEND_SIGNATURE')
         blend = bytes(info.take(4))
@@ -110,29 +147,27 @@ def extract(raw, size_mm):
             raise ValueError('PSD_LAYER_FLAGS')
         name, unicode_name, mask, tags = layer_name(info.section())
         grouped |= bool(tags & {b'lsct', b'lsdk'})
-        records.append((name, unicode_name, (top, left, bottom, right),
+        records.append((name, unicode_name, (top, left, bottom, right), channels_info,
                         bool(not {0, 1, 2}.issubset(ids) or mask or clipping or opacity != 255 or flags & 0x12 or
                              blend != b'norm' or tags - {b'luni', b'lyid', b'lclr'})))
-    info.take(channel_bytes)  # bounds only, channel pixels are not decoded
+    checked = []
+    for name, unicode_name, rect, channels_info, uncertain in records:
+        top, left, bottom, right = rect
+        rw, rh = right - left, bottom - top
+        for channel_id, length in channels_info:
+            data = info.take(length)
+            if channel_id not in (-1, 0, 1, 2) or not 0 <= rw <= 30000 or not 0 <= rh <= 30000:
+                uncertain = True
+                continue
+            uncertain |= not check_pixels(data, rw, rh, allow_zip=True)
+        checked.append((name, unicode_name, rect, uncertain))
     if info.remaining > 1 or (info.remaining and any(info.take(1))):
         raise ValueError('PSD_LAYER_LENGTH')
     masks.section()  # global layer mask; additional tagged data stays within the section
-    compression = file.number(2)
-    if compression == 0:
-        file.take(channels * width * height)
-    elif compression == 1:
-        sizes = file.take(2 * channels * height)
-        lengths = [value for (value,) in struct.iter_unpack('>H', sizes)]
-        if not all(lengths):
-            raise ValueError('PSD_RLE_LENGTH')
-        file.take(sum(lengths))
-    else:
-        raise ValueError('PSD_COMPOSITE_COMPRESSION')
-    if file.remaining:
-        raise ValueError('PSD_COMPOSITE_LENGTH')
+    check_pixels(file.take(file.remaining), width, channels * height)
 
     rows, names = [], set()
-    for name, unicode_name, (top, left, bottom, right), uncertain in records:
+    for name, unicode_name, (top, left, bottom, right), uncertain in checked:
         label = unicode_name if unicode_name is not None else name
         if not label.startswith(PREFIX):
             continue

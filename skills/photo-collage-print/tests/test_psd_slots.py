@@ -8,7 +8,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / 'scripts'))
 import extract_psd_slots as psd
 
 
-def fixture(layers, size=(20, 20), pixel_channels=3):
+def fixture(layers, size=(20, 20), pixel_channels=3, channel_payload=None):
     def pack(fmt, *values):
         return struct.pack('>' + fmt, *values)
     def section(data):
@@ -17,6 +17,8 @@ def fixture(layers, size=(20, 20), pixel_channels=3):
     for name, rect, flags, mask in layers:
         top, left, bottom, right = rect
         channel = b'\0\0' + bytes((bottom - top) * (right - left))
+        if channel_payload is not None:
+            channel = channel_payload
         pascal = bytes([len(name)]) + name.encode('ascii')
         pascal += bytes((-len(pascal)) % 4)
         extra = section(mask) + section(b'') + pascal
@@ -86,3 +88,18 @@ class PsdSlotTests(unittest.TestCase):
         self.assertEqual(len(psd.extract(data, [20, 20])['slots']), 1)
         with self.assertRaises(ValueError):
             psd.extract(data[:-1], [20, 20])
+        invalid = b'\0\1' + struct.pack('>H', 1) * rows + b'\x80' * rows
+        with self.assertRaises(ValueError):
+            psd.extract(raw[:-(2 + 20 * 20 * 3)] + invalid, [20, 20])
+
+    def test_short_layer_channel_is_rejected(self):
+        raw = fixture([('photo-slot:a', (1, 1, 3, 3), 0, b'')], channel_payload=b'\0\0')
+        with self.assertRaises(ValueError):
+            psd.extract(raw, [20, 20])
+
+    def test_layer_rle_and_unverified_zip(self):
+        layers = [('photo-slot:a', (1, 1, 3, 3), 0, b'')]
+        rle = b'\0\1' + struct.pack('>HH', 3, 3) + b'\1\0\0' * 2
+        self.assertIn('rect_mm', psd.extract(fixture(layers, channel_payload=rle), [20, 20])['slots'][0])
+        zipped = fixture(layers, channel_payload=b'\0\2placeholder')
+        self.assertNotIn('rect_mm', psd.extract(zipped, [20, 20])['slots'][0])
