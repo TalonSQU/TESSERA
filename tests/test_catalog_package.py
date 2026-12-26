@@ -218,6 +218,21 @@ class GitTagGateTests(PackageTests):
         self.assertTrue((d / "TESSERA-catalog-v0.0.14.zip").exists())
         self.assertEqual(r["publication"], "NOT_PERFORMED")
 
+    def test_build_uses_committed_bytes_with_crlf_checkout(self):
+        (self.root / ".gitattributes").write_text("*.md text eol=crlf\n", encoding="utf-8")
+        self.git("add", ".gitattributes", "--renormalize", ".")
+        self.git("add", ".gitattributes")
+        self.git("commit", "-qm", "Настроены окончания строк")
+        (self.root / "README.md").unlink()
+        self.git("checkout-index", "--force", "--index", "--", "README.md")
+        self.assertIn(b"\r\n", (self.root / "README.md").read_bytes())
+        self.assertEqual(self.git("status", "--porcelain"), "",
+                         self.git("ls-files", "--eol", "README.md") + " " + self.git("diff", "--stat"))
+        package.build(self.root, self.root / "dist", check_reproducible=True)
+        with zipfile.ZipFile(self.root / "dist" / "TESSERA-catalog-v0.0.14.zip") as archive:
+            self.assertEqual(archive.read("TESSERA-0.0.14/README.md"),
+                             "# Тестовый каталог\n".encode("utf-8"))
+
     def test_no_tag_required_in_pr_build(self):
         result = package.build(self.root, self.root / "dist")
         self.assertFalse(result["annotated_tag_checked"])

@@ -1,5 +1,9 @@
 # T09.08 — trusted catalog build and GitHub attestation
 
+## ZIP source bytes
+
+The builder reads included files from Git blobs at the exact commit, so checkout line endings and filters do not change the ZIP. A clean working tree and the annotated tag check with `--require-tag` remain required. Local reproducibility does not establish signing or publication.
+
 [Русский — оригинал](TRUSTED_BUILD.md) | **English — translation**
 
 ## What is actually distributed
