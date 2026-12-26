@@ -2,6 +2,10 @@
 
 [**Русский — original**](CHANGELOG.md) | [English — translation](CHANGELOG.en.md)
 
+## 0.0.9
+
+- Added output hash, size, DPI and overlap verification.
+
 ## 0.0.8
 
 - Added layout planning by aspect ratio and DPI.
