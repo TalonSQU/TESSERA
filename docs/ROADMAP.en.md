@@ -4,6 +4,10 @@
 
 [Codex installation handoff](CODEX_INSTALL_HANDOFF.en.md)
 
+### 2026-12-26 — Installation and updates in Codex
+
+P0 [#159](https://github.com/TalonSQU/TESSERA/issues/159) — complete safe production updates in UP02. P1 [#280](https://github.com/TalonSQU/TESSERA/issues/280) — unified install, update and check interface, followed by a separate Codex Plugin pilot. [Research and acceptance criteria](CODEX_INSTALL_RESEARCH.en.md).
+
 **Design Direction:** [visual quality roadmap and handoff](DESIGN_DIRECTION_ROADMAP.en.md). Candidate status and acceptance limits are recorded there.
 
 ### 2026-12-21 — GitHub CLI collection pilot (#251)

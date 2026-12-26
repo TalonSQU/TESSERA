@@ -2,6 +2,10 @@
 
 [**Русский — оригинал**](RESEARCH_REGISTER.md) | [English — перевод](RESEARCH_REGISTER.en.md)
 
+## 26.12.2026 — установка и обновление TESSERA в Codex
+
+[Исследование и аудит](CODEX_INSTALL_RESEARCH.md) сопоставляют UP02, нативный Codex Plugin, проверенный ZIP и фактическую активацию. Рекомендация — завершить безопасное обновление и добавить тонкий интерфейс; реализация [#280](https://github.com/TalonSQU/TESSERA/issues/280) имеет P1 и зависит от P0 [#159](https://github.com/TalonSQU/TESSERA/issues/159). Подписанный ZIP проверен для конкретного v0.2.0; production-обновление и миграция Plugin остаются NOT_VERIFIED.
+
 ## 20.12.2026 — интерактивные SVG-фигуры
 
 [Дорожная карта и передача работы](INTERACTIVE_FIGURES_ROADMAP.md) содержат

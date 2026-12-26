@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.2.1
+
+- Documented Codex installation and update research, acceptance criteria and priority for issue #280.
+
 ## 0.2.0
 
 - Prepared the 13-skill catalog release with explicit UP02 and native acceptance limitations.
