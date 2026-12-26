@@ -12,9 +12,11 @@ python scripts/validate_template.py templates/two-portraits.json
 
 `python scripts/extract_slots.py templates/marked-slots.svg` extracts explicitly marked SVG rectangles. Contract 1 JSON templates are also supported. SVG requires millimeter dimensions, a matching `viewBox`, and `data-photo-slot`. Transformations, rounded corners and complex geometry require manual review, and overlapping rotated bounds are reported separately, without evaluating mask shapes. Styles, active elements and DTD declarations are rejected.
 
-`confidence` reflects explicit marking. Image quality and visual slot recognition remain unassessed. Results always require `REVIEW_REQUIRED`. PSD and PNG remain unsupported. After review, transfer corrected coordinates into a template and validate it.
+`confidence` reflects explicit marking. Image quality and visual slot recognition remain unassessed. Results always require `REVIEW_REQUIRED`. After review, transfer corrected coordinates into a template and validate it.
 
-The TESSERA self-test on `marked-slots.svg` returned two candidates and `REVIEW_REQUIRED`. Script Git blob `0d90961ac72bbc99e60f372b7c7db4eacd4f0897`, input `57ba04efa1cde66c1ad7c066d2afce0929ebd235`. A JSON template and ambiguous synthetic SVGs were also tested. The local Windows Python 3.14 run of `python -B -m unittest discover -s skills/photo-collage-print/tests -q` passed 23 tests. Hosted CI and visual acceptance remain separate.
+For PNGs with exact opaque magenta markers, run `python scripts/extract_png_slots.py <source.png> --size-mm 300 400`. Physical size must be explicit. 8-bit RGB/RGBA is supported up to 1 million pixels, 16 MiB and 20 connected regions. Irregular regions require correction. Touching rectangles can merge into one region. The script does not recognize photos or frames. PSD remains unsupported.
+
+The TESSERA self-test on `marked-slots.svg` returned two candidates and `REVIEW_REQUIRED`. Script Git blob `e0c17480389c44a825d62cb91e23364f08d81c24`, input `57ba04efa1cde66c1ad7c066d2afce0929ebd235`. The PNG script Git blob is `ca77abf17bf3e833dbccfc86722b22bf09cbfea3` and the synthetic test blob is `1f15a5e065fb57e58d02d0779aaeec35bfa33554`. The self-test creates a PNG from the axis-aligned rectangles in `two-portraits.json` (blob `85534575a386cd311a75f7dd6846775ab029d024`), excluding rotation and masks. Other tests cover scale, transparency, shape, bit depth and limits. Linux CI installs hash-pinned Pillow; its outcome is checked separately. The local Windows Python 3.14 run with Pillow of `python -B -m unittest discover -s skills/photo-collage-print/tests -q` passed 33 tests. PNG tests are skipped without Pillow. Hosted CI and visual acceptance remain separate.
 
 ## Contract 1
 

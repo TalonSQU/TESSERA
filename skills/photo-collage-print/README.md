@@ -8,6 +8,6 @@
 
 [Версионированные шаблоны](references/TEMPLATES.md) содержат проверяемые слоты, слои и маски. Их рендер требует отдельной реализации.
 
-`python scripts/extract_slots.py templates/marked-slots.svg` извлекает размеченные окна для ручной проверки. Поддерживаются SVG и JSON-шаблоны.
+`python scripts/extract_slots.py templates/marked-slots.svg` извлекает размеченные окна для ручной проверки. Поддерживаются SVG и JSON-шаблоны. Для PNG с явной пурпурной разметкой используй `python scripts/extract_png_slots.py <source.png> --size-mm 300 400`.
 
-[Инструкция](SKILL.md) · [Формат JSON](references/LAYOUT.md) · [История](CHANGELOG.md). Тесты: `python -m unittest discover -s skills/photo-collage-print/tests -v`. Pillow — необязательная зависимость навыка, обязательная для рендера. Художественные рамки, перспектива, печатная цветопроба и визуальная приёмка этим скриптом не обеспечиваются. Реальные фотографии пользователей не публикуются.
+[Инструкция](SKILL.md) · [Формат JSON](references/LAYOUT.md) · [История](CHANGELOG.md). Тесты: `python -m unittest discover -s skills/photo-collage-print/tests -v`. Pillow — необязательная зависимость навыка, обязательная для рендера и извлечения PNG-разметки. Художественные рамки, перспектива, печатная цветопроба и визуальная приёмка этим скриптом не обеспечиваются. Реальные фотографии пользователей не публикуются.
