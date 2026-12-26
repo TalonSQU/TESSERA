@@ -16,4 +16,11 @@
 }
 ```
 
-Run: `python skills/photo-collage-print/scripts/collage.py --spec layout.json --output collage.png --report report.json`. `matte` sets letterbox color; `allow_reuse:true` permits repeat sources; `overwrite:true` permits replacement of output and report but never inputs. Array order controls compositing. No automatic slot extraction, perspective, masks or torn-edge overlays.
+Run: `python skills/photo-collage-print/scripts/collage.py --spec layout.json --output collage.png --report report.json`. `matte` sets letterbox color; `allow_reuse:true` permits repeat sources; `overwrite:true` permits replacement of output and report but never inputs. Array order controls compositing. The renderer does not support perspective, masks or torn-edge overlays.
+## Layout planning
+
+From the skill directory run `python scripts/plan_layout.py --template templates/four-grid.json <photo1> <photo2> <photo3> <photo4>`. The command reads photos through Pillow and outputs JSON with `layout`, `assignments` and warnings. Save the `layout` object as JSON for `collage.py`. Photo paths must resolve relative to the saved file.
+
+The planner assigns each unique photo to one rectangular slot. It first minimizes assignments below the requested DPI, then area loss from aspect differences and source size. Contain does not upscale small photos. `full_slot_dpi` describes filling the slot, while `effective_dpi` reflects the actual scale. The default is `contain`. Cropping requires both `--fit cover --allow-crop` and visual review. Rotation, masks, overlaps and decorative layers are rejected. The planner does not analyze faces or image semantics. Check the hashes in `assignments` before rendering. Results always require review.
+
+The self-test uses `four-grid.json` and temporary synthetic photos. It checks planning, rendering and unchanged inputs. Script Git blob `588dc59b97567977bbd31a2c608c59aa61c676a1`, test blob `00d5684d5fbaf3c8e92e97ac3b08515c887eded8`, template blob `976a29bcfc2a785fcad46735e776b70416186a47`. Local Windows Python 3.14 with Pillow passed 49 skill tests. Real visual and print acceptance remain separate.

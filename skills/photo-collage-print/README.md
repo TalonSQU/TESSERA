@@ -10,4 +10,6 @@
 
 `python scripts/extract_slots.py templates/marked-slots.svg` извлекает размеченные окна для ручной проверки. Поддерживаются SVG и JSON-шаблоны. Для PNG с явной пурпурной разметкой используй `python scripts/extract_png_slots.py <source.png> --size-mm 300 400`. Для именованных PSD-слоёв используй `python scripts/extract_psd_slots.py <source.psd> --size-mm 300 400`.
 
-[Инструкция](SKILL.md) · [Формат JSON](references/LAYOUT.md) · [История](CHANGELOG.md). Тесты: `python -m unittest discover -s skills/photo-collage-print/tests -v`. Pillow — необязательная зависимость навыка, обязательная для рендера и извлечения PNG-разметки. Художественные рамки, перспектива, печатная цветопроба и визуальная приёмка этим скриптом не обеспечиваются. Реальные фотографии пользователей не публикуются.
+Для назначения фото прямоугольным окнам используй `python scripts/plan_layout.py --template templates/four-grid.json <photo1> <photo2> <photo3> <photo4>`. План требует проверки.
+
+[Инструкция](SKILL.md) · [Формат JSON](references/LAYOUT.md) · [История](CHANGELOG.md). Тесты: `python -m unittest discover -s skills/photo-collage-print/tests -v`. Pillow — необязательная зависимость навыка, обязательная для инвентаризации, планирования, рендера и извлечения PNG-разметки. Художественные рамки, перспектива, печатная цветопроба и визуальная приёмка этим скриптом не обеспечиваются. Реальные фотографии пользователей не публикуются.

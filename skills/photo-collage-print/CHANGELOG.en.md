@@ -2,6 +2,10 @@
 
 [**Русский — original**](CHANGELOG.md) | [English — translation](CHANGELOG.en.md)
 
+## 0.0.8
+
+- Added layout planning by aspect ratio and DPI.
+
 ## 0.0.7
 
 - Added marked PSD layer bounds inspection.
