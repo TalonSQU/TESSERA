@@ -2,6 +2,10 @@
 
 [**Русский — original**](CHANGELOG.md) | [English — translation](CHANGELOG.en.md)
 
+## 0.0.10
+
+- Added batch export and verified snapshot restoration.
+
 ## 0.0.9
 
 - Added output hash, size, DPI and overlap verification.
