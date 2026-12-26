@@ -24,3 +24,10 @@ From the skill directory run `python scripts/plan_layout.py --template templates
 The planner assigns each unique photo to one rectangular slot. It first minimizes assignments below the requested DPI, then area loss from aspect differences and source size. Contain does not upscale small photos. `full_slot_dpi` describes filling the slot, while `effective_dpi` reflects the actual scale. The default is `contain`. Cropping requires both `--fit cover --allow-crop` and visual review. Rotation, masks, overlaps and decorative layers are rejected. The planner does not analyze faces or image semantics. Check the hashes in `assignments` before rendering. Results always require review.
 
 The self-test uses `four-grid.json` and temporary synthetic photos. It checks planning, rendering and unchanged inputs. Script Git blob `588dc59b97567977bbd31a2c608c59aa61c676a1`, test blob `00d5684d5fbaf3c8e92e97ac3b08515c887eded8`, template blob `976a29bcfc2a785fcad46735e776b70416186a47`. Local Windows Python 3.14 with Pillow passed 49 skill tests. Real visual and print acceptance remain separate.
+
+
+## Render verification
+
+From the skill directory run `python scripts/verify_collage.py --spec <layout> --report <report> --image <image> --expected-count 7`. It checks source count and order, current SHA-256, dimensions, DPI, bounds and overlaps, output hash and report consistency. Low source resolution and output aliases require review. The output is read through one handle with size and modification-time checks. PNG/JPEG/TIFF output is limited to 50 million pixels and 512 MiB. This check does not prove pixel content or text correctness. Visual and print QA remain NOT_VERIFIED.
+
+The self-test creates seven synthetic photos for a 300×400 mm layout and checks the result. Negative tests alter hashes, sources, DPI and overlaps. Script Git blob `f0eea7af32b13e6230cbb544be9a7fa313e25953`, test blob `35b7fc6af7164112b316fe7aa58a1baeedb0efec`. Windows Python 3.14 with Pillow passed 57 skill tests.
