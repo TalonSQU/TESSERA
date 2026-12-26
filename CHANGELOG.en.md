@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.2.5
+
+- Added safe update CLI previews, deferred plan revalidation and an isolated Codex discovery pilot.
+
 ## 0.2.4
 
 - Added an isolated Codex Plugin pilot from a verified ZIP and recorded Windows CLI results.
