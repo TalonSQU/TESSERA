@@ -1,0 +1,9 @@
+# Commercial Readiness
+
+[Русский — оригинал](../SKILL.md) | [English](SKILL.en.md)
+
+1. Define the store, market, currency, sales channel and authorized sources. Establish the snapshot and expected checks independently of the results.
+2. Gather evidence for availability, product attributes, current prices, delivery, returns, contacts and order handoff. Mark unknowns separately.
+3. For supplied JSON run `python scripts/check_readiness.py --input <snapshot.json>`. See [CHECK](CHECK.en.md). The check assesses declared evidence only.
+4. Test the buyer journey and negative cases in an authorized test environment. Reuse Design Direction, Project Audit and Customer Value Assessment where applicable.
+5. Report prioritized findings with evidence, consequence, fix and recheck. Never invent sales, prices or guarantees. Real payments and publication require separate permission.
