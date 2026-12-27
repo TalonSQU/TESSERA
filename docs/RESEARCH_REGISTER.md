@@ -2,6 +2,10 @@
 
 [**Русский — оригинал**](RESEARCH_REGISTER.md) | [English — перевод](RESEARCH_REGISTER.en.md)
 
+## 27.12.2026 — локальный выбор инструментов
+
+[Карта инструментов](TOOLCHAIN.md) связывает предложенные средства с задачами и существующими помощниками. По документации Playwright, Lighthouse CI и axe-core выбрано чтение готовых отчётов. Для базовых журналов добавлен собственный анализатор. [Документация Playwright](https://playwright.dev/docs/getting-started-mcp), [Lighthouse CI](https://github.com/GoogleChrome/lighthouse-ci), [axe-core](https://github.com/dequelabs/axe-core), [SQLite](https://www.sqlite.org/whentouse.html), [k6](https://grafana.com/docs/k6/latest/). Версии движков и их запуск в целевых проектах требуют отдельного пилота. Внешний код не копировался.
+
 ## 26.12.2026 — установка и обновление TESSERA в Codex
 
 [Исследование и аудит](CODEX_INSTALL_RESEARCH.md) сопоставляют UP02, нативный Codex Plugin, проверенный ZIP и фактическую активацию. Рекомендация — завершить безопасное обновление и добавить тонкий интерфейс; реализация [#280](https://github.com/TalonSQU/TESSERA/issues/280) имеет P1 и зависит от P0 [#159](https://github.com/TalonSQU/TESSERA/issues/159). Подписанный ZIP проверен для конкретного v0.2.0; production-обновление и миграция Plugin остаются NOT_VERIFIED.

@@ -2,6 +2,10 @@
 
 [Русский — оригинал](RESEARCH_REGISTER.md)
 
+## 2026-12-27 — local tool selection
+
+The [tool map](TOOLCHAIN.en.md) connects the proposed tools to tasks and existing helpers. Playwright, Lighthouse CI and axe-core documentation informed the choice to read existing reports. A local analyzer handles basic logs. [Playwright](https://playwright.dev/docs/getting-started-mcp), [Lighthouse CI](https://github.com/GoogleChrome/lighthouse-ci), [axe-core](https://github.com/dequelabs/axe-core), [SQLite](https://www.sqlite.org/whentouse.html), [k6](https://grafana.com/docs/k6/latest/). Engine versions and execution in target projects require separate pilots. No external code was copied.
+
 ## 2026-12-26 — TESSERA installation and updates in Codex
 
 The [research and audit](CODEX_INSTALL_RESEARCH.en.md) compare UP02, native Codex Plugin distribution, verified ZIPs and actual activation. Complete safe updates and add a thin interface. Implementation [#280](https://github.com/TalonSQU/TESSERA/issues/280) is P1 and depends on P0 [#159](https://github.com/TalonSQU/TESSERA/issues/159). Signed ZIP evidence applies to v0.2.0; production updates and Plugin migration remain NOT_VERIFIED.
