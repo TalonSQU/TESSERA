@@ -9,6 +9,12 @@
       "ref": "refs/tags/capability-discovery/v0.0.1"
     },
     {
+      "id": "commercial-readiness",
+      "path": "skills/commercial-readiness",
+      "version": "0.0.1",
+      "ref": "refs/tags/commercial-readiness/v0.0.1"
+    },
+    {
       "id": "customer-value-assessment",
       "path": "skills/customer-value-assessment",
       "version": "0.0.1",
