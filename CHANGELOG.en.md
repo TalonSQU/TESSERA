@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.2.17
+
+- Added a local visual review packet for verified photos and a Codex Desktop acceptance guide.
+
 ## 0.2.16
 
 - Added a Real Asset Composer pilot for verifiable photo editing.
