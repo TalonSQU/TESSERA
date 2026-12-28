@@ -5,6 +5,8 @@ No retry authority, raw values, or response body are returned.
 """
 import re
 
+RATE_RESOURCES = frozenset({"core", "search", "graphql", "code_search"})
+
 def classify(status, headers):
     result = {"classification": "UNKNOWN", "retry_authorized": False}
     if type(status) is not int or status not in (403, 429):
@@ -12,9 +14,12 @@ def classify(status, headers):
     if type(headers) is not list or len(headers) > 128:
         return result
     allowed = {"x-ratelimit-remaining": "remaining", "x-ratelimit-reset": "reset",
+               "x-ratelimit-resource": "resource",
                "retry-after": "retry_after"}
     seen = set()
     counters = {}
+    resource_seen = False
+    resource = None
     for pair in headers:
         if type(pair) not in (list, tuple) or len(pair) != 2:
             return result
@@ -24,11 +29,19 @@ def classify(status, headers):
         key = allowed.get(name.lower())
         if key is None:
             continue
-        if key in seen or type(value) is not str or not re.fullmatch(r"[0-9]{1,10}", value):
+        if key == "resource":
+            resource = value if not resource_seen and type(value) is str and value in RATE_RESOURCES else None
+            resource_seen = True
+            continue
+        if key in seen or type(value) is not str:
+            return result
+        if not re.fullmatch(r"[0-9]{1,10}", value):
             return result
         seen.add(key)
         counters[key] = int(value)
     result.update(counters)
+    if resource is not None:
+        result["resource"] = resource
     if counters.get("remaining") == 0:
         result["classification"] = "PRIMARY_LIMIT_REPORTED"
     elif status == 429:

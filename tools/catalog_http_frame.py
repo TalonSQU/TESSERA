@@ -35,7 +35,8 @@ def split_response(raw, max_body):
         if (not sep or not re.fullmatch(rb"[A-Za-z0-9!#$%&'*+.^_`|~-]{1,128}", name)
                 or any(c < 32 and c != 9 or c == 127 for c in value)):
             raise ValueError("HTTP_FRAME_INVALID")
-        if name.lower() in (b"x-ratelimit-remaining", b"x-ratelimit-reset", b"retry-after"):
+        if name.lower() in (b"x-ratelimit-remaining", b"x-ratelimit-reset", b"retry-after",
+                            b"x-ratelimit-resource"):
             headers.append((name.decode("ascii"), value.strip().decode("ascii", errors="replace")))
     body = raw[match.end():]
     if len(body) > max_body:
