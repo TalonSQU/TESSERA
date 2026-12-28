@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.2.31
+
+- Added the public release milestone check and an explicit manual owner request.
+
 ## 0.2.30
 
 - Added cohort net sales and contribution calculations.
