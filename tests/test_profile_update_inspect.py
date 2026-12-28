@@ -77,6 +77,16 @@ class UpdateInspectTests(unittest.TestCase):
         self.add("alpha", version="0.0.2", tree="c" * 40, repo_id=u.REPO_ID)
         self.assertEqual(self.inspect()["decisions"][0]["reason"], "EXACT_TREE_BYTES_NOT_VERIFIED")
 
+    def test_untracked_header_is_distinct_and_never_authorizes_update(self):
+        folder = self.add("alpha")
+        (folder / "SKILL.md").write_bytes(b"---\nname: alpha\ndescription: Fixture\n---\nBody\n")
+        report = self.inspect()
+        row = report["decisions"][0]
+        self.assertEqual(row["reason"], "UPDATE_UNTRACKED_METADATA")
+        self.assertEqual(row["decision"], "BLOCKED")
+        self.assertFalse(report["apply_authorized"])
+        self.assertEqual(row["historical_tree_proof"], "NOT_VERIFIED")
+
     def test_absence_candidate_and_lock_orphan(self):
         self.assertEqual(self.inspect()["decisions"][0]["decision"], "INSTALL_CANDIDATE")
         self.entries["alpha"] = {}

@@ -33,6 +33,27 @@ def fingerprint(obj):
     return hashlib.sha256(canonical(obj)).hexdigest()
 
 
+def profile_scope_fingerprint(current, current_identity, skills_identity):
+    return fingerprint([str(current), current_identity, skills_identity])
+
+
+def recheck_forward_profile_scope(agents_root, expected_profile_scope_sha256):
+    """Reobserve only the two profile root identities used in the plan digest.
+
+    This does not recheck skill contents, staging, ownership, or exclusivity.
+    """
+    digest(expected_profile_scope_sha256)
+    current = ordinary_root(agents_root)
+    require(current.name == ".agents", "MIGRATION_SCOPE")
+    profile = ordinary_root(current / "skills")
+    def observe():
+        return [identity(metadata(ordinary_root(p))) for p in (current, profile)]
+    first = observe()
+    require(observe() == first and
+            profile_scope_fingerprint(current, *first) == expected_profile_scope_sha256,
+            "FORWARD_PROFILE_ROOT_CHANGED")
+
+
 def stable_resolution(value):
     return {key: item for key, item in value.items() if key != "api_calls"}
 
@@ -206,6 +227,27 @@ def _mixed_historical_lock_contract(plan_raw, expected_plan_sha256, before, inco
     require(any(r["kind"] == "UPGRADE_REVIEW" for r in report["records"]),
             "UPGRADE_BIND_UPGRADE_REQUIRED")
     return report, names, desired
+
+
+def review_forward_binding(plan_raw, before, incoming, *, expected_plan_sha256,
+                           expected_profile_scope_sha256):
+    """Bind supplied review inputs to independently supplied digests without applying.
+
+    The profile digest is compared as supplied. No live filesystem identity,
+    operator consent, provenance, or exclusive ownership is established here.
+    """
+    digest(expected_plan_sha256)
+    digest(expected_profile_scope_sha256)
+    report, names, _ = _historical_lock_contract(plan_raw, before, incoming,
+                                                  allow_upgrades=True)
+    require(report["plan_sha256"] == expected_plan_sha256, "UPGRADE_BIND_PLAN_DIGEST")
+    require(report.get("profile_scope_sha256") == expected_profile_scope_sha256,
+            "FORWARD_BIND_PROFILE_SCOPE")
+    return {"status": "FORWARD_REVIEW_BINDING_ONLY", "plan_sha256": expected_plan_sha256,
+            "profile_scope_sha256": expected_profile_scope_sha256, "selected_count": len(names),
+            "decision": "BLOCKED", "apply_authorized": False, "current_scope_rechecked": False,
+            "exclusive_access": "NOT_VERIFIED", "source_authenticity": "NOT_VERIFIED",
+            "snapshot_atomic": False}
 
 
 def _lock_model_result(status, report, names, before, desired):
@@ -483,7 +525,7 @@ def plan(get, agents_root, incoming_root, target_raw, *, catalog_version, histor
               "repository": REPO, "repository_id": repo_id, "selection": "EXPLICIT",
               "selected_count": len(records), "catalog_ref": target["catalog_ref"],
               "catalog_tag_object": target["catalog_tag_object"], "catalog_commit": target["catalog_commit"],
-              "profile_scope_sha256": fingerprint([str(current), root_ids[0], root_ids[len(roots)]]),
+              "profile_scope_sha256": profile_scope_fingerprint(current, root_ids[0], root_ids[len(roots)]),
               "scope_sha256": fingerprint([[str(p) for p in watched_roots], root_ids]),
               "release": release, "release_asset_attestation": "NOT_VERIFIED",
               "stage_isolation": "NOT_VERIFIED", "stage_install_event": "NOT_VERIFIED",

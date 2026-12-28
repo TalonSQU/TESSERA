@@ -23,7 +23,8 @@ from profile_plan import (Budget, aliases, disjoint, identity, metadata, ordinar
                           read_resolution, recheck_tree)
 from profile_update_inspect import inspect
 from profile_batch import preflight
-from profile_migration import plan as migration_plan
+from profile_migration import (plan as migration_plan, review_forward_binding,
+                               recheck_forward_profile_scope)
 from skill_tree import snapshot_raw
 import profile_lock as lock
 import stat
@@ -307,6 +308,16 @@ def historical_preview(get, agents_root, stage_agents_root, stage_raw, *,
                           require_published=True)
 
 
+def historical_forward_binding(plan, agents_root, stage_agents_root, *, plan_sha256, scope_sha256):
+    """Check freshly observed historical inputs. This never grants apply authority."""
+    before = lock.observed(agents_root)
+    incoming = lock.observed(stage_agents_root)
+    result = review_forward_binding(encoded(plan), before, incoming,
+        expected_plan_sha256=plan_sha256, expected_profile_scope_sha256=scope_sha256)
+    recheck_forward_profile_scope(agents_root, scope_sha256)
+    return {**result, "profile_root_identity_rechecked": True}
+
+
 def deferred_review(plan, resume_digest):
     """Wrap a freshly recomputed staged plan; a digest never grants write authority."""
     require(isinstance(plan, dict) and plan.get("apply_authorized") is False,
@@ -358,6 +369,10 @@ def main(argv=None):
                         help="Return a staged review digest for later revalidation")
     review.add_argument("--resume-review-sha256",
                         help="Recompute a staged review and compare its previous digest")
+    parser.add_argument("--bind-forward-plan-sha256",
+                        help="Compare a freshly recomputed historical plan with this digest")
+    parser.add_argument("--bind-profile-scope-sha256",
+                        help="Compare the historical plan's profile scope digest")
     args = parser.parse_args(argv)
     try:
         require(not args.apply, "CLI_APPLY_NOT_IMPLEMENTED")
@@ -365,6 +380,13 @@ def main(argv=None):
         if args.version is not None:
             version(args.version)
         staged = (args.stage_agents_root, args.stage_raw)
+        binding = (args.bind_forward_plan_sha256, args.bind_profile_scope_sha256)
+        if any(value is not None for value in binding):
+            require(all(isinstance(value, str) and re.fullmatch(r"[0-9a-f]{64}", value)
+                        for value in binding), "CLI_FORWARD_BIND_DIGEST")
+            require(bool(args.history) and args.operation == "update" and
+                    not args.defer_review and args.resume_review_sha256 is None,
+                    "CLI_FORWARD_BIND_INPUT")
         if args.defer_review or args.resume_review_sha256 is not None:
             require(args.operation == "update" and all(p is not None for p in staged),
                     "CLI_REVIEW_INPUT")
@@ -407,6 +429,10 @@ def main(argv=None):
                                     baseline_raw=args.baseline_raw)
         if args.defer_review or args.resume_review_sha256 is not None:
             result = deferred_review(result, args.resume_review_sha256)
+        if args.bind_forward_plan_sha256 is not None:
+            result = historical_forward_binding(result, agents_root, args.stage_agents_root,
+                plan_sha256=args.bind_forward_plan_sha256,
+                scope_sha256=args.bind_profile_scope_sha256)
     except (OSError, ValueError, TypeError, KeyError, RecursionError, subprocess.SubprocessError) as exc:
         code = str(exc) if isinstance(exc, CatalogError) else ""
         print("BLOCKED: " + (code if re.fullmatch(r"[A-Z][A-Z0-9_]{0,80}", code)
