@@ -83,6 +83,18 @@ class SkillSpectorContainerTests(unittest.TestCase):
                                   str(stage)], cwd=stage, capture_output=True, timeout=15)
             self.assertEqual(run.returncode, 0)
 
+    def test_attach_timeout_is_redacted_and_not_retried(self):
+        invoke = mock.Mock(side_effect=subprocess.TimeoutExpired(["synthetic-private-command"], 240))
+        with self.assertRaises(RuntimeError) as caught:
+            c.attach(invoke, "fixture", pathlib.Path("/fixture"))
+        self.assertEqual(c.safe_error(caught.exception), "SP_DOCKER_ATTACH_TIMEOUT")
+        invoke.assert_called_once_with(["start", "--attach", "fixture"], pathlib.Path("/fixture"), 240)
+        self.assertNotIn("synthetic-private-command", c.safe_error(caught.exception))
+
+    def test_attach_success(self):
+        invoke = mock.Mock(return_value=(0, b"{}"))
+        self.assertEqual(c.attach(invoke, "fixture", pathlib.Path("/fixture")), (0, b"{}"))
+
     def test_diagnostic_redaction(self):
         self.assertEqual(c.safe_error(RuntimeError("SP_DOCKER_PARITY")), "SP_DOCKER_PARITY")
         self.assertEqual(c.safe_error(RuntimeError("synthetic raw source")), "SP_DOCKER_FAILED")

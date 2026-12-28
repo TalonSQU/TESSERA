@@ -154,6 +154,7 @@ def safe_error(exc):
              "SP_DOCKER_DIR_LIMIT", "SP_DOCKER_TREE_LIMIT", "SP_DOCKER_EMPTY",
              "SP_DOCKER_VERSION", "SP_DOCKER_REPORT", "SP_DOCKER_MUTATED", "SP_DOCKER_SKILL",
              "SP_DOCKER_FIXTURE", "SP_DOCKER_PARITY", "SP_DOCKER_CREATE", "SP_DOCKER_WORKER",
+             "SP_DOCKER_ATTACH_TIMEOUT",
              "SP_DOCKER_CLEANUP", "SP_DOCKER_MOUNT", "SP_DOCKER_HOST_REPORT", "SP_DOCKER_RUNNER",
              "SP_STATIC_PROVENANCE_INVALID", "SP_COMPLETENESS_INVALID", "SP_FALSE_COMPLETE",
              "SP_COMPONENT_MISMATCH", "SP_RISK_EXIT_MISMATCH", "SP_SUPPRESSION_INVALID"}
@@ -166,6 +167,14 @@ def worker_main():
     except (OSError, RuntimeError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
         print(json.dumps({"error": safe_error(exc)}))
         sys.exit(1)
+
+
+def attach(invoke, name, home):
+    """Report an attach timeout without exposing command or scanner output."""
+    try:
+        return invoke(["start", "--attach", name], home, 240)
+    except subprocess.TimeoutExpired as exc:
+        raise InstallCheckError("SP_DOCKER_ATTACH_TIMEOUT") from exc
 
 
 def args_for(name, stage, packages):
@@ -229,7 +238,7 @@ def accept(repo, package_root, host_path):
             rc, _ = invoke(args_for(name, stage, package_root), home, 15)
             require(rc == 0, "SP_DOCKER_CREATE")
             created = True
-            rc, raw = invoke(["start", "--attach", name], home, 240)
+            rc, raw = attach(invoke, name, home)
             if rc != 0:
                 code = "SP_DOCKER_WORKER"
                 if len(raw) <= 512:
