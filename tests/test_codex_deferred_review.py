@@ -25,9 +25,10 @@ class DeferredReviewTests(unittest.TestCase):
         self.digest = hashlib.sha256(cli.encoded(self.plan)).hexdigest()
         self.plan["review_sha256"] = self.digest
 
-    def run_cli(self, args, plan=None):
+    def run_cli(self, args, plan=None, *, historical=False):
+        preview = "historical_preview" if historical else "staged_preview"
         with mock.patch.object(cli, "gh_transport", return_value=object()), \
-             mock.patch.object(cli, "staged_preview", return_value=plan or self.plan) as staged, \
+             mock.patch.object(cli, preview, return_value=plan or self.plan) as staged, \
              contextlib.redirect_stdout(io.StringIO()) as out, contextlib.redirect_stderr(io.StringIO()) as err:
             code = cli.main(args)
         return code, out.getvalue(), err.getvalue(), staged
@@ -50,6 +51,38 @@ class DeferredReviewTests(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertEqual(out, "")
         self.assertIn("CLI_REVIEW_CHANGED", err)
+
+    def test_resume_rejects_recomputed_changed_plans(self):
+        for historical in (False, True):
+            field = "plan_sha256" if historical else "review_sha256"
+            args = list(self.args)
+            if historical:
+                index = args.index("--all")
+                args[index:index + 1] = ["--skill", "alpha", "--history", "alpha", "0.1.1",
+                                         str(pathlib.Path(args[args.index("--agents-root") + 1]).parent / "old-raw")]
+            base = {"status": "HISTORICAL_MIGRATION_PLAN_ONLY" if historical else "DRY_RUN_STAGED_PLAN_ONLY",
+                    "apply_authorized": False, "catalog_commit": "a" * 40,
+                    "current_lock_sha256": "b" * 64, "scope_sha256": "c" * 64}
+            original_digest = hashlib.sha256(cli.encoded(base)).hexdigest()
+            for key, value in (("catalog_commit", "d" * 40), ("current_lock_sha256", "e" * 64),
+                               ("scope_sha256", "f" * 64)):
+                with self.subTest(historical=historical, changed=key):
+                    changed = {**base, key: value}
+                    fresh_digest = hashlib.sha256(cli.encoded(changed)).hexdigest()
+                    self.assertNotEqual(original_digest, fresh_digest)
+                    changed[field] = fresh_digest
+                    code, out, err, preview = self.run_cli(
+                        args + ["--resume-review-sha256", original_digest], changed, historical=historical)
+                    self.assertEqual((code, out), (2, ""))
+                    self.assertIn("CLI_REVIEW_CHANGED", err)
+                    preview.assert_called_once()
+                    code, out, err, preview = self.run_cli(
+                        args + ["--resume-review-sha256", fresh_digest], changed, historical=historical)
+                    self.assertEqual((code, err), (0, ""))
+                    result = json.loads(out)
+                    self.assertEqual(result["status"], "REVIEW_REVALIDATED")
+                    self.assertFalse(result["apply_authorized"])
+                    preview.assert_called_once()
 
     def test_invalid_digest_and_metadata_only_rejected_before_io(self):
         with mock.patch.object(cli, "gh_transport") as transport, contextlib.redirect_stderr(io.StringIO()):
