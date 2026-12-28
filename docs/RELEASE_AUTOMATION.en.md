@@ -6,6 +6,8 @@ Owner decision 2026-12-09: automate preparation; owner performs publication. [Un
 
 ## Preparation
 
+Ordinary requests require the verified `X.Y.99` tag under the [standard](RELEASE_AUTOMATION_STANDARD.en.md). For an explicit early manual owner request, use schema 3 with mode=manual-existing-tag, prepare=true and exact version, commit, tag_object and ci_run_id. Record the request in a protected PR. Schema 3 permits preparation only. The owner publishes with `--publish --confirm-tag <exact-tag>`. CI, signature and immutability checks remain required. Ordinary microversions do not change intent.
+
 Only on explicit instruction change `.github/release-intent.json` in a protected PR. New requests use schema 2: mode current, version, prepare=true, schema_version=2; existing-tag additionally requires commit, tag_object, ci_run_id. Historical schema 1 intent is left unchanged but the new controller rejects it. New intent has no publication authorization field. Ordinary microversions do not change intent. Gate checks exact main CI, tag and source SHA. Sign uses actions:write to dispatch the exact tag signer. Prepare uses contents:read/actions:read/attestations:read, verifies independent LF Git archive rebuild, exact Actions Artifact outer ZIP ID/size/SHA-256 and inner catalog bytes, attestation and RU/EN notes. No draft, Release or deployment is created. Success prints RELEASE_PREPARED: JSON receipt (schema_version, repository, version, tag, controller, control_ci, commit, tag_object, ci, preparation_run, signing_run, artifact_id, outer_bytes/outer_sha256, bytes/sha256, notes_sha256). Save only the JSON object from the exact CI log outside the checkout. Not a secret, but AI independently checks it against GitHub. Existing immutable Release is verified only; mutable/draft/prerelease or unavailable API blocks.
 
 ## Owner action
@@ -27,3 +29,8 @@ First public [immutable Release v0.1.1](https://github.com/TalonSQU/TESSERA/rele
 ## Versioned CI verification (#165)
 
 The controller reads VERSION from the exact target commit through the existing trusted Git path. Profile current (0.0.76–0.1.19) retains the previous full six-job set and verifies identities through Release Core; sharded (from 0.1.20) uses shared review_current_ci and run/jobs/run. Other historical profiles remain unsupported by the publication controller; the general Release Core report retains historical profiles. Missing shards or changed observations block preparation rather than downgrading the profile. No intent, publication, tag, ruleset or authority changes. See [RELEASE_CI](RELEASE_CI.en.md).
+
+### Milestone rule self-check
+
+For TESSERA catalog version 0.2.29 at `11a98f6ce9b332a50ea6d965d9c62409b9266d90`, required_milestone returned None. Ordinary public release preparation is blocked. Historical `v0.1.99` points to `1c93b29234dafb6a69a16b52d2f85e7aea411fea` and is an ancestor of that revision. This checks the rule against the project version. No manual release or publication was performed.
+On 2026-12-28 a read-only controller check using the GitHub API through the network helper confirmed the annotation, local tag, VERSION and ancestry for that SHA. Publication was not started.

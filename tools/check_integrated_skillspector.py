@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import itertools
 import os
 import pathlib
 import shutil
@@ -12,12 +13,79 @@ import tempfile
 import time
 import uuid
 
-from check_integrated_gitleaks import exact, invoke, MAX_OUTPUT
+from check_integrated_gitleaks import exact, invoke, read_file, MAX_OUTPUT
 from check_nvidia_tier1 import NAME, require
 from check_skillspector_container import ENTRY, VERSIONS, inventory
 from check_skillspector_review import VERSION, summary
 
 DEADLINE = 140
+FAILURE_CODES = frozenset("""
+INTEGRATED_SP_ARGUMENTS INTEGRATED_SP_ROOT INTEGRATED_SP_MOUNT INTEGRATED_SP_CREATE
+INTEGRATED_SP_TIMEOUT INTEGRATED_SP_CLEANUP INTEGRATED_SP_REPORT INTEGRATED_SP_COVERAGE
+INTEGRATED_SP_COVERAGE_CAVEATS INTEGRATED_SP_COVERAGE_PARTIAL INTEGRATED_SP_COVERAGE_FILES
+INTEGRATED_SP_COVERAGE_PERCENT
+INTEGRATED_SP_RUNNER INTEGRATED_SP_MUTATED INTEGRATED_SP_VERSION INTEGRATED_SP_PACKAGES
+INTEGRATED_OUTPUT_LIMIT INTEGRATED_PATH_REDIRECTED INTEGRATED_FILE_LIMIT INTEGRATED_FILE_CHANGED
+SP_STATIC_PROVENANCE_INVALID
+SP_COMPLETENESS_INVALID SP_COMPLETENESS_MISMATCH SP_FALSE_COMPLETE SP_COMPONENT_MISMATCH
+SP_COMPONENTS_INVALID SP_COVERAGE_COUNTS_INVALID SP_RISK_EXIT_MISMATCH SP_SUPPRESSION_INVALID
+SP_EXECUTION_FAILED SP_COUNT_INVALID SP_COVERAGE_INVALID SP_FINDINGS_INVALID SP_FINDING_INVALID
+SP_LEDGER_INVALID SP_RISK_INVALID SP_DOCKER_RUNNER SP_DOCKER_ROOT SP_DOCKER_TREE_LIMIT
+SP_DOCKER_DISTRIBUTIONS SP_DOCKER_DIRECTORY SP_DOCKER_FILE SP_DOCKER_CHANGED
+OS_ERROR INVALID_DATA TIMEOUT OTHER
+""".split())
+
+
+def failure_code(exc):
+    if isinstance(exc, RuntimeError) and str(exc) in FAILURE_CODES:
+        return str(exc)
+    if isinstance(exc, RuntimeError) and str(exc) in {
+            "SP_EXECUTION_FAILED_RC_0", "SP_EXECUTION_FAILED_RC_1", "SP_EXECUTION_FAILED_RC_2"}:
+        return "SP_EXECUTION_FAILED"
+    if isinstance(exc, subprocess.TimeoutExpired):
+        return "TIMEOUT"
+    if isinstance(exc, OSError):
+        return "OS_ERROR"
+    if isinstance(exc, (ValueError, TypeError, KeyError)):
+        return "INVALID_DATA"
+    return "OTHER"
+
+
+def record_failure(root, exc):
+    # The caller creates this private directory alongside the success receipts.
+    try:
+        with (root / "sp-failures" / uuid.uuid4().hex).open("x", encoding="ascii") as stream:
+            stream.write(failure_code(exc))
+    except OSError:
+        pass  # The scanner still fails closed if diagnostics cannot be recorded.
+
+
+def failure_codes(root):
+    """Return only fixed codes from bounded, no-follow private receipts."""
+    try:
+        folder = exact(root / "sp-failures")
+        paths = list(itertools.islice(folder.iterdir(), 65))
+        require(len(paths) <= 64, "INTEGRATED_SP_REPORT")
+        codes = set()
+        for path in paths:
+            require(len(path.name) == 32 and all(c in "0123456789abcdef" for c in path.name),
+                    "INTEGRATED_SP_REPORT")
+            code = read_file(path, 64).decode("ascii")
+            require(code in FAILURE_CODES, "INTEGRATED_SP_REPORT")
+            codes.add(code)
+        return sorted(codes)
+    except (OSError, RuntimeError, ValueError, UnicodeError):
+        return ["INVALID_RECEIPT"]
+
+
+def consume_control_failure(root):
+    """Remove only the validated rejection receipt from the negative control."""
+    folder = exact(root / "sp-failures")
+    paths = list(itertools.islice(folder.iterdir(), 2))
+    require(len(paths) == 1 and failure_codes(root) == ["INTEGRATED_SP_ROOT"],
+            "INTEGRATED_SP_REPORT")
+    paths[0].unlink()
+    require(not any(folder.iterdir()), "INTEGRATED_SP_REPORT")
 
 
 def contract(args, root):
@@ -85,8 +153,11 @@ def checked_report(rc, raw, expected):
     require(0 < len(raw) < MAX_OUTPUT, "INTEGRATED_SP_REPORT")
     data = json.loads(raw)
     report = summary(data, rc, expected)
-    require(report["analysis_status"] == "complete" and report["missing_files"] == 0
-            and report["coverage_percent"] == 100, "INTEGRATED_SP_COVERAGE")
+    status = report["analysis_status"]
+    require(status == "complete", "INTEGRATED_SP_COVERAGE_CAVEATS" if status == "complete_with_caveats"
+            else "INTEGRATED_SP_COVERAGE_PARTIAL")
+    require(report["missing_files"] == 0, "INTEGRATED_SP_COVERAGE_FILES")
+    require(report["coverage_percent"] == 100, "INTEGRATED_SP_COVERAGE_PERCENT")
     # Preserve upstream schema for NVIDIA's own validation. This raw payload is
     # private process-to-process data, not a log or published report.
     return report
@@ -125,7 +196,8 @@ def accept(args, root, package_root):
 def main(args, root, package_root):
     try:
         rc, raw = accept(args, pathlib.Path(root), pathlib.Path(package_root))
-    except (OSError, RuntimeError, ValueError, TypeError, KeyError, subprocess.SubprocessError):
+    except (OSError, RuntimeError, ValueError, TypeError, KeyError, subprocess.SubprocessError) as exc:
+        record_failure(pathlib.Path(root), exc)
         print("BLOCKED: INTEGRATED_SP_FAILED", file=sys.stderr)
         return 2
     sys.stdout.buffer.write(raw)
