@@ -24,6 +24,17 @@ def control(e, run, jobs, after=None, *, version, fail=None):
 
 
 class ControllerTests(unittest.TestCase):
+    def test_snapshot_controller_boundary(self):
+        e,r,j,a=make(expected(event='push',run=52271581649,
+                            sha='90f5a9ba290d9a73524848c8432e98af095d1c53'))
+        j['jobs'].append(dict(j['jobs'][0],id=99,name='history_ref_snapshot'))
+        j['total_count']=len(j['jobs'])
+        result,api,_=control(e,r,j,a,version='0.2.6')
+        self.assertEqual(result,r);self.assertEqual(len(api),3)
+        control(e,r,j,a,version='0.2.5',fail='CI_REQUIRED_JOBS')
+        j['jobs'].pop();j['total_count']-=1
+        control(e,r,j,a,version='0.2.6',fail='CI_REQUIRED_JOBS')
+
     def test_existing_public_release(self):
         e=expected(event='push',sha='99128263d2b3d1202be6be5b4a93c49d02ea23ca',run=48300819216)
         r=observation(e)

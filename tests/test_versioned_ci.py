@@ -15,6 +15,42 @@ def verify(e, run, jobs, after=None, *, version):
 
 
 class VersionedTests(unittest.TestCase):
+    def test_snapshot_boundary_and_exact_jobs(self):
+        self.assertEqual(c.catalog_job_profile('0.2.5'), 'sharded')
+        self.assertEqual(c.catalog_job_profile('0.2.6'), 'sharded_snapshot')
+        self.assertEqual(c.catalog_job_profile('0.2.31'), 'sharded_snapshot')
+        # Historical run shape with synthetic job IDs.
+        e,r,j,a=make(expected(event='push', run=52271581649,
+                            sha='90f5a9ba290d9a73524848c8432e98af095d1c53'))
+        j['jobs'].append(dict(j['jobs'][0], id=99, name='history_ref_snapshot'))
+        j['total_count']=len(j['jobs'])
+        result,t=verify(e,r,j,a,version='0.2.6')
+        self.assertEqual(result['ci_status'],'PASS',result)
+        self.assertEqual(t.call_count,3)
+        self.assertEqual(verify(e,r,j,a,version='0.2.5')[0]['ci_status'],'BLOCKED')
+        j['jobs'].pop(); j['total_count']-=1
+        self.assertEqual(verify(e,r,j,a,version='0.2.6')[0]['ci_status'],'BLOCKED')
+
+    def test_snapshot_rejects_failed_or_duplicate_jobs(self):
+        e,r,j,a=make(expected(event='push'))
+        snapshot=dict(j['jobs'][0], id=99, name='history_ref_snapshot')
+        j['jobs'].append(snapshot); j['total_count']+=1
+        snapshot['conclusion']='failure'
+        self.assertEqual(verify(e,r,j,a,version='0.2.6')[0]['ci_status'],'BLOCKED')
+        snapshot['conclusion']='success'; snapshot['run_attempt']=2
+        self.assertEqual(verify(e,r,j,a,version='0.2.6')[0]['ci_status'],'BLOCKED')
+        snapshot['run_attempt']=1; snapshot['id']=j['jobs'][0]['id']
+        self.assertEqual(verify(e,r,j,a,version='0.2.6')[0]['ci_status'],'BLOCKED')
+
+    def test_snapshot_review_pr_tag_is_skipped(self):
+        e,r,j,a=make()
+        j['jobs'].append(dict(j['jobs'][0], id=99, name='history_ref_snapshot'))
+        j['total_count']+=1
+        result=c.review_current_ci(e,r,j,a,job_profile='sharded_snapshot')
+        self.assertEqual(result['status'],'CI_EVIDENCE_MATCH',result)
+        self.assertEqual(result['expected_jobs'],9)
+        self.assertEqual(result['policy'],'SHARDED_SNAPSHOT_EXPLICIT')
+
     def test_exact_boundary_and_later(self):
         for v,p in [('0.0.67','legacy'),('0.0.68','parallel'),('0.0.71','parallel'),('0.0.72','source'),('0.0.75','source'),('0.0.76','current'),('0.1.1','current'),('0.1.19','current'),('0.1.20','sharded'),('0.1.48','sharded'),('0.1.100','sharded'),('0.2.0','sharded'),('0.2.5','sharded'),('0.2.6','sharded_snapshot'),('0.2.30','sharded_snapshot'),('0.2.31','sharded_snapshot'),('0.2.32','nvidia_parallel'),('1.0.0','nvidia_parallel')]:
             self.assertEqual(c.catalog_job_profile(v),p)
