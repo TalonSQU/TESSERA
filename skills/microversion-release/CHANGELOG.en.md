@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.15
+
+- Added an annotated release milestone check and a separate manual owner request.
+
 ## 0.0.14
 
 - Clarified initial version assignment during project extraction without Git and release boundaries.

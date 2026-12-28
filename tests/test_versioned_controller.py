@@ -8,7 +8,7 @@ from test_current_ci import expected, observation, job_payload, make, HEAD, RUN,
 
 def control(e, run, jobs, after=None, *, version, fail=None):
     profile=release.catalog_job_profile(version) if version != 'invalid' else None
-    rows=[run,jobs]+([copy.deepcopy(run) if after is None else after] if profile=='sharded' else [])
+    rows=[run,jobs]+([copy.deepcopy(run) if after is None else after] if profile in ('sharded','sharded_snapshot') else [])
     with patch.object(release,'repo_api',side_effect=rows) as api, patch.object(release,'git_text',return_value=version) as git:
         if fail is None:
             result=release.successful_ci(e['run_id'],e['commit_sha'])
@@ -24,6 +24,16 @@ def control(e, run, jobs, after=None, *, version, fail=None):
 
 
 class ControllerTests(unittest.TestCase):
+    def test_snapshot_controller_boundary(self):
+        e,r,j,a=make(expected(event='push',run=52271581649))
+        j['jobs'].append(dict(j['jobs'][0],id=99,name='history_ref_snapshot'))
+        j['total_count']=len(j['jobs'])
+        result,api,_=control(e,r,j,a,version='0.2.6')
+        self.assertEqual(result,r);self.assertEqual(len(api),3)
+        control(e,r,j,a,version='0.2.5',fail='CI_REQUIRED_JOBS')
+        j['jobs'].pop();j['total_count']-=1
+        control(e,r,j,a,version='0.2.6',fail='CI_REQUIRED_JOBS')
+
     def test_existing_public_release(self):
         e=expected(event='push',sha='99128263d2b3d1202be6be5b4a93c49d02ea23ca',run=48300819216)
         r=observation(e)

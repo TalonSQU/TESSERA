@@ -6,6 +6,8 @@
 
 ## Подготовка
 
+Обычный запрос требует подтверждённого тега `X.Y.99` по [стандарту](RELEASE_AUTOMATION_STANDARD.md). Для досрочного ручного запроса владельца используй схему 3 с mode=manual-existing-tag, prepare=true и точными version, commit, tag_object, ci_run_id. Зафиксируй запрос в защищённом PR. Схема 3 разрешает подготовку, публикацию выполняет только владелец командой с `--publish --confirm-tag <точный-тег>`. Проверки CI, подписи и неизменяемости сохраняются. Обычная микроверсия intent не меняет.
+
 Только по явному поручению изменить `.github/release-intent.json` в защищённом PR. Новый запрос использует схему 2: mode current, version, prepare=true, schema_version=2; для existing-tag дополнительно commit, tag_object, ci_run_id. Исторический intent схемы 1 оставлен без изменения, но новый контроллер отвергает его. Нет поля разрешения публикации в новом intent. Обычные микроверсии не меняют intent. Gate проверяет exact main CI, тег и source SHA. Sign с actions:write запускает exact tag signer. Prepare использует contents:read/actions:read/attestations:read, проверяет байты независимой LF-сборки из Git archive, точный ID, размер и SHA-256 внешнего Actions Artifact ZIP и внутреннего каталога, аттестацию, RU/EN notes. Ни draft, ни Release, ни deployment не создаются. При успехе вывести RELEASE_PREPARED: JSON receipt (schema_version, repository, version, tag, controller, control_ci, commit, tag_object, ci, preparation_run, signing_run, artifact_id, outer_bytes/outer_sha256, bytes/sha256, notes_sha256). Сохранить только объект JSON из точного CI в отдельный файл вне checkout. Он не секрет, но должен быть независимо сверён AI по GitHub. Уже опубликованный immutable Release только проверяется; mutable/draft/prerelease или недоступный API блокируются.
 
 ## Действие владельца
@@ -27,3 +29,8 @@ python -I -B .\tools\release_automation.py owner --repo (Get-Location).Path --cl
 ## Версионная проверка CI (#165)
 
 Контроллер читает VERSION точного target commit через существующий доверенный Git. Профиль current (0.0.76–0.1.19) сохраняет прежний полный набор шести jobs и проверяет их identity через Release Core; sharded (с 0.1.20) использует общий review_current_ci и run/jobs/run. Другие исторические профили по-прежнему не поддержаны контроллером публикации; общий отчёт Release Core сохраняет исторические профили. Отсутствие shard или изменение наблюдения блокирует подготовку, а не приводит к понижению профиля. Никаких изменений intent, публикации, тегов, rulesets или полномочий. См. [RELEASE_CI](RELEASE_CI.md).
+
+### Самопроверка правила рубежа
+
+На каталоге TESSERA версии 0.2.29 из `11a98f6ce9b332a50ea6d965d9c62409b9266d90` функция required_milestone вернула None. Обычная подготовка публичного выпуска блокируется. Исторический `v0.1.99` указывает на `1c93b29234dafb6a69a16b52d2f85e7aea411fea` и является предком этой ревизии. Это проверка правила на версии проекта. Ручной выпуск и публикация не выполнялись.
+Дополнительно 28.12.2026 read-only проверка контроллера с GitHub API через сетевой помощник подтвердила аннотацию, локальный тег, VERSION и родство для этого SHA. Публикация не запускалась.
