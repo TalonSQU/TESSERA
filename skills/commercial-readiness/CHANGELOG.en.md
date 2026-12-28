@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | [English](CHANGELOG.en.md)
 
+## 0.0.5
+
+- Added offline conversion comparison and bilingual examples.
+
 ## 0.0.4
 
 - Added a bilingual FlowParity example and contract test.

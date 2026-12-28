@@ -13,3 +13,5 @@ For amount reconciliation use `scripts/pricing_integrity.py` with separate catal
 For recorded checkout scenarios use `scripts/checkout_assurance.py` and [CHECKOUT](CHECKOUT.en.md). Specify the exact application revision. Reuse FlowParity and project tests for the full journey. Records do not prove execution.
 
 For a synthetic journey example see [JOURNEY](JOURNEY.en.md). Validate the FlowParity contract and separately confirm execution in the application.
+
+For declared conversion comparisons use `scripts/conversion_snapshot.py` and [CONVERSION](CONVERSION.en.md). Check cohort comparability and do not infer causality from rate differences.

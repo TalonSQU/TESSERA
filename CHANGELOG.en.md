@@ -4,6 +4,12 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.2.26
+
+- Added conversion calculations for declared cohorts.
+
+- Raised the SkillSpector Docker attach limit to 360 s after a confirmed timeout.
+
 ## 0.2.25
 
 - Added safe diagnostics for SkillSpector container attach timeouts.
