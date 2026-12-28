@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.2.35
+
+- Added an isolated hosted pilot for Codex discovery through gh skill.
+
 ## 0.2.34
 
 - Split history checks into four required shards with full coverage reconciliation.
