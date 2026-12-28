@@ -27,3 +27,5 @@ compatibility: Agent Skills; Python 3.10+ for optional local checks.
 Для сравнения заявленных конверсий используй `scripts/conversion_snapshot.py` и [CONVERSION](references/CONVERSION.md). Проверяй сопоставимость когорт и не выводи причинность из разницы долей.
 
 Для конкурентных наблюдений, локального поиска и коммерческого текста используй [CLAIMS](references/CLAIMS.md) и существующую карту Deep Research.
+
+Для обогащения каталога сверяй атрибуты и права на изображения по независимому перечню вариантов через `scripts/catalog_enrichment.py`. См. [CATALOG](references/CATALOG.md).
