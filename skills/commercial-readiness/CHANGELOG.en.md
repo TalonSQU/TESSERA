@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | [English](CHANGELOG.en.md)
 
+## 0.0.6
+
+- Added a bilingual claims procedure using Deep Research.
+
 ## 0.0.5
 
 - Added offline conversion comparison and bilingual examples.

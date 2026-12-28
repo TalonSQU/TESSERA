@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.2.27
+
+- Added a tested example for commercial claims and local search.
+
 ## 0.2.26
 
 - Added conversion calculations for declared cohorts.
