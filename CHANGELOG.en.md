@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.2.28
+
+- Added catalog variant attribute and image rights checks.
+
 ## 0.2.27
 
 - Added a tested example for commercial claims and local search.
