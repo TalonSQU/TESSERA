@@ -1,0 +1,109 @@
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import marketing_content_pipeline as check
+
+
+def digest(obj):
+    return hashlib.sha256(json.dumps(obj, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def fixture():
+    evidence = [{"claim": "price", "source": "catalog", "source_sha256": "a" * 64,
+                 "verdict": "VERIFIED"}]
+    events = [
+        {"item": "card", "stage": "PREPARE", "at": "2026-12-28T10:00:00Z",
+         "actor": "writer", "content_sha256": "b" * 64},
+        {"item": "card", "stage": "VERIFY", "at": "2026-12-28T10:01:00Z",
+         "actor": "reviewer", "content_sha256": "b" * 64, "evidence": evidence},
+        {"item": "card", "stage": "APPROVE", "at": "2026-12-28T10:02:00Z",
+         "actor": "owner", "content_sha256": "b" * 64, "decision": "APPROVED",
+         "evidence_sha256": digest(evidence)}]
+    events.append({"item": "card", "stage": "PUBLISH", "at": "2026-12-28T10:03:00Z",
+                   "actor": "publisher", "content_sha256": "b" * 64,
+                   "approval_sha256": digest(events[2])})
+    return {"schema_version": 1, "as_of": "2026-12-28T11:00:00Z",
+            "expected": [{"id": "card", "claims": ["price"]}],
+            "reviewers": ["reviewer"], "approvers": ["owner"], "publishers": ["publisher"], "events": events}
+
+
+class PipelineTests(unittest.TestCase):
+    def test_complete_record_is_not_publication_authority(self):
+        result = check.evaluate(fixture())
+        self.assertEqual(result["status"], "COMPLETE_RECORDED")
+        self.assertFalse(result["publication_authorized"])
+        self.assertEqual(result["source_authenticity"], "NOT_VERIFIED")
+
+    def test_conflicting_source_digests_block(self):
+        data = fixture()
+        data["expected"][0]["claims"].append("stock")
+        data["events"][1]["evidence"].append(
+            {"claim": "stock", "source": "catalog", "source_sha256": "c" * 64,
+             "verdict": "VERIFIED"})
+        data["events"][2]["evidence_sha256"] = digest(data["events"][1]["evidence"])
+        data["events"][3]["approval_sha256"] = digest(data["events"][2])
+        report = check.evaluate(data)
+        self.assertEqual(report["status"], "INCOMPLETE_RECORDED")
+        self.assertIn("SOURCE_CONFLICT", {f["code"] for f in report["findings"]})
+
+    def test_missing_stages_and_claims_block(self):
+        data = fixture()
+        data["events"][1]["evidence"] = []
+        data["events"].pop()
+        report = check.evaluate(data)
+        codes = {f["code"] for f in report["findings"]}
+        self.assertTrue({"CLAIM_COVERAGE", "MISSING_STAGE", "EVIDENCE_NOT_BOUND"} <= codes)
+
+    def test_changed_content_and_approval_are_not_bound(self):
+        data = fixture()
+        data["events"][2]["content_sha256"] = "d" * 64
+        data["events"][3]["approval_sha256"] = "e" * 64
+        codes = {f["code"] for f in check.evaluate(data)["findings"]}
+        self.assertTrue({"CONTENT_NOT_BOUND", "APPROVAL_NOT_BOUND"} <= codes)
+
+    def test_actor_verdict_and_order_are_checked(self):
+        data = fixture()
+        data["events"][1]["actor"] = "unlisted"
+        data["events"][1]["evidence"][0]["verdict"] = "CONFLICT"
+        data["events"][2]["decision"] = "REJECTED"
+        data["events"][1], data["events"][2] = data["events"][2], data["events"][1]
+        codes = {f["code"] for f in check.evaluate(data)["findings"]}
+        self.assertTrue({"ACTOR_NOT_LISTED", "EVIDENCE_UNCONFIRMED",
+                         "APPROVAL_MISSING", "STAGE_ORDER"} <= codes)
+
+    def test_duplicate_and_future_events_rejected(self):
+        data = fixture()
+        data["events"].append(data["events"][0])
+        with self.assertRaises(ValueError):
+            check.evaluate(data)
+        data = fixture()
+        data["events"][0]["at"] = "2027-01-01T00:00:00Z"
+        with self.assertRaises(ValueError):
+            check.evaluate(data)
+
+    def test_cli_exit_codes_and_duplicate_json_keys(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "pipeline.json"
+            command = [sys.executable, "-B", check.__file__, "--input", str(path)]
+            path.write_text(json.dumps(fixture()), encoding="utf-8")
+            run = subprocess.run(command, capture_output=True, text=True)
+            self.assertEqual(run.returncode, 0)
+            self.assertFalse(json.loads(run.stdout)["publication_authorized"])
+            data = fixture()
+            data["events"] = []
+            path.write_text(json.dumps(data), encoding="utf-8")
+            self.assertEqual(subprocess.run(command, capture_output=True).returncode, 1)
+            for content in ('{"x":1,"x":2}', " " * (check.LIMIT + 1)):
+                path.write_text(content, encoding="utf-8")
+                self.assertEqual(subprocess.run(command, capture_output=True).returncode, 2)
+
+
+if __name__ == "__main__":
+    unittest.main()
+

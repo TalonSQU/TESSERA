@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "as_of": "2026-12-28T11:00:00Z",
+  "expected": [
+    {
+      "id": "card",
+      "claims": [
+        "price"
+      ]
+    }
+  ],
+  "reviewers": [
+    "reviewer"
+  ],
+  "approvers": [
+    "owner"
+  ],
+  "publishers": [
+    "publisher"
+  ],
+  "events": [
+    {
+      "item": "card",
+      "stage": "PREPARE",
+      "at": "2026-12-28T10:00:00Z",
+      "actor": "writer",
+      "content_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    {
+      "item": "card",
+      "stage": "VERIFY",
+      "at": "2026-12-28T10:01:00Z",
+      "actor": "reviewer",
+      "content_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "evidence": [
+        {
+          "claim": "price",
+          "source": "catalog",
+          "source_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "verdict": "VERIFIED"
+        }
+      ]
+    },
+    {
+      "item": "card",
+      "stage": "APPROVE",
+      "at": "2026-12-28T10:02:00Z",
+      "actor": "owner",
+      "content_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "decision": "APPROVED",
+      "evidence_sha256": "90dd3ac4681e505618b1105527cc9bf5b0b426622b0ec6407b879992d4d2c449"
+    },
+    {
+      "item": "card",
+      "stage": "PUBLISH",
+      "at": "2026-12-28T10:03:00Z",
+      "actor": "publisher",
+      "content_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "approval_sha256": "a1b4636ec9a93ec76f6f03d30fe944e331eabba523f667aad2a220ae406ba9b6"
+    }
+  ]
+}
