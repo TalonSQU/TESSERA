@@ -4,8 +4,10 @@ import argparse
 from datetime import datetime
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
+import stat
 import sys
 
 LIMIT = 65536
@@ -13,7 +15,7 @@ ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,63}\Z")
 HASH = re.compile(r"[a-f0-9]{64}\Z")
 STAMP = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z\Z")
 STAGES = ("PREPARE", "VERIFY", "APPROVE", "PUBLISH")
-EXTRA = {"PREPARE": set(), "VERIFY": {"evidence"},
+EXTRA = {"PREPARE": set(), "VERIFY": {"evidence", "prepare_sha256"},
          "APPROVE": {"decision", "verification_sha256"}, "PUBLISH": {"approval_sha256"}}
 
 
@@ -91,6 +93,8 @@ def evaluate(data):
         if when > end:
             raise ValueError("future event")
         if stage == "VERIFY":
+            if event["prepare_sha256"] is not None:
+                digest(event["prepare_sha256"])
             evidence = event["evidence"]
             if not isinstance(evidence, list) or len(evidence) > 100:
                 raise ValueError("invalid evidence")
@@ -141,6 +145,8 @@ def evaluate(data):
             if prepared is None or event["content_sha256"] != prepared["content_sha256"]:
                 finding(item, "CONTENT_NOT_BOUND", stage)
             if stage == "VERIFY":
+                if prepared is None or event["prepare_sha256"] != canonical_digest(prepared):
+                    finding(item, "PREPARE_NOT_BOUND", stage)
                 evidence = event["evidence"]
                 claims = {r["claim"] for r in evidence}
                 if claims != expected[item]:
@@ -173,17 +179,72 @@ def unique(pairs):
     return result
 
 
+def open_file(path):
+    if os.name != "nt":
+        return os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+
+    # Open the final component itself, including reparse points, then reject them.
+    import ctypes
+    from ctypes import wintypes
+    import msvcrt
+
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    create = kernel.CreateFileW
+    create.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, wintypes.LPVOID,
+                       wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE]
+    create.restype = wintypes.HANDLE
+    close = kernel.CloseHandle
+    close.argtypes = [wintypes.HANDLE]
+    handle = create(str(path), 0x80000000, 1, None, 3, 0x00200000, None)
+    if handle == wintypes.HANDLE(-1).value:
+        raise ctypes.WinError(ctypes.get_last_error())
+    try:
+        class AttributeTagInfo(ctypes.Structure):
+            _fields_ = [("attributes", wintypes.DWORD), ("tag", wintypes.DWORD)]
+
+        info = AttributeTagInfo()
+        query = kernel.GetFileInformationByHandleEx
+        query.argtypes = [wintypes.HANDLE, ctypes.c_int, wintypes.LPVOID, wintypes.DWORD]
+        query.restype = wintypes.BOOL
+        kernel.GetFileType.argtypes = [wintypes.HANDLE]
+        kernel.GetFileType.restype = wintypes.DWORD
+        if not query(handle, 9, ctypes.byref(info), ctypes.sizeof(info)):
+            raise ctypes.WinError(ctypes.get_last_error())
+        if info.attributes & 0x400 or kernel.GetFileType(handle) != 1:
+            raise ValueError("invalid file")
+        return msvcrt.open_osfhandle(handle, os.O_RDONLY | os.O_BINARY)
+    except BaseException:
+        close(handle)
+        raise
+
+
+def file_identity(info):
+    if not stat.S_ISREG(info.st_mode) or getattr(info, "st_file_attributes", 0) & 0x400 or not info.st_ino:
+        raise ValueError("invalid file")
+    # Windows path and handle stat may expose different ctime semantics.
+    return (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns,
+            None if os.name == "nt" else info.st_ctime_ns)
+
+
+def read_input(path):
+    before = file_identity(path.lstat())
+    with os.fdopen(open_file(path), "rb") as stream:
+        if file_identity(os.fstat(stream.fileno())) != before:
+            raise ValueError("file changed")
+        raw = stream.read(LIMIT + 1)
+        if file_identity(os.fstat(stream.fileno())) != before:
+            raise ValueError("file changed")
+    if file_identity(path.lstat()) != before or len(raw) > LIMIT:
+        raise ValueError("file changed or input limit")
+    return raw
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, required=True)
     args = parser.parse_args()
     try:
-        if args.input.is_symlink() or not args.input.is_file():
-            raise ValueError("invalid file")
-        with args.input.open("rb") as stream:
-            raw = stream.read(LIMIT + 1)
-        if len(raw) > LIMIT:
-            raise ValueError("input limit")
+        raw = read_input(args.input)
         result = evaluate(json.loads(raw.decode("utf-8"), object_pairs_hook=unique))
         result["input_sha256"] = hashlib.sha256(raw).hexdigest()
         print(json.dumps(result, sort_keys=True))

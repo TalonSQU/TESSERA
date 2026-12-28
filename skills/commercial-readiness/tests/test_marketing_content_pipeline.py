@@ -5,6 +5,10 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
+import os
+import io
+from contextlib import redirect_stdout, redirect_stderr
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import marketing_content_pipeline as check
@@ -25,6 +29,7 @@ def fixture():
         {"item": "card", "stage": "APPROVE", "at": "2026-12-28T10:02:00Z",
          "actor": "owner", "content_sha256": "b" * 64, "decision": "APPROVED",
          "verification_sha256": None}]
+    events[1]["prepare_sha256"] = digest(events[0])
     events[2]["verification_sha256"] = digest(events[1])
     events.append({"item": "card", "stage": "PUBLISH", "at": "2026-12-28T10:03:00Z",
                    "actor": "publisher", "content_sha256": "b" * 64,
@@ -35,6 +40,78 @@ def fixture():
 
 
 class PipelineTests(unittest.TestCase):
+    def test_cli_rejects_replacement_during_open(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "input.json"
+            other = Path(directory) / "other.json"
+            path.write_text(json.dumps(fixture()), encoding="utf-8")
+            other.write_text(json.dumps(fixture()), encoding="utf-8")
+            original_open = check.open_file
+            def replace_before_open(target):
+                os.replace(other, path)
+                return original_open(target)
+            with mock.patch.object(sys, "argv", ["pipeline", "--input", str(path)]), \
+                 mock.patch.object(check, "open_file", replace_before_open), \
+                 redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+                self.assertEqual(check.main(), 2)
+
+    def test_prepare_actor_and_time_are_bound_to_verification(self):
+        for field, value in (("actor", "other-writer"), ("at", "2026-12-28T10:00:30Z")):
+            with self.subTest(field=field):
+                data = fixture()
+                data["events"][0][field] = value
+                codes = {f["code"] for f in check.evaluate(data)["findings"]}
+                self.assertIn("PREPARE_NOT_BOUND", codes)
+
+    def test_missing_prepare_binding_blocks(self):
+        data = fixture()
+        data["events"][1]["prepare_sha256"] = None
+        data["events"][2]["verification_sha256"] = digest(data["events"][1])
+        data["events"][3]["approval_sha256"] = digest(data["events"][2])
+        self.assertIn("PREPARE_NOT_BOUND", {f["code"] for f in check.evaluate(data)["findings"]})
+
+    def test_symlink_input_is_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "input.json"
+            link = Path(directory) / "link.json"
+            path.write_bytes(b"data")
+            try:
+                link.symlink_to(path)
+            except OSError as exc:
+                self.skipTest(f"symlink unavailable: {exc}")
+            with self.assertRaises((ValueError, OSError)):
+                check.read_input(link)
+
+    @unittest.skipIf(os.name == "nt", "POSIX open flags")
+    def test_replaced_file_is_rejected_after_open(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "input.json"
+            other = Path(directory) / "other.json"
+            path.write_bytes(b"first")
+            other.write_bytes(b"other")
+            real_open = os.open
+            def replace_before_open(name, flags):
+                os.replace(other, path)
+                return real_open(name, flags)
+            with mock.patch.object(check.os, "open", side_effect=replace_before_open):
+                with self.assertRaises((ValueError, OSError)):
+                    check.read_input(path)
+
+    @unittest.skipIf(os.name == "nt", "POSIX FIFO")
+    def test_fifo_replacement_does_not_block(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "input.json"
+            path.write_bytes(b"first")
+            real_open = os.open
+            def replace_before_open(name, flags):
+                self.assertTrue(flags & os.O_NONBLOCK)
+                path.unlink()
+                os.mkfifo(path)
+                return real_open(name, flags)
+            with mock.patch.object(check.os, "open", side_effect=replace_before_open):
+                with self.assertRaises((ValueError, OSError)):
+                    check.read_input(path)
+
     def test_complete_record_is_not_publication_authority(self):
         result = check.evaluate(fixture())
         self.assertEqual(result["status"], "COMPLETE_RECORDED")

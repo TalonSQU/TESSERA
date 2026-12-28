@@ -39,7 +39,8 @@
           "source_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
           "verdict": "VERIFIED"
         }
-      ]
+      ],
+      "prepare_sha256": "0cb05df4f87c6b42dfc4e39731cb7cf1ef0e0e325e214ee42be74cedbcf85311"
     },
     {
       "item": "card",
@@ -48,7 +49,7 @@
       "actor": "owner",
       "content_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
       "decision": "APPROVED",
-      "verification_sha256": "eb0442d0376a4f28b73b988f20e21817723cbc93d5b23dfb877e20060c29f559"
+      "verification_sha256": "c84c6ea8b65e49ea3bd4e4744a5fc3fd373ab6ee63fb73065137c67b464906de"
     },
     {
       "item": "card",
@@ -56,7 +57,7 @@
       "at": "2026-12-28T10:03:00Z",
       "actor": "publisher",
       "content_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-      "approval_sha256": "4d5b7f3d40ab83f5480ad094750f8c8d8dd5ef8de276b4abd2ea884b17cbecd1"
+      "approval_sha256": "374f9e624cddd833d8ab4beebe50c822e55327613640ad0a9850647ca36687a8"
     }
   ]
 }
