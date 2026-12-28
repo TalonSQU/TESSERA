@@ -8,6 +8,7 @@ import sys
 
 LIMIT = 262144
 SHA = re.compile(r"[0-9a-f]{40}\Z")
+SHA256 = re.compile(r"[0-9a-f]{64}\Z")
 VERSION = re.compile(r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]?)\.(?:0|[1-9][0-9]*)\Z")
 REPO = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9][A-Za-z0-9_.-]*\Z")
 
@@ -16,7 +17,7 @@ def valid(value, pattern, limit):
     return type(value) is str and len(value) <= limit and pattern.fullmatch(value) is not None
 
 
-def evaluate(data):
+def evaluate(data, *, handoff=None):
     problems = []
 
     def require(condition, code):
@@ -88,7 +89,36 @@ def evaluate(data):
     require(report.get("preflight_status") == preflight and report.get("problems") == []
             and report.get("stage") == "CI_AND_REMOTE_TAG_VERIFIED"
             and report.get("evidence_status") == "PASS", "REPORT_INCOMPLETE")
-    return {**result(problems), "manual_request_recorded": manual and not problems}
+    if handoff is not None:
+        require(type(handoff) is dict and set(handoff) == {"receipt", "expected_receipt"},
+                "HANDOFF_SCHEMA")
+        receipt = handoff.get("receipt") if type(handoff) is dict else None
+        expected_receipt = handoff.get("expected_receipt") if type(handoff) is dict else None
+        fields = {"schema_version", "repository", "version", "tag", "commit", "tag_object",
+                  "controller", "ci", "control_ci", "preparation_run", "signing_run",
+                  "artifact_id", "outer_sha256", "outer_bytes", "sha256", "bytes", "notes_sha256"}
+        require(type(receipt) is dict and set(receipt) == fields, "HANDOFF_RECEIPT_SCHEMA")
+        if type(receipt) is dict and set(receipt) == fields:
+            require(type(receipt["schema_version"]) is int and receipt["schema_version"] == 1
+                    and valid(receipt["controller"], SHA, 40) and receipt["controller"] != "0" * 40
+                    and all(type(receipt[k]) is int and receipt[k] > 0 for k in
+                            ("ci", "control_ci", "preparation_run", "signing_run", "artifact_id"))
+                    and all(type(receipt[k]) is int and 0 < receipt[k] <= 64 * 1024 * 1024
+                            for k in ("bytes", "outer_bytes"))
+                    and all(valid(receipt[k], SHA256, 64) for k in
+                            ("sha256", "outer_sha256", "notes_sha256")), "HANDOFF_RECEIPT_INVALID")
+            require(receipt["repository"] == repo and receipt["version"] == version
+                    and receipt["tag"] == "v" + str(version) and receipt["commit"] == commit
+                    and receipt["tag_object"] == tag and type(receipt["ci"]) is int
+                    and receipt["ci"] == run, "HANDOFF_TARGET_MISMATCH")
+            require(type(expected_receipt) is dict and set(expected_receipt) == fields
+                    and all(type(expected_receipt[k]) is type(receipt[k])
+                            and expected_receipt[k] == receipt[k] for k in fields),
+                    "HANDOFF_OBSERVATION_MISMATCH")
+    output = result(problems)
+    if handoff is not None and not problems:
+        output["status"] = "OWNER_HANDOFF_RECORDED"
+    return {**output, "manual_request_recorded": manual and not problems}
 
 
 def result(problems):
@@ -112,13 +142,19 @@ def invalid_constant(_):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.parse_args()
+    parser.add_argument("--review-handoff", action="store_true", help="compare supplied preparation receipts")
+    args = parser.parse_args()
     try:
         raw = sys.stdin.buffer.read(LIMIT + 1)
         if len(raw) > LIMIT:
             raise ValueError("input limit")
-        output = evaluate(json.loads(raw.decode("utf-8"), object_pairs_hook=unique,
-                                     parse_constant=invalid_constant))
+        data = json.loads(raw.decode("utf-8"), object_pairs_hook=unique, parse_constant=invalid_constant)
+        if args.review_handoff:
+            if type(data) is not dict or set(data) != {"plan", "receipt", "expected_receipt"}:
+                raise ValueError("handoff schema")
+            output = evaluate(data["plan"], handoff={k: data[k] for k in ("receipt", "expected_receipt")})
+        else:
+            output = evaluate(data)
         output["input_sha256"] = hashlib.sha256(raw).hexdigest()
     except (ValueError, UnicodeError, TypeError, RecursionError):
         output = result(["INPUT_INVALID"])

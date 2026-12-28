@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.16
+
+- Added preparation receipt comparison against an independent record.
+
 ## 0.0.15
 
 - Added an annotated release milestone check and a separate manual owner request.

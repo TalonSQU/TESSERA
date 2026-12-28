@@ -40,7 +40,7 @@ for details and limitations.
 | [Design Direction](skills/design-direction/README.en.md) | Project-specific design, visual polish, color contract, PNG archive and local UI catalog and interactive figures | 0.0.12 — candidate; native and production unverified |
 | [FlowParity](skills/flow-parity/README.en.md) | Functional parity, user journeys, evidence-linked acceptance | 0.0.1 — accepted into catalog; native discovery unverified |
 | [Integration Operations](skills/integration-operations/README.en.md) | Integration reconciliation, narrow Telegram Bot API, Cloudflare deployment reads and Mutation Recovery | 0.0.3 — verified pin; live/native unverified |
-| [Microversion Release](skills/microversion-release/README.en.md) | Microversions, mandatory annotated release tags, portable use across agents | 0.0.15 — milestone .99 and manual release request checks |
+| [Microversion Release](skills/microversion-release/README.en.md) | Microversions, mandatory annotated release tags, portable use across agents | 0.0.16 — milestone .99 and manual release request checks |
 | [Naming Studio](skills/naming-studio/README.en.md) | Naming, technical identifiers and supplied-snapshot collision screening | 0.0.1 — candidate; external availability and native unverified |
 | [Photo Collage Print](skills/photo-collage-print/README.en.md) | Original-photo collages, DPI, SHA-256 and offline export | 0.0.11 — candidate; visual and printer acceptance pending |
 | [Project Audit](skills/project-audit/README.en.md) | Evidence-based audit, inventory, semantics and per-file coverage reconciliation | 0.0.19 — candidate; no automatic fixes |

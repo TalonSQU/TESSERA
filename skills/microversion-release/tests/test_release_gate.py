@@ -26,7 +26,70 @@ def fixture():
                        "evidence_status": "PASS", "problems": []}}
 
 
+def receipt_fixture():
+    return {"schema_version": 1, "repository": "example/project", "version": "1.2.99",
+            "tag": "v1.2.99", "commit": "a" * 40, "tag_object": "b" * 40,
+            "controller": "c" * 40, "ci": 42, "control_ci": 43,
+            "preparation_run": 44, "signing_run": 45, "artifact_id": 46,
+            "outer_sha256": "d" * 64, "outer_bytes": 100, "sha256": "e" * 64,
+            "bytes": 90, "notes_sha256": "f" * 64}
+
+
 class ReleaseGateTests(unittest.TestCase):
+    def test_owner_handoff_binds_receipt_to_plan_without_authorizing_publication(self):
+        plan = fixture()
+        receipt = receipt_fixture()
+        handoff = {"receipt": receipt, "expected_receipt": receipt.copy()}
+        result = gate.evaluate(plan, handoff=handoff)
+        self.assertEqual(result["status"], "OWNER_HANDOFF_RECORDED")
+        self.assertFalse(result["publication_authorized"])
+        self.assertEqual(result["source_authenticity"], "NOT_VERIFIED")
+        for field, value in (("commit", "1" * 40), ("ci", 99), ("sha256", "1" * 64),
+                             ("artifact_id", True), ("bytes", 0)):
+            with self.subTest(field=field):
+                changed = receipt.copy()
+                changed[field] = value
+                self.assertEqual(gate.evaluate(plan, handoff={"receipt": changed,
+                    "expected_receipt": receipt})["status"], "BLOCKED")
+        self.assertEqual(gate.evaluate(plan, handoff={"receipt": receipt})["status"], "BLOCKED")
+
+    def test_handoff_rejects_invalid_even_when_both_records_agree(self):
+        for field, value in (("controller", "0" * 40), ("artifact_id", True),
+                             ("bytes", 0), ("outer_bytes", 67108865), ("sha256", "not-a-hash")):
+            receipt = receipt_fixture()
+            receipt[field] = value
+            self.assertEqual(gate.evaluate(fixture(), handoff={"receipt": receipt,
+                "expected_receipt": receipt.copy()})["status"], "BLOCKED")
+        plan = fixture()
+        plan["report"]["ci_status"] = "NOT_CHECKED"
+        receipt = receipt_fixture()
+        self.assertEqual(gate.evaluate(plan, handoff={"receipt": receipt,
+            "expected_receipt": receipt.copy()})["status"], "BLOCKED")
+
+    def test_handoff_cli_and_tessera_synthetic_manual_request(self):
+        plan = fixture()
+        plan["expected"].update(repository="TalonSQU/TESSERA", version="0.2.34")
+        plan["intent"] = {"schema_version": 3, "mode": "manual-existing-tag", "version": "0.2.34",
+                          "prepare": True, "commit": "a" * 40, "tag_object": "b" * 40, "ci_run_id": 42}
+        plan["milestone"] = {}
+        plan["report"].update(requested_version="0.2.34", requested_tag="v0.2.34",
+                              ci_repository="TalonSQU/TESSERA", is_historical_commit=True,
+                              preflight_status="NOT_CHECKED_HISTORICAL")
+        receipt = receipt_fixture()
+        receipt.update(repository="TalonSQU/TESSERA", version="0.2.34", tag="v0.2.34")
+        data = {"plan": plan, "receipt": receipt, "expected_receipt": receipt.copy()}
+        command = [sys.executable, "-B", gate.__file__, "--review-handoff"]
+        completed = subprocess.run(command, input=json.dumps(data), text=True, capture_output=True)
+        self.assertEqual(completed.returncode, 0)
+        result = json.loads(completed.stdout)
+        self.assertEqual(result["status"], "OWNER_HANDOFF_RECORDED")
+        self.assertTrue(result["manual_request_recorded"])
+        self.assertFalse(result["publication_authorized"])
+        data.pop("expected_receipt")
+        completed = subprocess.run(command, input=json.dumps(data), text=True, capture_output=True)
+        self.assertEqual(completed.returncode, 2)
+        self.assertEqual(json.loads(completed.stdout)["status"], "BLOCKED")
+
     def test_recorded_plan_never_authorizes_publication(self):
         result = gate.evaluate(fixture())
         self.assertEqual(result["status"], "PREPARE_PLAN_RECORDED")
