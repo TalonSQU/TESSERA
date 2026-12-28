@@ -147,3 +147,10 @@ class FileDiagnosticsTests(unittest.TestCase):
             self.assertEqual(diag.observe_candidate(None, **args)["skill"]["tree"], self.tree)
             with self.assertRaisesRegex(ValueError, "DIAGNOSTIC_CANDIDATE"):
                 diag.observe_candidate(None, **{**args, "recorded_tree": "0" * 40})
+
+    def test_candidate_never_resolves_latest_implicitly(self):
+        with mock.patch.object(diag, "resolve") as resolve:
+            with self.assertRaises(ValueError):
+                diag.observe_candidate(None, skill="alpha", skill_version="0.0.1",
+                                       anchor_version=None, recorded_tree=self.tree)
+            resolve.assert_not_called()

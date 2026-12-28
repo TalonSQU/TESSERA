@@ -10,7 +10,7 @@ import sys
 import subprocess
 
 from catalog_index import (CatalogError, REPO, LEGACY_REPO, REPO_ID, gh_transport,
-                           observe_historical_pin, observe_floating_main, resolve, require,
+                           observe_historical_pin, observe_floating_main, resolve, require, version,
                            verify_repository)
 from gh_stage import _compare_known_header
 from profile_plan import (Budget, disjoint, identity, inventory, metadata, ordinary_root,
@@ -19,7 +19,8 @@ from skill_tree import snapshot_raw
 
 
 def observe_candidate(get, *, skill, skill_version, anchor_version, recorded_tree):
-    """Resolve a published catalog candidate without asserting installation origin."""
+    """Resolve an annotated catalog tag without asserting installation origin."""
+    version(anchor_version)
     catalog = resolve(get, anchor_version, skills=[skill], operation="update")
     require(len(catalog["skills"]) == 1, "DIAGNOSTIC_CANDIDATE")
     row = catalog["skills"][0]
