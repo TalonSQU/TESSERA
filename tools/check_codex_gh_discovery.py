@@ -163,6 +163,30 @@ def extract_gh(archive, destination, expected_sha=GH_ARCHIVE_SHA256):
     return destination
 
 
+def discovery_evidence(response, name, expected_path):
+    """Return only fixed categories for matching names, never paths or raw server text."""
+    require(isinstance(response, dict) and isinstance(response.get("data"), list)
+            and len(response["data"]) == 1 and isinstance(response["data"][0], dict),
+            "HOSTED_DISCOVERY")
+    rows = response["data"][0].get("skills")
+    require(isinstance(rows, list) and all(isinstance(row, dict) for row in rows), "HOSTED_DISCOVERY")
+    evidence = set()
+    for row in rows:
+        if row.get("name") != name:
+            continue
+        scope = row.get("scope")
+        scope = scope.upper() if scope in ("user", "repo", "system", "admin") else "OTHER"
+        path = row.get("path")
+        relation = "UNKNOWN"
+        if isinstance(path, str) and os.path.isabs(path):
+            relation = ("EXPECTED" if os.path.normcase(os.path.abspath(path)) ==
+                        os.path.normcase(os.path.abspath(expected_path)) else "OTHER")
+        enabled = row.get("enabled")
+        state = "ENABLED" if enabled is True else "DISABLED" if enabled is False else "UNKNOWN"
+        evidence.add(f"{scope}:{relation}:{state}")
+    return sorted(evidence)
+
+
 def observe_install(executable, repo, env, skill_path, control_path):
     skill = {UPDATED: skill_path}
     control = {"tessera-hosted-control": control_path}
@@ -174,7 +198,7 @@ def observe_install(executable, repo, env, skill_path, control_path):
         response = server.request(request_id, "skills/list", options)
         status = observed_user_scope(response, skill)
         require(observed_user_scope(response, control) == "PASS", "HOSTED_CONTROL")
-        return status
+        return status, discovery_evidence(response, UPDATED, skill_path)
 
     results = {}
     for fresh in (False, True):
@@ -195,6 +219,33 @@ def observe_install(executable, repo, env, skill_path, control_path):
         else:
             server.close()
     return results
+
+
+def probe_arm(codex, gh, home, codex_home, repo, codex_env, gh_env, raw, resolution, row, *, placement):
+    """Install and verify one placement in its own disposable home."""
+    require(placement in ("DEFAULT", "CODEX_HOME"), "HOSTED_ENV")
+    stage = home / ".agents" / "skills" if placement == "DEFAULT" else codex_home / "skills"
+    result = checked("HOSTED_GH_INSTALL", run_command, subprocess.run,
+                     [str(gh), "skill", "install", REPO, row["path"], "--pin", row["ref"],
+                      "--dir", str(stage)], cwd=home, env=gh_env)
+    require(result.returncode == 0, "HOSTED_GH_INSTALL")
+    # gh v2.106.1 records the lock under os.UserHomeDir() even with --dir.
+    lock = home / ".agents" / ".skill-lock.json"
+    checked("HOSTED_LOCK", verify_lock, lock, resolution)
+    before = checked("HOSTED_TREE", verify, raw, stage, encoded(resolution), require_repo_id=True)
+    lock_bytes = checked("HOSTED_LOCK", lock.read_bytes)
+    control = checked("HOSTED_CONTROL", synthetic_at, codex_home / "skills", "tessera-hosted-control")
+    observations = checked("HOSTED_DISCOVERY", observe_install, codex, repo, codex_env,
+                           stage / UPDATED / "SKILL.md", control)
+    require(checked("HOSTED_TREE", verify, raw, stage, encoded(resolution), require_repo_id=True) == before
+            and checked("HOSTED_LOCK", lock.read_bytes) == lock_bytes, "HOSTED_INSTALL_CHANGED")
+    checked("HOSTED_LOCK", verify_lock, lock, resolution)
+    return observations
+
+
+def arm_report(observations):
+    return {"observations": {phase: result[0] for phase, result in observations.items()},
+            "discovery_evidence": {phase: result[1] for phase, result in observations.items()}}
 
 
 def run(archive, gh_archive, token):
@@ -225,28 +276,26 @@ def run(archive, gh_archive, token):
         row = checked("HOSTED_CATALOG", quality_pin, resolution)
         raw = root / "raw"
         checked("HOSTED_RAW", prepare, get, resolution, raw)
-        stage = home / ".agents" / "skills"
-        result = checked("HOSTED_GH_INSTALL", run_command, subprocess.run,
-                         [str(gh), "skill", "install", REPO, row["path"], "--pin", row["ref"],
-                          "--dir", str(stage)], cwd=home, env=gh_env)
-        require(result.returncode == 0, "HOSTED_GH_INSTALL")
-        lock = home / ".agents" / ".skill-lock.json"
-        checked("HOSTED_LOCK", verify_lock, lock, resolution)
-        before = checked("HOSTED_TREE", verify, raw, stage, encoded(resolution), require_repo_id=True)
-        lock_bytes = checked("HOSTED_LOCK", lock.read_bytes)
-        control = checked("HOSTED_CONTROL", synthetic_at,
-                          pathlib.Path(codex_env["CODEX_HOME"]) / "skills", "tessera-hosted-control")
-        observations = checked("HOSTED_DISCOVERY", observe_install, codex, repo, codex_env,
-                               stage / UPDATED / "SKILL.md", control)
-        require(checked("HOSTED_TREE", verify, raw, stage, encoded(resolution),
-                        require_repo_id=True) == before
-                and checked("HOSTED_LOCK", lock.read_bytes) == lock_bytes, "HOSTED_INSTALL_CHANGED")
-        checked("HOSTED_LOCK", verify_lock, lock, resolution)
+        observations = probe_arm(codex, gh, home, pathlib.Path(codex_env["CODEX_HOME"]), repo,
+                                 codex_env, gh_env, raw, resolution, row, placement="DEFAULT")
+        explicit_root = root / "explicit"
+        checked("HOSTED_FIXTURE", explicit_root.mkdir)
+        home2, codex2, repo2, env2 = checked("HOSTED_FIXTURE", fixture_environment, explicit_root)
+        checked("HOSTED_FIXTURE", windows_fixture_env, env2, home2)
+        config2 = explicit_root / "gh-config"
+        checked("HOSTED_FIXTURE", config2.mkdir)
+        gh_env2 = dict(env2, GH_CONFIG_DIR=str(config2), GH_TOKEN=token,
+                       GH_PROMPT_DISABLED="1", GH_NO_UPDATE_NOTIFIER="1", GH_TELEMETRY="off",
+                       GIT_TERMINAL_PROMPT="0", NO_COLOR="1")
+        require(not any(k in env2 for k in ("GH_TOKEN", "GITHUB_TOKEN")), "HOSTED_ENV")
+        explicit = probe_arm(codex, gh, home2, codex2, repo2, env2, gh_env2, raw, resolution, row,
+                             placement="CODEX_HOME")
         return {"status": "OBSERVED", "scope": "HOSTED_DISPOSABLE_GH_TO_CODEX_APP_SERVER",
                 "codex_version": CODEX_VERSION, "codex_archive_sha256": CODEX_ARCHIVE_SHA256,
                 "gh_version": VERSION, "gh_archive_sha256": GH_ARCHIVE_SHA256,
                 "skill": UPDATED, "skill_commit": row["commit"],
-                "skill_tree": row["tree"], "observations": observations,
+                "skill_tree": row["tree"], "default": arm_report(observations),
+                "codex_home": arm_report(explicit),
                 "desktop_discovery": "NOT_VERIFIED", "owner_user_scope": "NOT_VERIFIED",
                 "activation": "NOT_VERIFIED", "production_apply": False}
 

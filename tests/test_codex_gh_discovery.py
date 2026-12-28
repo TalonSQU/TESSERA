@@ -16,6 +16,67 @@ from check_official_local_install import InstallCheckError
 
 
 class HostedDiscoveryTests(unittest.TestCase):
+    def test_install_arms_verify_distinct_destinations_and_home_lock(self):
+        for placement in ("DEFAULT", "CODEX_HOME"):
+            with self.subTest(placement=placement):
+                root = self.root / placement
+                home, codex_home, repo = (root / part for part in ("home", "codex", "repo"))
+                for directory in (home, codex_home, repo):
+                    directory.mkdir(parents=True)
+                lock = home / ".agents" / ".skill-lock.json"
+                lock.parent.mkdir()
+                lock.write_bytes(b"lock")
+                stage = (home / ".agents" / "skills" if placement == "DEFAULT" else codex_home / "skills")
+                result = mock.Mock(returncode=0)
+                row = {"path": "skills/example", "ref": "refs/tags/example"}
+                with mock.patch.object(pilot, "run_command", return_value=result) as command, \
+                     mock.patch.object(pilot, "verify_lock") as verify_lock, \
+                     mock.patch.object(pilot, "verify", return_value={"proof": 1}) as verify, \
+                     mock.patch.object(pilot, "synthetic_at", return_value=codex_home / "control") as control, \
+                     mock.patch.object(pilot, "observe_install", return_value={"initial": ("PASS", [])}) as observe:
+                    observations = pilot.probe_arm("codex", "gh", home, codex_home, repo, {}, {},
+                                                   self.root / "raw", {}, row, placement=placement)
+                self.assertEqual(observations, {"initial": ("PASS", [])})
+                self.assertEqual(command.call_args.args[1][-2:], ["--dir", str(stage)])
+                self.assertEqual(command.call_args.kwargs["cwd"], home)
+                self.assertEqual([call.args[0] for call in verify_lock.call_args_list], [lock, lock])
+                self.assertEqual([call.args[1] for call in verify.call_args_list], [stage, stage])
+                control.assert_called_once_with(codex_home / "skills", "tessera-hosted-control")
+                self.assertEqual(observe.call_args.args[3], stage / pilot.UPDATED / "SKILL.md")
+
+    def test_explicit_arm_rejects_lock_change_during_discovery(self):
+        home, codex_home, repo = (self.root / part for part in ("home", "codex", "repo"))
+        lock = home / ".agents" / ".skill-lock.json"
+        lock.parent.mkdir(parents=True)
+        lock.write_bytes(b"before")
+
+        def mutate(*args):
+            lock.write_bytes(b"after")
+            return {"initial": ("PASS", [])}
+
+        with mock.patch.object(pilot, "run_command", return_value=mock.Mock(returncode=0)), \
+             mock.patch.object(pilot, "verify_lock"), \
+             mock.patch.object(pilot, "verify", return_value={"proof": 1}), \
+             mock.patch.object(pilot, "synthetic_at", return_value=codex_home / "control"), \
+             mock.patch.object(pilot, "observe_install", side_effect=mutate):
+            with self.assertRaisesRegex(pilot.HostedProbeError, "HOSTED_INSTALL_CHANGED"):
+                pilot.probe_arm("codex", "gh", home, codex_home, repo, {}, {}, self.root / "raw", {},
+                                {"path": "skills/example", "ref": "refs/tags/example"}, placement="CODEX_HOME")
+
+    def test_discovery_evidence_is_bounded_and_does_not_expose_paths(self):
+        expected = self.root / "expected" / "SKILL.md"
+        response = {"data": [{"skills": [
+            {"name": pilot.UPDATED, "scope": "repo", "enabled": True,
+             "path": str(self.root / "private" / "SKILL.md")},
+            {"name": pilot.UPDATED, "scope": "user", "enabled": False, "path": str(expected)},
+            {"name": "unrelated-private-name", "scope": "user", "path": "private"},
+            {"name": pilot.UPDATED, "scope": "private-scope", "path": None},
+        ]}]}
+        evidence = pilot.discovery_evidence(response, pilot.UPDATED, expected)
+        self.assertEqual(evidence, ["OTHER:UNKNOWN:UNKNOWN", "REPO:OTHER:ENABLED", "USER:EXPECTED:DISABLED"])
+        self.assertNotIn(str(self.root), repr(evidence))
+        self.assertEqual(pilot.discovery_evidence({"data": [{"skills": []}]}, pilot.UPDATED, expected), [])
+
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
@@ -204,7 +265,8 @@ class HostedDiscoveryTests(unittest.TestCase):
         with mock.patch.object(pilot, "Server", FakeServer):
             result = pilot.observe_install("codex", self.root, {}, self.root / "skill",
                                            self.root / "control")
-        self.assertEqual(result, dict.fromkeys(("initial", "force_reload", "fresh_process"), "PASS"))
+        self.assertEqual(result, dict.fromkeys(("initial", "force_reload", "fresh_process"),
+                                               ("PASS", ["USER:EXPECTED:ENABLED"])))
         self.assertEqual([x[1:] for x in calls if len(x) == 4],
                          [(2, "skills/list", False), (3, "skills/list", True), (2, "skills/list", False)])
         self.assertEqual(sum(x[0] == "close" for x in calls), 2)
