@@ -285,7 +285,7 @@ def bandit_control(run, shim, temp, ini):
 
 def skillspector_control(run, shim, temp):
     from check_skillspector_container import fixture_text
-    from check_integrated_skillspector import checked_report
+    from check_integrated_skillspector import checked_report, consume_control_failure
     root = temp / "sp-controls"
     root.mkdir()
     for label in ("clean", "negative"):
@@ -300,6 +300,7 @@ def skillspector_control(run, shim, temp):
         require((skill / "SKILL.md").read_bytes() == content, "FULL_TIER1_SP_MUTATION")
     require(run(shim, ["scan", str(root), "--format", "json", "--no-llm"]).returncode == 2,
             "FULL_TIER1_SP_REJECT")
+    consume_control_failure(temp)
     return {"clean": "PASS", "detection": "PASS", "source_preserved": "PASS", "reject_scope": "PASS"}
 
 

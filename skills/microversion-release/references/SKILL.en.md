@@ -4,6 +4,8 @@
 
 The canonical Russian SKILL.md is the only loadable entry point. This translation intentionally has no YAML skill frontmatter.
 
+An ordinary public release requires a tag with patch number 99. An explicit manual owner request binds the exact tag and retains publication checks. See [RELEASE_TAGS](RELEASE_TAGS.en.md).
+
 ## Purpose and prerequisites
 
 One workflow for Codex, Harness, Claude Code, Hermes and other Agent Skills-compatible agents. Independent of model, provider and OS. Requires the target Git repository, its versioning policy and checks; Python 3 for helper scripts. Installation: [INTEGRATION.en.md](INTEGRATION.en.md).

@@ -14,6 +14,8 @@ compatibility: Agent Skills, Git; Python 3 для вспомогательных
 
 [**Русский — оригинал**](SKILL.md) | [English — перевод](references/SKILL.en.md)
 
+Обычный публичный выпуск требует тега с номером патча 99. Явный ручной запрос владельца привязывается к точному тегу и сохраняет проверки публикации. См. [RELEASE_TAGS](references/RELEASE_TAGS.md).
+
 ## Назначение и требования
 
 Процедура для Agent Skills-совместимых агентов. Установка — [INTEGRATION.md](references/INTEGRATION.md).
