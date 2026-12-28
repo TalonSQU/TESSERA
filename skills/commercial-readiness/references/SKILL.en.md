@@ -21,3 +21,5 @@ For competitor observations, local search and commercial copy use [CLAIMS](CLAIM
 For catalog enrichment, compare attributes and image rights against an independent variant inventory with `scripts/catalog_enrichment.py`. See [CATALOG](CATALOG.en.md).
 
 For commercial content preparation, check recorded stages with `scripts/marketing_content_pipeline.py` and [PIPELINE](PIPELINE.en.md). The check never publishes.
+
+For declared cohort revenue and contribution use `scripts/revenue_snapshot.py` and [REVENUE](REVENUE.en.md). Check refunds, costs and comparability separately.

@@ -31,3 +31,5 @@ compatibility: Agent Skills; Python 3.10+ for optional local checks.
 Для обогащения каталога сверяй атрибуты и права на изображения по независимому перечню вариантов через `scripts/catalog_enrichment.py`. См. [CATALOG](references/CATALOG.md).
 
 Для подготовки коммерческого контента сверяй записи стадий через `scripts/marketing_content_pipeline.py` и [PIPELINE](references/PIPELINE.md). Проверка не выполняет публикацию.
+
+Для сравнения выручки и вклада по заявленным когортам используй `scripts/revenue_snapshot.py` и [REVENUE](references/REVENUE.md). Проверяй возвраты, затраты и сопоставимость отдельно.
