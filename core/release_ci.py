@@ -27,7 +27,7 @@ JOB_PROFILES = {
     "current": REQUIRED_JOBS + PARALLEL_JOBS + (SOURCE_JOB, WINDOWS_JOB),
 }
 JOB_PROFILES["sharded"] = JOB_PROFILES["current"] + ("history_shard_0", "history_shard_1")
-JOB_PROFILES["scanner_parallel"] = JOB_PROFILES["sharded"] + ("skillspector_checks",)
+JOB_PROFILES["scanner_parallel"] = JOB_PROFILES["sharded"] + ("history_ref_snapshot", "skillspector_checks")
 STRICT_PROFILES = frozenset({"sharded", "scanner_parallel"})
 # Candidate boundary. Align with the first integrated VERSION before acceptance.
 SCANNER_PROFILE_FROM = (0, 2, 31)

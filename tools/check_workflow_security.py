@@ -236,6 +236,132 @@ SCANNER_GROUP = r"""
 """
 
 
+# Require complete executable step blocks in the catalog job. Comments cannot substitute for commands.
+CATALOG_SECURITY_STEPS = (
+    (
+        '      - name: Проверить отсутствие локальных путей\n'
+        '        run: python tools/check_public_paths.py\n'
+    ),
+    (
+        '      - name: Проверить наличие переводов\n'
+        '        run: python tools/check_translations.py\n'
+    ),
+    (
+        '      - name: Проверить микроверсию TESSERA\n'
+        '        run: python tools/check_repository_version.py\n'
+    ),
+    (
+        '      - name: Проверить каждый файл точного Git-снимка\n'
+        '        run: python tools/check_release_inventory.py --repo .\n'
+    ),
+    (
+        '      - name: Проверить план предварительных релизных проверок (без выполнения команд)\n'
+        '        run: python core/release_preflight.py --repo . --version "$(cat VERSION)" --plan\n'
+    ),
+    (
+        '      - name: Проверить безопасность конфигурации CI\n'
+        '        run: python tools/check_workflow_security.py\n'
+    ),
+    (
+        '      - name: Проверить ограничения сборки и подписывающего workflow\n'
+        '        run: python tools/check_build_workflow_security.py\n'
+    ),
+    (
+        '      - name: Проверить фиксированные Node.js 24 Actions в обоих workflows\n'
+        '        run: python tools/check_actions_runtime.py\n'
+    ),
+    (
+        '      - name: Проверить живой Linux Docker preflight\n'
+        '        run: python tools/check_docker_preflight.py\n'
+        '\n'
+        '      # Demonstration-only upstream reference: checkout by immutable SHA.\n'
+        '      # Keep this after the packaging checks: the nested checkout is untracked.\n'
+    ),
+    (
+        '      - name: Проверить все навыки через официальный skills-ref\n'
+        '        run: python tools/check_reference_skills.py --repo . --reference-src .external/agentskills/skills-ref/src\n'
+        '\n'
+        '      # Official gh 2.106.1 asset from cli/cli release; never execute without SHA-256.\n'
+    ),
+    (
+        '      - name: Проверить локальную установку gh skill в изолированном каталоге\n'
+        '        shell: bash\n'
+        '        run: |\n'
+        '          set -euo pipefail\n'
+        '          python tools/check_official_local_install.py --repo . --cli "$RUNNER_TEMP/gh_2.106.1_linux_amd64/bin/gh"\n'
+    ),
+    (
+        '      - name: Проверить удалённую установку навыка по полному тегу и SHA\n'
+        '        # Only the short-lived read-only validation-job token is used.\n'
+        '        env:\n'
+        '          GH_TOKEN: ${{ github.token }}\n'
+        '        run: python tools/check_official_remote_install.py --repo . --cli "$RUNNER_TEMP/gh_2.106.1_linux_amd64/bin/gh"\n'
+    ),
+    (
+        '      - name: Проверить реальное обновление и безопасный staged re-pin\n'
+        '        env:\n'
+        '          GH_TOKEN: ${{ github.token }}\n'
+        '        run: python tools/check_official_skill_update.py --repo . --cli "$RUNNER_TEMP/gh_2.106.1_linux_amd64/bin/gh"\n'
+    ),
+    (
+        '      - name: Проверить несколько навыков, отдельные Git-теги и коллизии\n'
+        '        run: python tools/check_official_multi_skill.py --repo . --cli "$RUNNER_TEMP/gh_2.106.1_linux_amd64/bin/gh"\n'
+    ),
+    (
+        '      - name: Проверить базовые schema и quality NVIDIA Tier 1 без LLM\n'
+        '        run: python tools/check_nvidia_tier1.py --repo . --cli "$RUNNER_TEMP/nvidia-tier1/bin/skillevaluator"\n'
+    ),
+    (
+        '      - name: Проверить статические профили и русскоязычную оценку NVIDIA Tier 1\n'
+        '        run: python tools/check_nvidia_static_review.py --repo . --cli "$RUNNER_TEMP/nvidia-tier1/bin/skillevaluator"\n'
+    ),
+    (
+        '      - name: Проверить безопасность Python прямым запуском Bandit\n'
+        '        shell: bash\n'
+        '        run: |\n'
+        '          set -euo pipefail\n'
+        '          umask 077\n'
+        '          python tools/check_bandit_review.py --repo . --cli "$RUNNER_TEMP/nvidia-tier1/bin/bandit" > "$RUNNER_TEMP/bandit-host.jsonl"\n'
+    ),
+    (
+        '      - name: Сопоставить изолированный Bandit с проверкой хоста\n'
+        '        run: python tools/check_bandit_container.py --repo . --packages "$RUNNER_TEMP/bandit-isolated" --host-report "$RUNNER_TEMP/bandit-host.jsonl"\n'
+    ),
+    (
+        '      - name: Проверить Go-бинарники Govulncheck без их исполнения\n'
+        '        run: python tools/check_go_binary_review.py --cli "$RUNNER_TEMP/govulncheck" --gh "$RUNNER_TEMP/gh_2.106.1_linux_amd64/bin/gh" --gitleaks "$RUNNER_TEMP/gitleaks-8.30.1" --gh-archive "$RUNNER_TEMP/gh_2.106.1_linux_amd64.tar.gz" --gitleaks-archive "$RUNNER_TEMP/gitleaks_8.30.1_linux_x64.tar.gz" --fixture-root .external/govulncheck/cmd/govulncheck/testdata/main\n'
+    ),
+    (
+        '      - name: Сверить SkillSpector wheel с исходниками до установки\n'
+        '        run: python -B tools/check_skillspector_wheel.py --wheel "$RUNNER_TEMP/skillspector-2.13.7-py3-none-any.whl" --source .external/skillspector\n'
+    ),
+    (
+        '      - name: Проверить CVE и лицензии зависимостей skills-ref\n'
+        '        run: python tools/check_dependency_review.py --locked tools/skills-ref-requirements.txt --source-commit 83021e2be457a9b6679148719c1f6074f0ad975e\n'
+    ),
+    (
+        '      - name: Проверить CVE и лицензии зависимостей Semgrep\n'
+        '        run: \'"$RUNNER_TEMP/semgrep/bin/python" tools/check_dependency_review.py --root semgrep==1.182.0\'\n'
+    ),
+    (
+        '      - name: Выполнить интегрированный статический NVIDIA Tier 1 без LLM\n'
+        '        run: python tools/check_nvidia_full_tier1.py --repo . --cli "$RUNNER_TEMP/nvidia-tier1/bin/skillevaluator" --skillspector "$RUNNER_TEMP/skillspector/bin/skillspector" --bandit "$RUNNER_TEMP/nvidia-tier1/bin/bandit" --gitleaks "$RUNNER_TEMP/gitleaks-8.30.1" --semgrep "$RUNNER_TEMP/semgrep/bin/semgrep" --semgrep-rules "$RUNNER_TEMP/nvidia-tier1/lib/python3.13/site-packages/skillevaluator/config/semgrep_rules.yaml" --bandit-packages "$RUNNER_TEMP/bandit-isolated" --sp-packages "$RUNNER_TEMP/skillspector/lib/python3.13/site-packages"\n'
+    ),
+    (
+        '      - name: Проверить CVE и лицензии зависимостей NVIDIA Tier 1\n'
+        '        run: \'"$RUNNER_TEMP/nvidia-tier1/bin/python" tools/check_dependency_review.py --root skillevaluator==1.2.0 --source-commit 5625c2534bf266f810aea489ffbe69da0bb2645e\'\n'
+    ),
+    (
+        '      - name: Проверить CVE и лицензии зависимостей SkillSpector\n'
+        '        run: \'"$RUNNER_TEMP/skillspector/bin/python" tools/check_dependency_review.py --root skillspector==2.13.7 --source-commit c323ad4c43e3c8f2de051572cc25b2711d11e648\'\n'
+    ),
+    (
+        '      - name: Проверить Go build metadata, CVE и лицензии gh и Gitleaks\n'
+        '        run: python tools/check_go_dependency_review.py --gh "$RUNNER_TEMP/gh_2.106.1_linux_amd64/bin/gh" --gitleaks "$RUNNER_TEMP/gitleaks-8.30.1" --gh-archive "$RUNNER_TEMP/gh_2.106.1_linux_amd64.tar.gz" --gitleaks-archive "$RUNNER_TEMP/gitleaks_8.30.1_linux_x64.tar.gz"\n'
+    ),
+)
+
+
 def parallel_gate_errors(section: str) -> list[str]:
     errors: list[str] = []
     jobs = section.split("\njobs:\n", 1)
@@ -250,6 +376,8 @@ def parallel_gate_errors(section: str) -> list[str]:
     catalog, source = groups["catalog_checks"], groups["source_secret_checks"]
     if ("  skillspector_checks:\n" + groups["skillspector_checks"]).strip() != SCANNER_GROUP.strip():
         errors.append("PARALLEL_SCANNER_SCOPE_INVALID")
+    if any("\n" + step not in "\n" + catalog for step in CATALOG_SECURITY_STEPS):
+        errors.append("PARALLEL_CATALOG_COMMAND_INVALID")
     if re.findall(r"(?m)^    timeout-minutes: (.*)$", catalog) != ["30"]:
         errors.append("PARALLEL_CATALOG_TIMEOUT_INVALID")
     shards = [groups["history_shard_" + str(index)] for index in range(2)]

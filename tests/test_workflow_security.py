@@ -16,6 +16,15 @@ WORKFLOW = (ROOT / ".github" / "workflows" / "validate.yml").read_text(encoding=
 
 
 class WorkflowSecurityTests(unittest.TestCase):
+    def test_commented_security_commands_do_not_count_as_executed(self):
+        for script in ("check_nvidia_full_tier1.py", "check_nvidia_static_review.py",
+                       "check_bandit_container.py"):
+            with self.subTest(script=script):
+                line = next(line for line in WORKFLOW.splitlines()
+                            if line.lstrip().startswith("run: python tools/" + script))
+                changed = WORKFLOW.replace(line, "        run: echo skipped # " + line.strip(), 1)
+                self.assertIn("PARALLEL_CATALOG_COMMAND_INVALID", module.validate_workflow(changed))
+
     def test_parallel_gate_requires_all_jobs(self):
         for old, new in (
                 ("needs: [catalog_checks, skillspector_checks, history_checks, source_secret_checks, windows_skill_checks]", "needs: [catalog_checks, history_checks, source_secret_checks]"),

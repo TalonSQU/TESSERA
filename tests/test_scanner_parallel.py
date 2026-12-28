@@ -7,6 +7,17 @@ from pathlib import Path
 
 
 class ScannerParallelTests(unittest.TestCase):
+    def test_profile_matches_workflow_display_names(self):
+        import re
+        workflow = (Path(__file__).resolve().parents[1] / ".github/workflows/validate.yml").read_text(encoding="utf-8")
+        jobs = workflow.split("\njobs:\n", 1)[1]
+        blocks = re.split(r"(?m)^  ([a-z][a-z0-9_]*):\n", jobs)
+        names = set()
+        for key, block in zip(blocks[1::2], blocks[2::2], strict=True):
+            display = re.search(r"(?m)^    name: (.+)$", block)
+            names.add(display.group(1) if display else key)
+        self.assertEqual(set(ci.JOB_PROFILES["scanner_parallel"]), names)
+
     def test_version_boundary(self):
         self.assertEqual(ci.catalog_job_profile("0.2.30"), "sharded")
         self.assertEqual(ci.catalog_job_profile("0.2.31"), "scanner_parallel")
@@ -16,7 +27,8 @@ class ScannerParallelTests(unittest.TestCase):
         for event in ("push", "pull_request"):
             e = expected(event=event)
             run = observation(e)
-            jobs = job_payload(e, ci.JOB_PROFILES["scanner_parallel"], range(1, 10))
+            names = ci.JOB_PROFILES["scanner_parallel"]
+            jobs = job_payload(e, names, range(1, len(names) + 1))
             def review():
                 return ci.review_current_ci(e, run, jobs, copy.deepcopy(run), job_profile="scanner_parallel")
             self.assertEqual(review()["status"], "CI_EVIDENCE_MATCH")
@@ -33,7 +45,8 @@ class ScannerParallelTests(unittest.TestCase):
     def test_old_profile_rejects_new_job(self):
         e = expected(event="push")
         run = observation(e)
-        jobs = job_payload(e, ci.JOB_PROFILES["scanner_parallel"], range(1, 10))
+        names = ci.JOB_PROFILES["scanner_parallel"]
+        jobs = job_payload(e, names, range(1, len(names) + 1))
         self.assertEqual(ci.review_current_ci(e, run, jobs, run)["status"], "BLOCKED")
 
     def test_new_profile_transport_and_controller(self):
@@ -41,7 +54,8 @@ class ScannerParallelTests(unittest.TestCase):
         from tools import release_automation as release
         e = expected(event="push")
         run = observation(e)
-        jobs = job_payload(e, ci.JOB_PROFILES["scanner_parallel"], range(1, 10))
+        names = ci.JOB_PROFILES["scanner_parallel"]
+        jobs = job_payload(e, names, range(1, len(names) + 1))
         transport = Mock(side_effect=[run, jobs, copy.deepcopy(run)])
         report = ci.verify_github_ci(e["repository"], e["run_id"], e["commit_sha"],
                                      request_json=transport, job_profile="scanner_parallel")
@@ -72,7 +86,8 @@ class ScannerParallelTests(unittest.TestCase):
         import sys
         e = expected(event="push")
         run = observation(e)
-        jobs = job_payload(e, ci.JOB_PROFILES["scanner_parallel"], range(1, 10))
+        names = ci.JOB_PROFILES["scanner_parallel"]
+        jobs = job_payload(e, names, range(1, len(names) + 1))
         raw = json.dumps(dict(expect=e, before=run, jobs=jobs, after=run)).encode()
         command = [sys.executable, "-B", str(Path(ci.__file__)), "review-current"]
         self.assertEqual(subprocess.run(command, input=raw, capture_output=True).returncode, 2)
