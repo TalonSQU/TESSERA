@@ -33,6 +33,52 @@ class DiscoveryProbeTests(unittest.TestCase):
         response = {"data": [{"skills": [self.row, {**self.row, "scope": "user"}]}]}
         self.assertTrue(pilot.observed(response, self.expected))
 
+    def test_user_scope_observation_requires_exact_enabled_identity(self):
+        row = {**self.row, "scope": "user"}
+        response = lambda rows: {"data": [{"skills": rows}]}
+        self.assertEqual(pilot.observed_user_scope(response([]), self.expected), "NOT_OBSERVED")
+        self.assertEqual(pilot.observed_user_scope(response([row]), self.expected), "PASS")
+        for rows in ([row, row], [{**row, "enabled": False}],
+                     [{**row, "path": str(self.root / "other")}]):
+            with self.subTest(rows=rows), self.assertRaises(pilot.ProbeError):
+                pilot.observed_user_scope(response(rows), self.expected)
+
+    def test_user_scope_probe_checks_control_on_each_process_and_reload(self):
+        calls = []
+
+        class FakeServer:
+            def __init__(self, executable, cwd, env):
+                self.env = env
+
+            def initialize(self):
+                pass
+
+            def request(self, number, method, options):
+                calls.append((number, method, options.get("forceReload", False)))
+                skills = pathlib.Path(self.env["CODEX_HOME"]) / "skills"
+                rows = [{"name": p.parent.name, "scope": "user", "enabled": True,
+                         "path": str(p)} for p in skills.glob("*/SKILL.md")]
+                return {"data": [{"skills": rows}]}
+
+            def close(self):
+                pass
+
+        executable = self.root / ("codex.exe" if os.name == "nt" else "codex")
+        executable.write_bytes(b"fixture")
+        with mock.patch.object(pilot, "Server", FakeServer):
+            result = pilot.probe_user_scope(executable.resolve())
+        self.assertEqual(calls, [(2, "skills/list", False), (3, "skills/list", True),
+                                 (2, "skills/list", False)])
+        for phase in ("initial", "force_reload", "fresh_process"):
+            self.assertEqual(result[phase], {"agents": "NOT_OBSERVED", "codex_home": "PASS"})
+        self.assertEqual(result["owner_user_scope"], "NOT_VERIFIED")
+        self.assertFalse(result["production_apply"])
+
+        with mock.patch.object(FakeServer, "request", return_value={"data": [{"skills": []}]}), \
+             mock.patch.object(pilot, "Server", FakeServer):
+            with self.assertRaisesRegex(pilot.ProbeError, "PROBE_USER_CONTROL"):
+                pilot.probe_user_scope(executable.resolve())
+
     def test_tessera_self_source_is_copied_exactly(self):
         path, digest = pilot.tessera_skill(self.root)
         source = pilot.ROOT / "skills" / "repository-workflow" / "SKILL.md"

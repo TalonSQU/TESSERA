@@ -1,0 +1,50 @@
+name: Пилот обнаружения навыка gh в Codex
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  hosted-discovery:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Получить исходники без сохранения учётных данных
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Настроить Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: Получить закреплённые архивы
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or $env:RUNNER_OS -ne 'Windows') { throw 'Hosted Windows required' }
+          $stage = Join-Path $env:RUNNER_TEMP 'tessera-codex-pilot-input'
+          New-Item -ItemType Directory -Path $stage | Out-Null
+          $gh = Join-Path $stage 'gh.zip'
+          $codex = Join-Path $stage 'codex.tar.gz'
+          curl.exe --fail --location --silent --show-error --retry 2 --connect-timeout 10 --max-time 180 --proto '=https' --proto-redir '=https' --output $gh https://github.com/cli/cli/releases/download/v2.106.1/gh_2.106.1_windows_amd64.zip
+          if ($LASTEXITCODE -ne 0) { throw 'gh download failed' }
+          if ((Get-FileHash -LiteralPath $gh -Algorithm SHA256).Hash.ToLowerInvariant() -ne '13a7ffb0aee8d0a172a6749916dd6d7b6b5013d4c3b08ef0533c6be769f61425') { throw 'gh hash mismatch' }
+          curl.exe --fail --location --silent --show-error --retry 2 --connect-timeout 10 --max-time 180 --proto '=https' --proto-redir '=https' --output $codex https://releases.openai.com/codex/releases/0.180.0-alpha.5.1/codex-package-x86_64-pc-windows-msvc.tar.gz
+          if ($LASTEXITCODE -ne 0) { throw 'Codex download failed' }
+          if ((Get-FileHash -LiteralPath $codex -Algorithm SHA256).Hash.ToLowerInvariant() -ne '11bf48eac730f1aea1b4d6f32834492ea61cd7d05c4d0be763fa844d8e573c03') { throw 'Codex hash mismatch' }
+      - name: Проверить установку и обнаружение без запросов к модели
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $head = (git rev-parse HEAD).Trim()
+          if ($LASTEXITCODE -ne 0 -or $head -ne $env:GITHUB_SHA) { throw 'Source SHA mismatch' }
+          Write-Output "Source SHA: $head"
+          $stage = Join-Path $env:RUNNER_TEMP 'tessera-codex-pilot-input'
+          python -B tools/check_codex_gh_discovery.py --gh-archive (Join-Path $stage 'gh.zip') --codex-archive (Join-Path $stage 'codex.tar.gz')
+          if ($LASTEXITCODE -ne 0) { throw 'Discovery probe blocked' }
