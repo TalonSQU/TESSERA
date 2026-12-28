@@ -90,3 +90,7 @@ Optional offline interface from a trusted checkout: `python -B core/release_ci.p
 In the historical 0.1.20–0.2.5 range, sharded requires eight jobs. From 0.2.6, sharded_snapshot also requires history_ref_snapshot. At SCANNER_PROFILE_FROM, scanner_parallel adds skillspector_checks, for ten jobs. The exact commit’s root VERSION selects the profile. A missing or skipped job, changed SHA or attempt blocks acceptance. Run/jobs/run checks and required validate remain in place. For offline review, pass review-current --catalog-version <VERSION> to core/release_ci.py. Obtain the version independently from the trusted commit. Without the argument the interface retains the historical sharded contract. The new layout requires live CI.
 
 Read-only review of GitHub run 52271581649 for 90f5a9ba290d9a73524848c8432e98af095d1c53 returned CI_EVIDENCE_MATCH, 9/9 jobs for sharded_snapshot. This does not verify the new scanner_parallel layout.
+
+### Cancelling obsolete PR runs
+
+The workflow cancels the previous run only for the same PR number. Push and manual runs use a unique run_id group and are not cancelled. Static validation pins the group and condition. Actual queue behavior requires GitHub CI. [GitHub documentation](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency).

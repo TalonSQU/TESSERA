@@ -16,6 +16,17 @@ WORKFLOW = (ROOT / ".github" / "workflows" / "validate.yml").read_text(encoding=
 
 
 class WorkflowSecurityTests(unittest.TestCase):
+    def test_only_obsolete_pull_request_runs_can_be_cancelled(self):
+        self.assertNotIn("CI_CONCURRENCY_INVALID", module.validate_workflow(WORKFLOW))
+        for old, new in (
+                ("github.event.pull_request.number || github.run_id", "github.ref"),
+                ("cancel-in-progress: ${{ github.event_name == 'pull_request' }}",
+                 "cancel-in-progress: true"),
+                ("concurrency:", "# concurrency:")):
+            with self.subTest(old=old):
+                self.assertIn("CI_CONCURRENCY_INVALID",
+                              module.validate_workflow(WORKFLOW.replace(old, new, 1)))
+
     def test_commented_security_commands_do_not_count_as_executed(self):
         for script in ("check_nvidia_full_tier1.py", "check_nvidia_static_review.py",
                        "check_bandit_container.py"):

@@ -428,6 +428,14 @@ def parallel_gate_errors(section: str) -> list[str]:
 
 def validate_workflow(workflow: str) -> list[str]:
     errors: list[str] = []
+    concurrency = (
+        "concurrency:\n"
+        "  group: validate-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}\n"
+        "  cancel-in-progress: ${{ github.event_name == 'pull_request' }}\n\n"
+    )
+    header = workflow.split("\njobs:", 1)[0]
+    if header.count("\nconcurrency:") != 1 or "\n" + concurrency not in "\n" + header + "\n":
+        errors.append("CI_CONCURRENCY_INVALID")
     for action in ("actions/checkout", "actions/setup-python"):
         versions = re.findall(r"(?m)^\s*uses:\s*" + re.escape(action) + r"@([^\s#]+)", workflow)
         if not versions:
