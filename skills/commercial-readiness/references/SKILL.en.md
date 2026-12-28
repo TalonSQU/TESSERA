@@ -17,3 +17,5 @@ For a synthetic journey example see [JOURNEY](JOURNEY.en.md). Validate the FlowP
 For declared conversion comparisons use `scripts/conversion_snapshot.py` and [CONVERSION](CONVERSION.en.md). Check cohort comparability and do not infer causality from rate differences.
 
 For competitor observations, local search and commercial copy use [CLAIMS](CLAIMS.en.md) and the existing Deep Research citation map.
+
+For catalog enrichment, compare attributes and image rights against an independent variant inventory with `scripts/catalog_enrichment.py`. See [CATALOG](CATALOG.en.md).
