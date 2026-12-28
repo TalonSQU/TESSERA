@@ -32,8 +32,8 @@ JOB_PROFILES["scanner_parallel"] = JOB_PROFILES["sharded_snapshot"] + ("skillspe
 JOB_PROFILES["nvidia_parallel"] = JOB_PROFILES["scanner_parallel"] + ("integrated_nvidia_checks",)
 JOB_PROFILES["four_shard_parallel"] = JOB_PROFILES["nvidia_parallel"] + ("history_shard_2", "history_shard_3")
 STRICT_PROFILES = frozenset({"sharded", "sharded_snapshot", "scanner_parallel", "nvidia_parallel", "four_shard_parallel"})
-# Provisional boundary. Align with the integrated root VERSION before acceptance.
-FOUR_SHARD_PROFILE_FROM = (0, 2, 33)
+# First integrated four-shard catalog version.
+FOUR_SHARD_PROFILE_FROM = (0, 2, 34)
 # Candidate boundary. Align with the first integrated VERSION before acceptance.
 SCANNER_PROFILE_FROM = (0, 2, 32)
 TESSERA_REPOSITORY = "TalonSQU/TESSERA"
