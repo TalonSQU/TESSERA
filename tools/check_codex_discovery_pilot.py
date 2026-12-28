@@ -25,12 +25,14 @@ class ProbeError(ValueError):
 
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-CLEANUP_DELAYS = (0.1, 0.2, 0.4, 0.8, 1.6, 3.2)
+CLEANUP_DELAYS = (0.1, 0.2, 0.4, 0.8, 1.6, 3.2, 6.4, 8.0, 8.0)
 
 
 @contextlib.contextmanager
-def disposable_directory():
-    temporary = tempfile.TemporaryDirectory(prefix="tessera-discovery-")
+def disposable_directory(*, parent=None, prefix="tessera-discovery-"):
+    require((parent is None and prefix == "tessera-discovery-") or
+            (parent is not None and prefix == "tessera-hosted-discovery-"), "PROBE_TEMP_SCOPE")
+    temporary = tempfile.TemporaryDirectory(prefix=prefix, dir=parent)
     try:
         yield pathlib.Path(temporary.name)
     finally:

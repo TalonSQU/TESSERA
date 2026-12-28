@@ -17,12 +17,11 @@ import stat
 import subprocess
 import sys
 import tarfile
-import tempfile
 import zipfile
 
 from catalog_index import REPO, gh_transport, resolve
 from catalog_raw import prepare
-from check_codex_discovery_pilot import (Server, fixture_environment, observed_user_scope,
+from check_codex_discovery_pilot import (Server, disposable_directory, fixture_environment, observed_user_scope,
                                          synthetic_at)
 from check_official_catalog_pins import (QUALITY_CATALOG, UPDATED, encoded, quality_pin,
                                         verify_lock, windows_fixture_env, windows_runner_temp)
@@ -166,8 +165,7 @@ def observe_install(executable, repo, env, skill_path, control_path):
 def run(archive, gh_archive, token):
     parent = windows_runner_temp()
     require(isinstance(token, str) and bool(token.strip()), "HOSTED_READ_TOKEN")
-    with tempfile.TemporaryDirectory(prefix="tessera-hosted-discovery-", dir=parent) as temp:
-        root = pathlib.Path(temp)
+    with disposable_directory(prefix="tessera-hosted-discovery-", parent=parent) as root:
         codex = extract_codex(archive, root / "codex-package")
         gh = extract_gh(gh_archive, root / "gh.exe")
         home, _, repo, codex_env = fixture_environment(root)

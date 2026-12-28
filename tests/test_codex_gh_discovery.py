@@ -41,6 +41,33 @@ class HostedDiscoveryTests(unittest.TestCase):
             pilot.extract_codex(self.archive, self.package, "0" * 64)
         self.assertFalse(self.package.exists())
 
+    def test_hosted_cleanup_retries_sharing_violation(self):
+        temporary = mock.MagicMock()
+        temporary.name = str(self.root / "hosted")
+        temporary.cleanup.side_effect = [PermissionError("sharing violation"), None]
+        with mock.patch.object(pilot, "windows_runner_temp", return_value=self.root), \
+             mock.patch("check_codex_discovery_pilot.tempfile.TemporaryDirectory", return_value=temporary) as create, \
+             mock.patch("check_codex_discovery_pilot.time.sleep") as sleep, \
+             mock.patch.object(pilot, "extract_codex", side_effect=pilot.HostedProbeError("HOSTED_ARCHIVE")):
+            with self.assertRaisesRegex(pilot.HostedProbeError, "HOSTED_ARCHIVE"):
+                pilot.run(self.archive, self.archive, "fixture-token")
+        create.assert_called_once_with(prefix="tessera-hosted-discovery-", dir=self.root)
+        self.assertEqual(temporary.cleanup.call_count, 2)
+        sleep.assert_called_once_with(0.1)
+
+    def test_hosted_cleanup_exhaustion_blocks_without_exposing_path(self):
+        temporary = mock.MagicMock()
+        temporary.name = str(self.root / "hosted")
+        temporary.cleanup.side_effect = PermissionError(str(self.root))
+        with mock.patch.object(pilot, "windows_runner_temp", return_value=self.root), \
+             mock.patch("check_codex_discovery_pilot.tempfile.TemporaryDirectory", return_value=temporary), \
+             mock.patch("check_codex_discovery_pilot.time.sleep") as sleep, \
+             mock.patch.object(pilot, "extract_codex", side_effect=pilot.HostedProbeError("HOSTED_ARCHIVE")):
+            with self.assertRaisesRegex(ValueError, "^PROBE_CLEANUP$"):
+                pilot.run(self.archive, self.archive, "fixture-token")
+        self.assertEqual(temporary.cleanup.call_count, 10)
+        self.assertEqual(sum(call.args[0] for call in sleep.call_args_list), 28.7)
+
     def test_only_unique_regular_member_is_copied(self):
         digest = self.make_archive(["bin/codex.exe", "codex-resources/other.txt"])
         executable = pilot.extract_codex(self.archive, self.package, digest)
