@@ -16,14 +16,35 @@ class ScannerParallelTests(unittest.TestCase):
         for key, block in zip(blocks[1::2], blocks[2::2], strict=True):
             display = re.search(r"(?m)^    name: (.+)$", block)
             names.add(display.group(1) if display else key)
-        self.assertEqual(set(ci.JOB_PROFILES["nvidia_parallel"]), names)
+        self.assertEqual(set(ci.JOB_PROFILES["four_shard_parallel"]), names)
 
     def test_version_boundary(self):
         self.assertEqual(ci.catalog_job_profile("0.2.31"), "sharded_snapshot")
         self.assertEqual(ci.catalog_job_profile("0.2.32"), "nvidia_parallel")
-        self.assertEqual(ci.catalog_job_profile("0.3.0"), "nvidia_parallel")
+        self.assertEqual(ci.catalog_job_profile("0.3.0"), "four_shard_parallel")
         self.assertEqual(len(ci.JOB_PROFILES["scanner_parallel"]), 10)
         self.assertEqual(len(ci.JOB_PROFILES["nvidia_parallel"]), 11)
+        self.assertEqual(len(ci.JOB_PROFILES["four_shard_parallel"]), 13)
+
+    def test_four_shard_profile_requires_each_additional_job(self):
+        e = expected(event="push")
+        run = observation(e)
+        names = ci.JOB_PROFILES["four_shard_parallel"]
+        jobs = job_payload(e, names, range(1, len(names) + 1))
+        def review(profile):
+            return ci.review_current_ci(e, run, jobs, run, job_profile=profile)["status"]
+        self.assertEqual(review("four_shard_parallel"), "CI_EVIDENCE_MATCH")
+        self.assertEqual(review("nvidia_parallel"), "BLOCKED")
+        for name in ("history_shard_2", "history_shard_3"):
+            row = next(j for j in jobs["jobs"] if j["name"] == name)
+            row["conclusion"] = "skipped"
+            self.assertEqual(review("four_shard_parallel"), "BLOCKED")
+            row["conclusion"] = "success"
+            jobs["jobs"].remove(row)
+            jobs["total_count"] -= 1
+            self.assertEqual(review("four_shard_parallel"), "BLOCKED")
+            jobs["jobs"].append(row)
+            jobs["total_count"] += 1
 
     def test_new_profile_requires_scanner_and_exact_identity(self):
         for event in ("push", "pull_request"):

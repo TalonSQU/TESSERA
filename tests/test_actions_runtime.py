@@ -18,9 +18,26 @@ class Node24ActionsTests(unittest.TestCase):
     def setUpClass(cls):
         cls.ci = (ROOT / ".github" / "workflows" / "validate.yml").read_text(encoding="utf-8")
         cls.signing = (ROOT / ".github" / "workflows" / "build-attested-catalog.yml").read_text(encoding="utf-8")
+        cls.pilot = (ROOT / ".github" / "workflows" / "codex-gh-discovery-pilot.yml").read_text(encoding="utf-8")
 
-    def test_both_current_workflows_are_approved(self):
+    def test_all_current_workflows_are_approved(self):
         self.assertEqual(checker.validate(ROOT), [])
+
+    def test_pilot_inventory_rejects_mutations(self):
+        name = "codex-gh-discovery-pilot.yml"
+        self.assertEqual(checker.check_workflow(self.pilot, name), [])
+        for action in ("actions/checkout", "actions/setup-python"):
+            line = "uses: " + action + "@" + checker.PINS[action]
+            for replacement, expected in (
+                ("uses: " + action + "@v1", "NODE24_ACTION_NOT_SHA_PINNED"),
+                ("uses: " + action + "@" + "0" * 40, "NODE24_ACTION_PIN_MISMATCH"),
+                ("run: echo omitted", "NODE24_ACTION_SET_CHANGED"),
+                (line + "\n      - " + line, "NODE24_ACTION_SET_CHANGED"),
+            ):
+                with self.subTest(action=action, expected=expected):
+                    self.assertIn(expected, checker.check_workflow(self.pilot.replace(line, replacement, 1), name))
+        extra = self.pilot + "\n      - uses: example/tool@" + "1" * 40 + "\n"
+        self.assertIn("NODE24_UNEXPECTED_ACTION", checker.check_workflow(extra, name))
 
     def test_reject_legacy_checkout_in_main_workflow(self):
         text = self.ci.replace(

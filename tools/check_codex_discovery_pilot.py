@@ -29,8 +29,10 @@ CLEANUP_DELAYS = (0.1, 0.2, 0.4, 0.8, 1.6, 3.2, 6.4, 8.0, 8.0)
 
 
 @contextlib.contextmanager
-def disposable_directory():
-    temporary = tempfile.TemporaryDirectory(prefix="tessera-discovery-")
+def disposable_directory(*, parent=None, prefix="tessera-discovery-"):
+    require((parent is None and prefix == "tessera-discovery-") or
+            (parent is not None and prefix == "tessera-hosted-discovery-"), "PROBE_TEMP_SCOPE")
+    temporary = tempfile.TemporaryDirectory(prefix=prefix, dir=parent)
     try:
         yield pathlib.Path(temporary.name)
     finally:
@@ -102,7 +104,11 @@ def require(condition, code):
 
 
 def synthetic_skill(repo, name):
-    folder = repo / ".agents" / "skills" / name
+    return synthetic_at(repo / ".agents" / "skills", name)
+
+
+def synthetic_at(skills_root, name):
+    folder = skills_root / name
     folder.mkdir(parents=True)
     (folder / "SKILL.md").write_text(
         f"---\nname: {name}\ndescription: Synthetic discovery probe {name}\n---\n\n# Probe\n",
@@ -133,6 +139,26 @@ def observed(response, expected):
         result[name] = True
     require(set(result) == set(expected), "PROBE_SKILLS_MISSING")
     return other_scope
+
+
+def observed_user_scope(response, expected):
+    """Classify exact user-scope fixture paths, without exposing other entries."""
+    require(isinstance(response, dict) and isinstance(response.get("data"), list)
+            and len(response["data"]) == 1 and isinstance(response["data"][0], dict),
+            "PROBE_RESPONSE")
+    rows = response["data"][0].get("skills")
+    require(isinstance(rows, list) and all(isinstance(row, dict) for row in rows), "PROBE_RESPONSE")
+    found = set()
+    for row in rows:
+        name = row.get("name")
+        if name not in expected or row.get("scope") != "user":
+            continue
+        require(name not in found and row.get("enabled") is True
+                and isinstance(row.get("path"), str)
+                and os.path.normcase(os.path.abspath(row["path"])) ==
+                os.path.normcase(os.path.abspath(expected[name])), "PROBE_USER_IDENTITY")
+        found.add(name)
+    return "PASS" if found == set(expected) else "PARTIAL" if found else "NOT_OBSERVED"
 
 
 class Server:
@@ -212,25 +238,78 @@ class Server:
                 self.process.stdout.close()
 
 
-def probe(executable, *, self_test=False, catalog_self_test=False):
-    require(not (self_test and catalog_self_test), "PROBE_MODE")
+def fixture_environment(root):
+    home, codex, repo = (root / name for name in ("home", "codex", "repo"))
+    for path in (home, codex, repo):
+        path.mkdir()
+    env = {key: os.environ[key] for key in
+           ("PATH", "SystemRoot", "SYSTEMROOT", "COMSPEC", "PATHEXT", "TEMP", "TMP")
+           if key in os.environ}
+    env.update(HOME=str(home), USERPROFILE=str(home), CODEX_HOME=str(codex),
+               LOCALAPPDATA=str(home), APPDATA=str(home), CODEX_DISABLE_TELEMETRY="1",
+               GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull)
+    git = shutil.which("git")
+    require(git is not None, "PROBE_GIT")
+    subprocess.run([git, "init", "-q", str(repo)], env=env, check=True,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30)
+    return home, codex, repo, env
+
+
+def probe_executable(executable):
     executable = pathlib.Path(executable)
     require(executable.is_absolute() and executable.is_file()
             and (os.name != "nt" or executable.suffix.lower() == ".exe"), "PROBE_EXECUTABLE")
-    git = shutil.which("git")
-    require(git is not None, "PROBE_GIT")
+    return executable
+
+
+def probe_user_scope(executable):
+    """Observe two disposable user locations without touching the owner profile."""
+    executable = probe_executable(executable)
     with disposable_directory() as root:
-        home, codex, repo = (root / name for name in ("home", "codex", "repo"))
-        for path in (home, codex, repo):
-            path.mkdir()
-        env = {key: os.environ[key] for key in
-               ("PATH", "SystemRoot", "SYSTEMROOT", "COMSPEC", "PATHEXT", "TEMP", "TMP")
-               if key in os.environ}
-        env.update(HOME=str(home), USERPROFILE=str(home), CODEX_HOME=str(codex),
-                   LOCALAPPDATA=str(home), APPDATA=str(home), CODEX_DISABLE_TELEMETRY="1",
-                   GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull)
-        subprocess.run([git, "init", "-q", str(repo)], env=env, check=True,
-                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30)
+        home, codex, repo, env = fixture_environment(root)
+        agents, control = {}, {}
+
+        def add(index):
+            a, c = "tessera-probe-agents-" + index, "tessera-probe-codex-" + index
+            agents[a] = synthetic_skill(home, a)
+            control[c] = synthetic_at(codex / "skills", c)
+
+        def observe(server, options):
+            response = server.request(2, "skills/list", options)
+            a, c = observed_user_scope(response, agents), observed_user_scope(response, control)
+            require(c == "PASS", "PROBE_USER_CONTROL")
+            return {"agents": a, "codex_home": c}
+
+        add("first")
+        server = Server(executable, repo, env)
+        try:
+            server.initialize()
+            initial = observe(server, {"cwds": [str(repo)]})
+            add("second")
+            # Use a distinct request ID after the initial observation.
+            response = server.request(3, "skills/list", {"cwds": [str(repo)], "forceReload": True})
+            reload = {"agents": observed_user_scope(response, agents),
+                      "codex_home": observed_user_scope(response, control)}
+            require(reload["codex_home"] == "PASS", "PROBE_USER_CONTROL")
+        finally:
+            server.close()
+        server = Server(executable, repo, env)
+        try:
+            server.initialize()
+            fresh = observe(server, {"cwds": [str(repo)]})
+        finally:
+            server.close()
+    return {"status": "OBSERVED", "scope": "DISPOSABLE_USER_SCOPE_APP_SERVER",
+            "initial": initial, "force_reload": reload, "fresh_process": fresh,
+            "desktop_discovery": "NOT_VERIFIED", "owner_user_scope": "NOT_VERIFIED",
+            "production_apply": False, "exclusive_access": "NOT_VERIFIED"}
+
+
+def probe(executable, *, self_test=False, catalog_self_test=False):
+    require(not (self_test and catalog_self_test), "PROBE_MODE")
+    executable = probe_executable(executable)
+    with disposable_directory() as root:
+        home, codex, repo, env = fixture_environment(root)
         first = {"tessera-probe-first": synthetic_skill(repo, "tessera-probe-first")}
         source_digest = None
         catalog_digest, catalog_count = None, 0
@@ -277,10 +356,14 @@ def main():
                         help="Also discover the repository-workflow source in the disposable repo")
     mode.add_argument("--catalog-self-test", action="store_true",
                       help="Discover all catalog entry points in the disposable repo")
+    mode.add_argument("--user-scope-self-test", action="store_true",
+                      help="Compare disposable .agents and CODEX_HOME user skill locations")
     args = parser.parse_args()
     try:
-        print(json.dumps(probe(args.codex, self_test=args.tessera_self_test,
-                               catalog_self_test=args.catalog_self_test), sort_keys=True))
+        result = (probe_user_scope(args.codex) if args.user_scope_self_test else
+                  probe(args.codex, self_test=args.tessera_self_test,
+                        catalog_self_test=args.catalog_self_test))
+        print(json.dumps(result, sort_keys=True))
     except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError) as exc:
         code = str(exc) if isinstance(exc, ProbeError) else "PROBE_RUNTIME"
         print("BLOCKED: " + code, file=sys.stderr)
