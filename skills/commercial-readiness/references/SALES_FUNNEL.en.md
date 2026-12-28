@@ -6,7 +6,7 @@ Identify the decision, metric owner and authorized sources. Use Project Audit to
 
 For two cohorts specify the unit `LEAD`, `OPPORTUNITY` or `ACCOUNT`, segment, cohort entry period `[start, end)`, equal follow-up duration `window_days` and attribution model. Each stage contains an ID, definition ID and count of unique units that reached preceding stages in order. Deduplicate repeated events first. Give a source for each cohort. Check follow-up completeness separately.
 
-Run `python -B scripts/sales_funnel.py` from the skill directory and pass JSON through stdin. The synthetic example below has three stages. For a saved file in PowerShell, use `Get-Content -Raw snapshot.json | python -B scripts/sales_funnel.py`.
+Run `python -B scripts/sales_funnel.py` from the skill directory and pass JSON through stdin. The synthetic example below has three stages. For a saved file in PowerShell, pass the bytes without re-encoding with `python -B -c "import subprocess,sys; f=open('snapshot.json','rb'); sys.exit(subprocess.call([sys.executable,'-B','scripts/sales_funnel.py'],stdin=f))"`.
 
 Periods, units, segments, follow-up, attribution and ordered definitions must match. `NOT_COMPARABLE` contains no comparisons when they differ. Use `null` for an unknown count and the result is `INCOMPLETE`. Zero remains zero, and a rate with a zero denominator is `null`. Counts must be nonnegative and nonincreasing. Overall rates use the first stage, and step rates use the preceding stage. Percentage-point differences are calculated before rounding.
 
