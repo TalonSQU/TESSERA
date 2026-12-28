@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | [English](CHANGELOG.en.md)
 
+## 0.0.9
+
+- Added checks for commercial content, sales funnels, revenue scenarios and automation plans.
+
 ## 0.0.8
 
 - Added revenue, refund and variable cost comparison.
