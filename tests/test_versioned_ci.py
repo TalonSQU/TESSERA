@@ -52,7 +52,7 @@ class VersionedTests(unittest.TestCase):
         self.assertEqual(result['policy'],'SHARDED_SNAPSHOT_EXPLICIT')
 
     def test_exact_boundary_and_later(self):
-        for v,p in [('0.0.67','legacy'),('0.0.68','parallel'),('0.0.71','parallel'),('0.0.72','source'),('0.0.75','source'),('0.0.76','current'),('0.1.1','current'),('0.1.19','current'),('0.1.20','sharded'),('0.1.48','sharded'),('0.1.100','sharded'),('0.2.0','sharded'),('0.2.5','sharded'),('0.2.6','sharded_snapshot'),('0.2.30','sharded_snapshot'),('0.2.31','sharded_snapshot'),('0.2.32','nvidia_parallel'),('1.0.0','nvidia_parallel')]:
+        for v,p in [('0.0.67','legacy'),('0.0.68','parallel'),('0.0.71','parallel'),('0.0.72','source'),('0.0.75','source'),('0.0.76','current'),('0.1.1','current'),('0.1.19','current'),('0.1.20','sharded'),('0.1.48','sharded'),('0.1.100','sharded'),('0.2.0','sharded'),('0.2.5','sharded'),('0.2.6','sharded_snapshot'),('0.2.30','sharded_snapshot'),('0.2.31','sharded_snapshot'),('0.2.32','nvidia_parallel'),('0.2.33','four_shard_parallel'),('1.0.0','four_shard_parallel')]:
             self.assertEqual(c.catalog_job_profile(v),p)
 
     def test_snapshot_profile_requires_snapshot_and_rejects_scanner(self):

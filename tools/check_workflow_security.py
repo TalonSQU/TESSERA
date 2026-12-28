@@ -94,8 +94,8 @@ HISTORY_SHARD_TEMPLATE = r"""
           set -euo pipefail
           umask 077
           printf '%s' "$REF_SNAPSHOT" > "$RUNNER_TEMP/ref-snapshot.json"
-          python -B tools/check_gitleaks_history.py --repo . --ref-snapshot "$RUNNER_TEMP/ref-snapshot.json" --cli "$RUNNER_TEMP/gitleaks-8.30.1" --shard-index @INDEX@ > "$RUNNER_TEMP/shard-host.jsonl"
-          python -B tools/check_gitleaks_history_container.py --repo . --ref-snapshot "$RUNNER_TEMP/ref-snapshot.json" --cli "$RUNNER_TEMP/gitleaks-8.30.1" --host-report "$RUNNER_TEMP/shard-host.jsonl" --shard-index @INDEX@ > "$RUNNER_TEMP/shard-container.jsonl"
+          python -B tools/check_gitleaks_history.py --repo . --ref-snapshot "$RUNNER_TEMP/ref-snapshot.json" --cli "$RUNNER_TEMP/gitleaks-8.30.1" --shard-count 4 --shard-index @INDEX@ > "$RUNNER_TEMP/shard-host.jsonl"
+          python -B tools/check_gitleaks_history_container.py --repo . --ref-snapshot "$RUNNER_TEMP/ref-snapshot.json" --cli "$RUNNER_TEMP/gitleaks-8.30.1" --host-report "$RUNNER_TEMP/shard-host.jsonl" --shard-count 4 --shard-index @INDEX@ > "$RUNNER_TEMP/shard-container.jsonl"
       - name: Передать ограниченный отчёт внутри текущего run
         id: report
         shell: bash
@@ -116,7 +116,7 @@ HISTORY_SHARD_TEMPLATE = r"""
 """.strip("\n")
 HISTORY_AGGREGATE_GROUP = r"""
   history_checks:
-    needs: [history_ref_snapshot, history_shard_0, history_shard_1]
+    needs: [history_ref_snapshot, history_shard_0, history_shard_1, history_shard_2, history_shard_3]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
@@ -135,12 +135,14 @@ HISTORY_AGGREGATE_GROUP = r"""
         env:
           CHECKED_SHA: ${{ github.sha }}
         run: test "$(git rev-parse HEAD)" = "$CHECKED_SHA"
-      - name: Независимо сверить обе части с полным снимком
+      - name: Независимо сверить четыре части с полным снимком
         shell: bash
         env:
           REF_SNAPSHOT: ${{ needs.history_ref_snapshot.outputs.snapshot }}
           SHARD_0: ${{ needs.history_shard_0.outputs.receipt }}
           SHARD_1: ${{ needs.history_shard_1.outputs.receipt }}
+          SHARD_2: ${{ needs.history_shard_2.outputs.receipt }}
+          SHARD_3: ${{ needs.history_shard_3.outputs.receipt }}
           CHECKED_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
@@ -148,15 +150,15 @@ HISTORY_AGGREGATE_GROUP = r"""
           printf '%s' "$REF_SNAPSHOT" > "$RUNNER_TEMP/ref-snapshot.json"
           python -B - <<'PY'
           import os, pathlib
-          for index in range(2):
+          for index in range(4):
               data = os.environ["SHARD_" + str(index)].encode("ascii")
               assert 0 < len(data) <= 32768 and b"\n" not in data and b"\r" not in data
               path = pathlib.Path(os.environ["RUNNER_TEMP"]) / ("receipt-" + str(index) + ".jsonl")
               with path.open("xb") as stream:
                   stream.write(b"GITLEAKS_HISTORY_SHARD_CONTAINER_PASS: " + data + b"\n")
           PY
-          python -B tools/check_gitleaks_history_shards.py --repo . --ref-snapshot "$RUNNER_TEMP/ref-snapshot.json" --expected-head "$CHECKED_SHA" \
-            --report "$RUNNER_TEMP/receipt-0.jsonl" --report "$RUNNER_TEMP/receipt-1.jsonl"
+          python -B tools/check_gitleaks_history_shards.py --shard-count 4 --repo . --ref-snapshot "$RUNNER_TEMP/ref-snapshot.json" --expected-head "$CHECKED_SHA" \
+            --report "$RUNNER_TEMP/receipt-0.jsonl" --report "$RUNNER_TEMP/receipt-1.jsonl" --report "$RUNNER_TEMP/receipt-2.jsonl" --report "$RUNNER_TEMP/receipt-3.jsonl"
 """.strip("\n")
 
 
@@ -449,7 +451,7 @@ def parallel_gate_errors(section: str) -> list[str]:
     if len(jobs) != 2:
         return ["PARALLEL_JOB_LAYOUT_INVALID"]
     parts = re.split(r"(?m)^  ([a-z][a-z0-9_]*):\n", jobs[1])
-    expected = ["catalog_checks", "skillspector_checks", "integrated_nvidia_checks", "history_ref_snapshot", "history_shard_0", "history_shard_1",
+    expected = ["catalog_checks", "skillspector_checks", "integrated_nvidia_checks", "history_ref_snapshot", "history_shard_0", "history_shard_1", "history_shard_2", "history_shard_3",
                 "history_checks", "source_secret_checks", "windows_skill_checks", "validate"]
     if parts[0].strip() or parts[1::2] != expected:
         return ["PARALLEL_JOB_LAYOUT_INVALID"]
@@ -463,7 +465,7 @@ def parallel_gate_errors(section: str) -> list[str]:
         errors.append("PARALLEL_CATALOG_COMMAND_INVALID")
     if re.findall(r"(?m)^    timeout-minutes: (.*)$", catalog) != ["30"]:
         errors.append("PARALLEL_CATALOG_TIMEOUT_INVALID")
-    shards = [groups["history_shard_" + str(index)] for index in range(2)]
+    shards = [groups["history_shard_" + str(index)] for index in range(4)]
     history = groups["history_checks"]
     if ("  windows_skill_checks:\n" + groups["windows_skill_checks"]).strip() != WINDOWS_GROUP.strip():
         errors.append("PARALLEL_WINDOWS_SCOPE_INVALID")
@@ -600,10 +602,10 @@ def validate_workflow(workflow: str) -> list[str]:
         errors.append("Нет обязательной закреплённой проверки Gitleaks")
     if 'run: python tools/check_gitleaks_container.py --repo . --cli "$RUNNER_TEMP/gitleaks-8.30.1" --host-report "$RUNNER_TEMP/gitleaks-host-report.jsonl"' not in validate:
         errors.append("Нет обязательной контейнерной проверки Gitleaks")
-    for index in range(2):
-        if (f'python -B tools/check_gitleaks_history.py --repo . --ref-snapshot "$RUNNER_TEMP/ref-snapshot.json" --cli "$RUNNER_TEMP/gitleaks-8.30.1" --shard-index {index} > "$RUNNER_TEMP/shard-host.jsonl"' not in validate):
+    for index in range(4):
+        if (f'python -B tools/check_gitleaks_history.py --repo . --ref-snapshot "$RUNNER_TEMP/ref-snapshot.json" --cli "$RUNNER_TEMP/gitleaks-8.30.1" --shard-count 4 --shard-index {index} > "$RUNNER_TEMP/shard-host.jsonl"' not in validate):
             errors.append("Нет обязательной проверки истории Gitleaks")
-        if (f'python -B tools/check_gitleaks_history_container.py --repo . --ref-snapshot "$RUNNER_TEMP/ref-snapshot.json" --cli "$RUNNER_TEMP/gitleaks-8.30.1" --host-report "$RUNNER_TEMP/shard-host.jsonl" --shard-index {index} > "$RUNNER_TEMP/shard-container.jsonl"' not in validate):
+        if (f'python -B tools/check_gitleaks_history_container.py --repo . --ref-snapshot "$RUNNER_TEMP/ref-snapshot.json" --cli "$RUNNER_TEMP/gitleaks-8.30.1" --host-report "$RUNNER_TEMP/shard-host.jsonl" --shard-count 4 --shard-index {index} > "$RUNNER_TEMP/shard-container.jsonl"' not in validate):
             errors.append("Нет обязательной контейнерной проверки истории Gitleaks")
     if 'python tools/check_gitleaks_paths.py --repo . --cli "$RUNNER_TEMP/gitleaks-8.30.1" > "$RUNNER_TEMP/gitleaks-path-host.jsonl"' not in validate:
         errors.append("Нет обязательной проверки правил Gitleaks по пути")
