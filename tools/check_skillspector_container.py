@@ -56,7 +56,7 @@ def file_digest(path, maximum):
     return count, digest.hexdigest()
 
 
-def inventory(root, expected=None):
+def inventory(root, expected=None, *, omit_python_cache=False):
     require(root.is_absolute() and root.resolve(strict=True) == root and root.is_dir(),
             "SP_DOCKER_ROOT")
     if expected is not None:
@@ -75,9 +75,14 @@ def inventory(root, expected=None):
             path = pathlib.Path(base) / name
             require(path.resolve(strict=True) == path and not path.is_symlink() and path.is_dir(),
                     "SP_DOCKER_DIRECTORY")
-            dirs += 1
-            require(dirs <= MAX_DIRS, "SP_DOCKER_DIR_LIMIT")
-            entries.append((path.relative_to(root).as_posix(), "dir", 0, ""))
+            if not (omit_python_cache and name == "__pycache__"):
+                dirs += 1
+                require(dirs <= MAX_DIRS, "SP_DOCKER_DIR_LIMIT")
+                entries.append((path.relative_to(root).as_posix(), "dir", 0, ""))
+        if omit_python_cache:
+            # Validate the directory itself before pruning it. Callers must also
+            # inventory the complete source before and after the snapshot.
+            children[:] = [name for name in children if name != "__pycache__"]
         for name in names:
             path = pathlib.Path(base) / name
             size, digest = file_digest(path, MAX_FILE)

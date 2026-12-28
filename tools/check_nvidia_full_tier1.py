@@ -15,6 +15,21 @@ import time
 
 from check_nvidia_tier1 import VERSION, REPORT, NAME, require
 from check_official_local_install import fixture_env, tree_fingerprint, InstallCheckError
+from check_skillspector_container import inventory
+
+
+def snapshot_skills(source, destination):
+    """Copy source without generated Python caches, preserving the full input."""
+    original = inventory(source)
+    expected = inventory(source, omit_python_cache=True)
+
+    def ignore_cache(directory, names):
+        return {name for name in names if name == "__pycache__"
+                and (pathlib.Path(directory) / name).is_dir()}
+
+    shutil.copytree(source, destination, symlinks=True, ignore=ignore_cache)
+    require(inventory(destination) == expected and inventory(source) == original,
+            "FULL_TIER1_SNAPSHOT")
 
 CHECKS = "schema,version,security,pii,license,code-integrity,unicode,quality,lint,harness,dependency"
 VALIDATORS = {
@@ -330,6 +345,7 @@ def accept(repo, cli, skillspector, bandit, gitleaks, semgrep, semgrep_rules, ba
         sp_shim = private_bin / "skillspector"
         sp_receipts = temp / "sp-receipts"
         sp_receipts.mkdir()
+        (temp / "sp-failures").mkdir()
         sp_shim.write_text("#!" + sys.executable + "\nimport sys\nsys.path.insert(0, "
                            + repr(str(pathlib.Path(__file__).resolve().parent))
                            + ")\nfrom check_integrated_skillspector import main\nsys.exit(main(sys.argv[1:], "
@@ -388,7 +404,7 @@ def accept(repo, cli, skillspector, bandit, gitleaks, semgrep, semgrep_rules, ba
                 and not (temp / "unexpected.json").exists(), "FULL_TIER1_SHIM_REJECT")
         control = live_shim_control(run, shim, temp)
         source = temp / "skills"
-        shutil.copytree(original, source)
+        snapshot_skills(original, source)
         require(tree_fingerprint(source) == before, "FULL_TIER1_SNAPSHOT")
         results = {}
         for skill in sorted(source.iterdir()):
@@ -421,6 +437,9 @@ def accept(repo, cli, skillspector, bandit, gitleaks, semgrep, semgrep_rules, ba
                     diagnostic = skillspector_diagnostic(
                         report_data, skill.name, sp_count, round((time.monotonic() - started) * 1000))
                     print("FULL_TIER1_SP_DIAGNOSTIC: " + json.dumps(diagnostic, sort_keys=True),
+                          file=sys.stderr)
+                    from check_integrated_skillspector import failure_codes
+                    print("FULL_TIER1_SP_FAILURE_CODES: " + json.dumps(failure_codes(temp)),
                           file=sys.stderr)
                 raise
             require(len([x for x in semgrep_receipts.iterdir()

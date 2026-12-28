@@ -1,7 +1,10 @@
 import pathlib
+import os
 import sys
 import tempfile
 import unittest
+import contextlib
+import io
 from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "tools"))
@@ -9,6 +12,33 @@ import check_integrated_skillspector as s
 
 
 class IntegratedSkillSpectorTests(unittest.TestCase):
+    def test_failure_codes_are_fixed_and_never_echo_exception_text(self):
+        self.assertEqual(s.failure_code(RuntimeError("INTEGRATED_SP_COVERAGE")), "INTEGRATED_SP_COVERAGE")
+        self.assertEqual(s.failure_code(RuntimeError("private/path secret")), "OTHER")
+        self.assertEqual(s.failure_code(OSError("private/path secret")), "OS_ERROR")
+        self.assertEqual(s.failure_code(ValueError("private/path secret")), "INVALID_DATA")
+
+    def test_failure_receipts_are_validated_and_never_expose_raw_data(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder).resolve()
+            receipts = root / "sp-failures"
+            receipts.mkdir()
+            adapter = (mock.patch.object(s, "read_file", side_effect=lambda path, limit: path.read_bytes())
+                       if os.name == "nt" else contextlib.nullcontext())
+            with adapter:
+                s.record_failure(root, RuntimeError("INTEGRATED_SP_COVERAGE"))
+                s.record_failure(root, OSError("private/path secret"))
+                self.assertEqual(s.failure_codes(root), ["INTEGRATED_SP_COVERAGE", "OS_ERROR"])
+                (receipts / ("a" * 32)).write_text("private/path secret", encoding="ascii")
+                self.assertEqual(s.failure_codes(root), ["INVALID_RECEIPT"])
+
+    def test_adapter_still_fails_closed_when_receipt_cannot_be_written(self):
+        with tempfile.TemporaryDirectory() as folder:
+            with mock.patch.object(s, "accept", side_effect=RuntimeError("private/path secret")), \
+                    contextlib.redirect_stderr(io.StringIO()) as stderr:
+                self.assertEqual(s.main([], folder, folder), 2)
+            self.assertEqual(stderr.getvalue(), "BLOCKED: INTEGRATED_SP_FAILED\n")
+
     def test_contract(self):
         with tempfile.TemporaryDirectory() as folder:
             root = pathlib.Path(folder).resolve()
