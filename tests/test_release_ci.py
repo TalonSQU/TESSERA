@@ -50,6 +50,14 @@ def fixtures(profile="current"):
 
 
 class CIEvidenceTests(unittest.TestCase):
+    def test_legacy_non_strict_ignores_unrelated_new_job_names(self):
+        run, jobs = fixtures("current")
+        jobs["jobs"].append({**jobs["jobs"][0], "name": "history_shard_2"})
+        jobs["total_count"] += 1
+        result = release_ci.validate_ci_evidence(run, jobs, repository=REPO,
+            run_id=RUN_ID, commit_sha=SHA, job_profile="current")
+        self.assertEqual(result["ci_status"], "PASS")
+
     def test_nvidia_parallel_requires_eleven_successful_jobs(self):
         self.assertEqual(release_ci.catalog_job_profile("0.2.32"), "nvidia_parallel")
         self.assertEqual(len(release_ci.JOB_PROFILES["nvidia_parallel"]), 11)

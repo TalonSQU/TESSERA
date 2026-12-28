@@ -170,7 +170,8 @@ def validate_ci_evidence(
         jobs = []
     # Never infer the required checks from jobs present in the API response.
     required_jobs = JOB_PROFILES[job_profile]
-    known_jobs = set(JOB_PROFILES["four_shard_parallel"] if repository == TESSERA_REPOSITORY
+    known_profile = "four_shard_parallel" if job_profile == "four_shard_parallel" else "nvidia_parallel"
+    known_jobs = set(JOB_PROFILES[known_profile] if repository == TESSERA_REPOSITORY
                      or job_profile in STRICT_PROFILES else JOB_PROFILES["current"])
     if job_profile in STRICT_PROFILES and len(jobs) != len(required_jobs):
         problems.append("CI_JOBS_INCOMPLETE")
