@@ -43,11 +43,11 @@ Codex сверяет проверенный тег каталога и верс�
 | [Microversion Release](skills/microversion-release/README.md) | Микроверсии, обязательные аннотированные Git-теги релизов, переносимость между агентами | 0.0.15 — проверка рубежа .99 и ручного запроса выпуска |
 | [Naming Studio](skills/naming-studio/README.md) | Нейминг, технические идентификаторы и проверка коллизий в предъявленном снимке | 0.0.1 — кандидат; внешняя доступность и native не подтверждены |
 | [Photo Collage Print](skills/photo-collage-print/README.md) | Фотоколлажи из оригинальных фото, контроль DPI, SHA-256 и офлайн-экспорт | 0.0.11 — кандидат; визуальная и печатная приёмка отдельно |
-| [Project Audit](skills/project-audit/README.md) | Доказательный аудит, инвентаризация, семантика и сверка пофайлового охвата | 0.0.18 — кандидат; без автоматических исправлений |
+| [Project Audit](skills/project-audit/README.md) | Доказательный аудит, инвентаризация, семантика и сверка пофайлового охвата | 0.0.19 — кандидат; без автоматических исправлений |
 | [Real Asset Composer](skills/real-asset-composer/README.md) | Точная обрезка и поворот исходных RGB-фото с проверкой пикселей | 0.0.1 — кандидат; визуальная приёмка отдельно |
 | [Repository Workflow](skills/repository-workflow/README.md) | Локальный Git и GitHub, независимые задачи, CI, интеграция, технический долг и ScopeAnchor | 0.0.13 — кандидат; переносимое продолжение, контракт задач, диагностика origin и покрытия, пилот gh |
-| [Project Bootstrap](skills/project-bootstrap/README.md) | Требования, безопасный план создания файлов и проверяемый MVP | 0.0.1 — кандидат; реальная агентная приёмка ожидается |
-| [Project Cleanup](skills/project-cleanup/README.md) | Инвентаризация, безопасная очистка локального проекта и GitHub, контроль роста | 0.0.7 — кандидат; инвентаризация, REVIEW-план и сверка recovery-манифестов |
+| [Project Bootstrap](skills/project-bootstrap/README.md) | Требования, безопасный план создания файлов и проверяемый MVP | 0.0.2 — кандидат; реальная агентная приёмка ожидается |
+| [Project Cleanup](skills/project-cleanup/README.md) | Инвентаризация, безопасная очистка локального проекта и GitHub, контроль роста | 0.0.8 — кандидат; инвентаризация, REVIEW-план и сверка recovery-манифестов |
 
 Таблица соответствует текущему CATALOG.json; четыре исторических pin сохранены, добавлены FlowParity, Design Direction, Integration Operations, Deep Research, Project Bootstrap, Customer Value Assessment, Naming Studio и Capability Discovery. [Переход FlowParity](https://github.com/TalonSQU/TESSERA/blob/main/docs/FLOWPARITY_MIGRATION.md): канонический источник — TESSERA, отдельный пилот заменён обычным использованием владельцем; исходный репозиторий удалён владельцем (owner report + API 404, #203 закрыта). Опубликованный Release v0.1.1 не включает восемь новых навыков. Microversion Release изменён документально; Project Audit дополнен опциональным семантическим адаптером. Клиентские испытания относятся к исторической базе v0.0.133. Используйте новые pin только после проверки CI и аннотированных тегов. [Исторические pin и SHA](https://github.com/TalonSQU/TESSERA/blob/v0.1.1/docs/AGENT_PILOT.md).
 
@@ -71,10 +71,12 @@ python skills/microversion-release/scripts/next_version.py 0.0.100 --mode releas
 
 ```bash
 python -B tools/catalog_index.py search "аудит проекта" --limit 3
+python -B tools/catalog_index.py search "audit project architecture risks" --limit 3
 python -B tools/catalog_index.py search project-audit --limit 1 --json
 ```
 
-Поиск сопоставляет слова запроса с именами и описаниями навыков. JSON содержит
+Поиск сопоставляет слова запроса с именами, описаниями и доступными английскими
+переводами навыков. JSON содержит
 каталожный pin, версию локального исходника и совпавшие слова. Результат
 помогает выбрать навык и не подтверждает происхождение или разрешение установки.
 

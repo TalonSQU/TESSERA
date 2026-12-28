@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import argparse
 import base64
+import functools
 import hashlib
 import json
+import os
 import pathlib
 import re
+import stat
 import subprocess
 import sys
 import time
@@ -230,20 +233,45 @@ def check_source(root):
     return rows
 
 
-SEARCH_STOP = frozenset(("и", "в", "на", "по", "для", "с", "к", "или", "the", "a", "an", "and", "for", "of", "to"))
+SEARCH_STOP = frozenset(("и", "в", "на", "по", "для", "с", "к", "или", "the", "a", "an", "and", "for", "of", "to", "in",
+                         "what", "is", "are", "when", "where", "why", "how", "does", "do", "it", "this", "that", "your", "on",
+                         "как", "из", "от", "до", "при", "без", "и", "со", "за", "у", "а", "но",
+                         "i", "me", "from", "with", "about", "against", "its", "my", "by",
+                         "can", "could", "would", "without", "mean", "across", "проверить", "проверять"))
 SEARCH_GENERIC = frozenset(("проект", "проекта", "проекте", "project", "приложение",
                             "приложения", "проверь", "подготовь", "сделай", "найди",
-                            "навык", "навыки", "навыков", "skill", "skills"))
+                            "навык", "навыки", "навыков", "skill", "skills",
+                            "check", "prepare", "find", "create", "compare", "write", "explain",
+                            "meaning", "word", "give", "new", "product", "recipe", "identify", "develop",
+                            "безопасный", "план", "версию", "версия", "согласуй"))
 
 
 def search_terms(value):
-    return tuple(dict.fromkeys(t for t in re.findall(r"[^\W_]+", value.casefold().replace("ё", "е"))
+    aliases = {"исследуй": "исследование", "первоисточники": "источники",
+               "первоисточников": "источников", "ветки": "ветками"}
+    return tuple(dict.fromkeys(aliases.get(t, t) for t in
+                               re.findall(r"[^\W_]+", value.casefold().replace("ё", "е"))
                                if t not in SEARCH_STOP))
 
 
+@functools.lru_cache(maxsize=16384)
 def search_word_match(term, word):
     if term == word:
         return 2
+    if re.fullmatch(r"photos?|photographs?", term) and re.fullmatch(r"photos?|photographs?", word):
+        return 1
+    # Match common English consonant-y plurals in either direction.
+    for plural, singular in ((term, word), (word, term)):
+        if re.fullmatch(r"[a-z]{4,}s", plural) and plural[:-1] == singular:
+            return 1
+        if re.fullmatch(r"[a-z]{5,}", singular) and plural == singular + "s":
+            return 1
+        if re.fullmatch(r"[a-z]{3,}ies", plural) and plural[:-3] + "y" == singular:
+            return 1
+        if re.fullmatch(r"[a-z]{3,}ate", singular) and singular[:-1] + "ion" == plural:
+            return 1
+        if re.fullmatch(r"[a-z]{3,}e", singular) and singular[:-1] + "ing" == plural:
+            return 1
     if min(len(term), len(word)) < 4:
         return 0
     if abs(len(term) - len(word)) <= 5 and (term.startswith(word) or word.startswith(term)):
@@ -284,6 +312,75 @@ def skill_description(path, name):
     raise CatalogError("CATALOG_SEARCH_DESCRIPTION")
 
 
+def translation_terms(root, relative):
+    """Read an optional bounded English translation without following redirects."""
+    path = root.absolute() / relative / "references" / "SKILL.en.md"
+    require(".." not in path.parts, "CATALOG_SEARCH_TRANSLATION")
+
+    def direct(info):
+        return not (stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0) & 0x400)
+
+    def identity(info):
+        return info.st_dev, info.st_ino, info.st_nlink, info.st_size, info.st_mtime_ns
+
+    for folder in reversed(path.parents):
+        try:
+            info = folder.lstat()
+        except FileNotFoundError:
+            return (), ()
+        require(direct(info) and stat.S_ISDIR(info.st_mode), "CATALOG_SEARCH_TRANSLATION")
+    try:
+        expected = path.lstat()
+    except FileNotFoundError:
+        return (), ()
+    require(direct(expected) and stat.S_ISREG(expected.st_mode) and expected.st_ino and expected.st_nlink == 1
+            and expected.st_size <= 65536, "CATALOG_SEARCH_TRANSLATION")
+    flags = (os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
+             | getattr(os, "O_NONBLOCK", 0))
+    fd = os.open(path, flags)
+    try:
+        before = os.fstat(fd)
+        require(direct(before) and stat.S_ISREG(before.st_mode)
+                and identity(before) == identity(expected), "CATALOG_SEARCH_TRANSLATION")
+        with os.fdopen(fd, "rb", closefd=False) as stream:
+            data = stream.read(65537)
+        require(identity(os.fstat(fd)) == identity(before) and len(data) == before.st_size,
+                "CATALOG_SEARCH_TRANSLATION")
+    finally:
+        os.close(fd)
+    after = path.lstat()
+    require(direct(after) and identity(after) == identity(expected), "CATALOG_SEARCH_TRANSLATION")
+    text = data.decode("utf-8")
+    # Use the title, explicit purpose and first two procedure steps as
+    # primary signals. References and permission boilerplate can mention
+    # unrelated tools without describing the skill's purpose.
+    lines = text.splitlines()
+    primary = [line for line in lines if line.startswith("# ")]
+    primary.extend([line for line in lines if re.match(r"^\s*[12]\.\s", line)][:2])
+    for i, line in enumerate(lines):
+        if re.fullmatch(r"## (?:Goal|Purpose(?: and prerequisites)?|Principle)", line, re.IGNORECASE):
+            paragraph = []
+            for following in lines[i + 1:]:
+                if not following.strip():
+                    if paragraph:
+                        break
+                    continue
+                if following.startswith("#"):
+                    break
+                paragraph.append(following)
+            primary.extend(paragraph)
+    if not primary:
+        primary.append(text[:2000])
+    intro = " ".join(primary)
+
+    def words(value):
+        value = re.sub(r"\bPRs?\b", "pull requests", value, flags=re.IGNORECASE)
+        return tuple(word for word in re.findall(r"[a-z]+", value.casefold())
+                     if word not in SEARCH_STOP and word not in SEARCH_GENERIC)
+
+    return words(text), words(intro)
+
+
 def search_catalog(root, query, limit=5):
     """Rank local catalog descriptions. Pins are metadata, not installation proof."""
     require(isinstance(query, str) and 0 < len(query.strip()) <= 256, "CATALOG_SEARCH_QUERY")
@@ -295,34 +392,65 @@ def search_catalog(root, query, limit=5):
         terms = specific
     root = pathlib.Path(root)
     rows = check_source(root)
+    # Exact IDs retain their existing ranking. Mixed queries may use English
+    # translations for their English terms alongside the Russian description.
+    use_translation = (query.strip().casefold() not in {row["id"] for row in rows}
+                       and any(re.fullmatch(r"[a-z]+", term) for term in terms))
     documents = []
     for row in rows:
         name = row["id"]
         description = skill_description(root / row["path"] / "SKILL.md", name)
         name_terms = set(search_terms(name))
         description_terms = set(search_terms(description))
+        english_words, intro_words = translation_terms(root, row["path"]) if use_translation else ((), ())
+        english_terms = set(english_words)
+        intro_terms = set(intro_words)
+        english_pairs = set(zip(english_words, english_words[1:]))
+        phrase_matches = sum(pair in english_pairs for pair in zip(terms, terms[1:]))
+        primary_strengths = [max((search_word_match(term, w) for w in intro_terms), default=0)
+                             if re.fullmatch(r"[a-z]+", term) else 0 for term in terms]
+        intro_score = sum(primary_strengths)
         strengths = []
         for term in terms:
             strengths.append((max((search_word_match(term, w) for w in name_terms), default=0),
-                              max((search_word_match(term, w) for w in description_terms), default=0)))
-        documents.append((row, description, strengths))
-    frequency = [sum(bool(s[i][0] or s[i][1]) for _, _, s in documents)
+                              max((search_word_match(term, w) for w in description_terms), default=0),
+                              max((search_word_match(term, w) for w in english_terms), default=0)
+                              if re.fullmatch(r"[a-z]+", term) else 0))
+        documents.append((row, description, strengths, phrase_matches, intro_score,
+                          sum(bool(value) for value in primary_strengths)))
+    frequency = [sum(bool(any(s[i])) for _, _, s, _, _, _ in documents)
                  for i in range(len(terms))]
     matches = []
-    for row, description, strengths in documents:
+    for row, description, strengths, phrase_matches, intro_score, primary_matches in documents:
         name = row["id"]
-        in_name = [t for t, (n, _) in zip(terms, strengths) if n]
-        in_description = [t for t, (_, d) in zip(terms, strengths) if d]
+        in_name = [t for t, (n, _, _) in zip(terms, strengths) if n]
+        in_description = [t for t, (_, d, _) in zip(terms, strengths) if d]
+        in_translation = [t for t, (_, _, e) in zip(terms, strengths) if e]
+        matched = set(in_name) | set(in_description) | set(in_translation)
+        # A single incidental word in a longer request cannot establish a
+        # skill's relevance. Exact IDs and genuinely single-topic queries
+        # remain available.
+        if len(terms) > 1 and len(matched) < 2:
+            continue
+        if len(terms) >= 4 and len(matched) * 5 < len(terms) * 3:
+            continue
+        # Incidental references cannot establish a skill's purpose. A
+        # translation-only match needs a primary signal as well as a second
+        # term for a multiword query.
+        if (use_translation and not in_name and not in_description
+                and (not primary_matches or (len(terms) > 1 and primary_matches < 2))):
+            continue
         exact = query.strip().casefold() == name
-        score = 1_000_000 * exact + sum(
-            (12 * n + 2 * d) * (100 // max(1, frequency[i]))
-            for i, (n, d) in enumerate(strengths))
+        # Favor canonical descriptions when English translations add broad context.
+        score = 1_000_000 * exact + 60 * phrase_matches + 50 * intro_score + sum(
+            (12 * n + (12 if use_translation else 2) * d + e) * (100 // max(1, frequency[i]))
+            for i, (n, d, e) in enumerate(strengths))
         if score:
             source_version = (root / row["path"] / "VERSION").read_text(encoding="utf-8").strip()
             matches.append({"id": name, "version": row["version"], "ref": row["ref"],
                             "source_version": source_version, "description": description,
                             "score": score, "matched_terms": [t for t in terms
-                                if t in in_name or t in in_description]})
+                                if t in in_name or t in in_description or t in in_translation]})
     matches.sort(key=lambda item: (-item["score"], item["id"]))
     return {"schema_version": 1, "status": "LOCAL_READ_ONLY",
             "installation_authorized": False, "matches": matches[:limit]}

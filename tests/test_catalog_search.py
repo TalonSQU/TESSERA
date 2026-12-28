@@ -1,9 +1,11 @@
 import json
+import os
 import pathlib
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -52,6 +54,155 @@ class CatalogSearchTests(unittest.TestCase):
         for query, expected in cases.items():
             with self.subTest(query=query):
                 self.assertEqual(catalog.search_catalog(ROOT, query, 1)["matches"][0]["id"], expected)
+
+    def test_english_cleanup_query_uses_translation(self):
+        result = catalog.search_catalog(ROOT, "safely remove generated temporary project files", 1)
+        self.assertEqual([row["id"] for row in result["matches"]], ["project-cleanup"])
+
+    def test_unrelated_english_query_does_not_match_one_translation_word(self):
+        result = catalog.search_catalog(ROOT, "sourdough fermentation hydration ratios", 5)
+        self.assertEqual(result["matches"], [])
+
+    def test_unrelated_english_queries_do_not_match_incidental_prose(self):
+        for query in ("what is the capital of France", "what is the weather tomorrow",
+                      "when is sunrise", "write a python function to sort numbers"):
+            with self.subTest(query=query):
+                self.assertEqual(catalog.search_catalog(ROOT, query)["matches"], [])
+
+    def test_english_git_workflow_beats_bootstrap(self):
+        result = catalog.search_catalog(ROOT, "synchronize the git branch and review pull requests", 3)
+        self.assertEqual(result["matches"][0]["id"], "repository-workflow")
+
+    def test_english_product_foundation_finds_bootstrap(self):
+        result = catalog.search_catalog(ROOT, "create the foundation for a new product", 3)
+        self.assertEqual(result["matches"][0]["id"], "project-bootstrap")
+
+    def test_english_plural_capabilities_and_repositories(self):
+        result = catalog.search_catalog(ROOT, "discover reusable capabilities in repositories", 3)
+        self.assertEqual(result["matches"][0]["id"], "capability-discovery")
+        self.assertNotIn("in", result["matches"][0]["matched_terms"])
+        for singular, plural in (("capability", "capabilities"), ("repository", "repositories")):
+            self.assertGreater(catalog.search_word_match(singular, plural), 0)
+            self.assertGreater(catalog.search_word_match(plural, singular), 0)
+
+    def test_english_task_smoke_cases(self):
+        cases = {
+            "inventory disk storage caches old builds": "project-cleanup",
+            "audit project requirements architecture risks": "project-audit",
+            "prepare annotated release tags version": "microversion-release",
+            "research sources citations": "deep-research",
+        }
+        for query, expected in cases.items():
+            with self.subTest(query=query):
+                self.assertEqual(catalog.search_catalog(ROOT, query, 1)["matches"][0]["id"], expected)
+
+    def test_english_task_shortlist(self):
+        cases = {
+            "synchronize git branches and review a pull request": "repository-workflow",
+            "prepare an annotated version tag and release": "microversion-release",
+            "audit project architecture risks and acceptance criteria": "project-audit",
+            "safely remove temporary files and stale build artifacts": "project-cleanup",
+            "find reusable capabilities across repositories": "capability-discovery",
+            "evaluate commercial readiness and marketing content": "commercial-readiness",
+            "research primary sources and gather evidence": "deep-research",
+            "develop a distinctive brand name and naming strategy": "naming-studio",
+            "create the foundation for a new product": "project-bootstrap",
+            "calculate customer value and return on investment": "customer-value-assessment",
+            "define visual design direction and art style": "design-direction",
+            "compare user flows and functional parity": "flow-parity",
+            "operate GitHub Telegram Cloudflare integrations": "integration-operations",
+            "prepare photo collage for printing": "photo-collage-print",
+            "compose real photographs without replacing objects": "real-asset-composer",
+        }
+        for query, expected in cases.items():
+            with self.subTest(query=query):
+                matches = catalog.search_catalog(ROOT, query, 3)["matches"]
+                self.assertIn(expected, [row["id"] for row in matches])
+
+    def test_unrelated_queries_with_incidental_catalog_words(self):
+        for query in (
+            "how do I clean coffee stains from a carpet",
+            "write a song about a new product",
+            "what is the weather in Git City tomorrow",
+            "give me a recipe for a photo cake",
+            "explain the meaning of the word release in music",
+            "как приготовить борщ из свеклы",
+            "как удалить пятно с фотографии на одежде",
+            "How can I clean a cast iron pan without rust?",
+            "What does a release clause mean in a rental contract?",
+            "Как проверить версию прошивки кофеварки?",
+        ):
+            with self.subTest(query=query):
+                self.assertEqual(catalog.search_catalog(ROOT, query)["matches"], [])
+
+    def test_task_paraphrases_rank_expected_skill_first(self):
+        cases = {
+            "check project architecture against acceptance evidence": "project-audit",
+            "исследуй первоисточники и проверь доказательства": "deep-research",
+            "подготовь безопасный план очистки проекта": "project-cleanup",
+            "create a new product from requirements with a safe file plan": "project-bootstrap",
+            "Identify obsolete build caches and disposable artifacts in a repository": "project-cleanup",
+            "Crop and rotate a single photograph preserving original pixels": "real-asset-composer",
+            "Create a minimal new application from requirements": "project-bootstrap",
+            "Согласуй ветки Git и проверь состояние pull request": "repository-workflow",
+        }
+        for query, expected in cases.items():
+            with self.subTest(query=query):
+                matches = catalog.search_catalog(ROOT, query, 3)["matches"]
+                self.assertTrue(matches)
+                self.assertEqual(matches[0]["id"], expected)
+
+    def test_commercial_growth_purposes_find_commercial_skill(self):
+        for query in ("marketing content pipeline", "sales funnel analytics",
+                      "revenue optimization scenarios", "business process automation"):
+            with self.subTest(query=query):
+                matches = catalog.search_catalog(ROOT, query, 3)["matches"]
+                self.assertEqual(matches[0]["id"], "commercial-readiness")
+        matches = catalog.search_catalog(ROOT, "проверь коммерческий контент и воронку продаж", 3)["matches"]
+        self.assertEqual(matches[0]["id"], "commercial-readiness")
+
+    def test_translation_is_optional_bounded_and_not_redirected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            folder = root / "skills" / "alpha" / "references"
+            folder.mkdir(parents=True)
+            path = folder / "SKILL.en.md"
+            self.assertEqual(catalog.translation_terms(root, "skills/alpha"), ((), ()))
+            path.write_bytes(b"temporary files")
+            self.assertEqual(catalog.translation_terms(root, "skills/alpha"),
+                             (("temporary", "files"), ("temporary", "files")))
+            path.write_bytes(b"x" * 65537)
+            with self.assertRaises(ValueError):
+                catalog.translation_terms(root, "skills/alpha")
+            path.unlink()
+            target = root / "outside.md"
+            target.write_bytes(b"private content")
+            try:
+                path.symlink_to(target)
+            except OSError as exc:
+                self.skipTest(f"symlink unavailable: {exc}")
+            with self.assertRaises(ValueError):
+                catalog.translation_terms(root, "skills/alpha")
+
+    def test_translation_rejects_hardlinks(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            folder = root / "skills" / "alpha" / "references"
+            folder.mkdir(parents=True)
+            target = root / "outside.md"
+            target.write_bytes(b"private content")
+            try:
+                os.link(target, folder / "SKILL.en.md")
+            except OSError as exc:
+                self.skipTest(f"hard links unavailable: {exc}")
+            with self.assertRaises(ValueError):
+                catalog.translation_terms(root, "skills/alpha")
+
+    def test_english_exact_ids_keep_priority(self):
+        with mock.patch.object(catalog, "translation_terms", side_effect=AssertionError("unexpected read")):
+            for row in catalog.check_source(ROOT):
+                with self.subTest(id=row["id"]):
+                    self.assertEqual(catalog.search_catalog(ROOT, row["id"], 1)["matches"][0]["id"], row["id"])
 
     def test_frontmatter_is_bounded_and_name_checked(self):
         with tempfile.TemporaryDirectory() as tmp:
