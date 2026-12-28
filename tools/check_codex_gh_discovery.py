@@ -8,6 +8,7 @@ does not establish that boundary on a developer machine.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hashlib
 import json
 import os
@@ -46,6 +47,9 @@ FAILURE_CODES = frozenset({
     "HOSTED_READ_TOKEN", "HOSTED_ENV", "HOSTED_GH_VERSION", "HOSTED_CODEX_VERSION",
     "HOSTED_CATALOG", "HOSTED_RAW", "HOSTED_GH_INSTALL", "HOSTED_LOCK", "HOSTED_TREE",
     "HOSTED_DISCOVERY", "HOSTED_CONTROL", "HOSTED_INSTALL_CHANGED",
+    "HOSTED_RUNNER", "HOSTED_TEMP", "HOSTED_CLEANUP", "HOSTED_CODEX_ARCHIVE",
+    "HOSTED_GH_ARCHIVE", "HOSTED_FIXTURE", "HOSTED_GH_VERSION_TIMEOUT",
+    "HOSTED_CODEX_VERSION_TIMEOUT", "HOSTED_GH_INSTALL_TIMEOUT",
 })
 
 
@@ -57,8 +61,33 @@ def require(condition, code):
 def checked(code, function, *args, **kwargs):
     try:
         return function(*args, **kwargs)
-    except Exception:
+    except Exception as exc:
+        if isinstance(exc, HostedProbeError) and str(exc) in FAILURE_CODES:
+            raise
+        if (code in ("HOSTED_GH_VERSION", "HOSTED_CODEX_VERSION", "HOSTED_GH_INSTALL")
+                and (isinstance(exc, subprocess.TimeoutExpired)
+                     or isinstance(exc.__cause__, subprocess.TimeoutExpired))):
+            raise HostedProbeError(code + "_TIMEOUT") from None
         raise HostedProbeError(code) from None
+
+
+@contextlib.contextmanager
+def hosted_directory(parent):
+    """Keep the original probe failure if cleanup also fails."""
+    failure = None
+    entered = False
+    try:
+        with disposable_directory(prefix="tessera-hosted-discovery-", parent=parent) as root:
+            entered = True
+            try:
+                yield root
+            except Exception as exc:
+                failure = exc
+                raise
+    except Exception:
+        if failure is not None:
+            raise failure from None
+        raise HostedProbeError("HOSTED_CLEANUP" if entered else "HOSTED_TEMP") from None
 
 
 def verify_archive(archive, expected_sha):
@@ -157,32 +186,40 @@ def observe_install(executable, repo, env, skill_path, control_path):
             else:
                 results["initial"] = observe(server, 2)
                 results["force_reload"] = observe(server, 3, True)
-        finally:
+        except BaseException:
+            try:
+                server.close()
+            except Exception:
+                pass  # Preserve the original observation failure.
+            raise
+        else:
             server.close()
     return results
 
 
 def run(archive, gh_archive, token):
-    parent = windows_runner_temp()
+    parent = checked("HOSTED_RUNNER", windows_runner_temp)
     require(isinstance(token, str) and bool(token.strip()), "HOSTED_READ_TOKEN")
-    with disposable_directory(prefix="tessera-hosted-discovery-", parent=parent) as root:
-        codex = extract_codex(archive, root / "codex-package")
-        gh = extract_gh(gh_archive, root / "gh.exe")
-        home, _, repo, codex_env = fixture_environment(root)
-        windows_fixture_env(codex_env, home)
+    with hosted_directory(parent) as root:
+        codex = checked("HOSTED_CODEX_ARCHIVE", extract_codex, archive, root / "codex-package")
+        gh = checked("HOSTED_GH_ARCHIVE", extract_gh, gh_archive, root / "gh.exe")
+        home, _, repo, codex_env = checked("HOSTED_FIXTURE", fixture_environment, root)
+        checked("HOSTED_FIXTURE", windows_fixture_env, codex_env, home)
         config = root / "gh-config"
-        config.mkdir()
+        checked("HOSTED_FIXTURE", config.mkdir)
         gh_env = dict(codex_env, GH_CONFIG_DIR=str(config), GH_TOKEN=token,
                       GH_PROMPT_DISABLED="1", GH_NO_UPDATE_NOTIFIER="1", GH_TELEMETRY="off",
                       GIT_TERMINAL_PROMPT="0", NO_COLOR="1")
         require(not any(k in codex_env for k in ("GH_TOKEN", "GITHUB_TOKEN")), "HOSTED_ENV")
-        version = run_command(subprocess.run, [str(gh), "version"], cwd=home, env=gh_env)
+        version = checked("HOSTED_GH_VERSION", run_command, subprocess.run,
+                          [str(gh), "version"], cwd=home, env=gh_env)
         require(version.returncode == 0 and bool(re.match(
             r"^gh version " + re.escape(VERSION) + r" \(", version.stdout)), "HOSTED_GH_VERSION")
-        codex_version = run_command(subprocess.run, [str(codex), "--version"], cwd=repo, env=codex_env)
+        codex_version = checked("HOSTED_CODEX_VERSION", run_command, subprocess.run,
+                               [str(codex), "--version"], cwd=repo, env=codex_env)
         require(codex_version.returncode == 0 and codex_version.stdout.strip() ==
                 "codex-cli " + CODEX_VERSION, "HOSTED_CODEX_VERSION")
-        get = gh_transport(gh, env=gh_env, cwd=home)
+        get = checked("HOSTED_CATALOG", gh_transport, gh, env=gh_env, cwd=home)
         resolution = checked("HOSTED_CATALOG", resolve, get, QUALITY_CATALOG,
                              skills=(UPDATED,), operation="install")
         row = checked("HOSTED_CATALOG", quality_pin, resolution)
@@ -196,13 +233,14 @@ def run(archive, gh_archive, token):
         lock = home / ".agents" / ".skill-lock.json"
         checked("HOSTED_LOCK", verify_lock, lock, resolution)
         before = checked("HOSTED_TREE", verify, raw, stage, encoded(resolution), require_repo_id=True)
-        lock_bytes = lock.read_bytes()
-        control = synthetic_at(pathlib.Path(codex_env["CODEX_HOME"]) / "skills", "tessera-hosted-control")
+        lock_bytes = checked("HOSTED_LOCK", lock.read_bytes)
+        control = checked("HOSTED_CONTROL", synthetic_at,
+                          pathlib.Path(codex_env["CODEX_HOME"]) / "skills", "tessera-hosted-control")
         observations = checked("HOSTED_DISCOVERY", observe_install, codex, repo, codex_env,
                                stage / UPDATED / "SKILL.md", control)
         require(checked("HOSTED_TREE", verify, raw, stage, encoded(resolution),
                         require_repo_id=True) == before
-                and lock.read_bytes() == lock_bytes, "HOSTED_INSTALL_CHANGED")
+                and checked("HOSTED_LOCK", lock.read_bytes) == lock_bytes, "HOSTED_INSTALL_CHANGED")
         checked("HOSTED_LOCK", verify_lock, lock, resolution)
         return {"status": "OBSERVED", "scope": "HOSTED_DISPOSABLE_GH_TO_CODEX_APP_SERVER",
                 "codex_version": CODEX_VERSION, "codex_archive_sha256": CODEX_ARCHIVE_SHA256,
