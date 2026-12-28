@@ -162,6 +162,34 @@ class GhDiagnosticTests(unittest.TestCase):
             self.assertEqual(str(error.exception), f"CATALOG_API_FAILED_HTTP_REPORTED_{status}"
                              f"_ENDPOINT_REF_LIMIT_{classification}")
 
+    def test_failed_response_reports_allowed_rate_resource(self):
+        run = self.result("gh: private (HTTP 403)")
+        run.stdout = (b"HTTP/2 403\nX-RateLimit-Remaining: 0\r\n"
+                      b"X-RateLimit-Resource: core\r\n\r\nprivate")
+        output = io.StringIO()
+        with mock.patch.object(c.subprocess, "run", return_value=run), contextlib.redirect_stderr(output):
+            with self.assertRaises(c.CatalogError):
+                c.gh_transport(pathlib.Path(sys.executable).absolute())("git/blobs/" + "a" * 40)
+        self.assertEqual(json.loads(output.getvalue().removeprefix("GH_HTTP_DIAGNOSTIC: ")),
+                         {"status": 403, "endpoint": "BLOB", "classification": "PRIMARY_LIMIT_REPORTED",
+                          "retry_authorized": False, "remaining": 0, "resource": "core"})
+
+    def test_rate_resource_is_allowlisted_and_unambiguous(self):
+        from tools.catalog_http_diagnostics import classify
+        for resource in ("core", "search", "graphql", "code_search"):
+            self.assertEqual(classify(403, [("X-RateLimit-Resource", resource)])['resource'], resource)
+        for headers in (
+                [("X-RateLimit-Resource", "private-token")],
+                [("X-RateLimit-Resource", "CORE")],
+                [("X-RateLimit-Resource", "core"), ("x-ratelimit-resource", "core")],
+                [("X-RateLimit-Resource", "private-token"), ("x-ratelimit-resource", "core")]):
+            result = classify(403, [("X-RateLimit-Remaining", "0"), *headers])
+            self.assertEqual(result, {"classification": "PRIMARY_LIMIT_REPORTED",
+                                      "retry_authorized": False, "remaining": 0})
+            self.assertEqual(classify(429, [("Retry-After", "30"), *headers]),
+                             {"classification": "RATE_LIMIT_REPORTED", "retry_authorized": False,
+                              "retry_after": 30})
+
     def test_mismatched_http_does_not_emit_diagnostics(self):
         run = self.result("gh: private (HTTP 429)")
         run.stdout = b"HTTP/2 403\r\nX-RateLimit-Remaining: 0\r\n\r\nprivate"
