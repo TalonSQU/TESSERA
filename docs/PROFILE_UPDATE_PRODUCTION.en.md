@@ -287,3 +287,13 @@ For the current user, run `python -B tools/tessera.py update --all --scope codex
 ### Deferred plan review
 
 For a staged update, `--defer-review` returns `WAITING_RESTART` and the fresh plan SHA-256. After the agreed client shutdown, the operator can repeat the same arguments with `--resume-review-sha256 <digest>` in place of `--defer-review`. The command rebuilds the plan and rejects a mismatch, including changes to observed refs or profile metadata and bytes covered by the plan. `REVIEW_REVALIDATED` confirms only the matching plan. Client shutdown, exclusivity and write permission remain unverified. Both modes require a staged update; `--apply` remains blocked. #159.
+
+### Historical copy file diagnostics
+
+`tools/profile_file_diagnostics.py` compares one installed copy with a separately acquired raw Git tree. Supply a trusted absolute gh path, two disjoint skill directories and independently verified ID, versions, tree SHA and source. For a floating copy add `--floating-ref main`.
+
+~~~powershell
+python -B tools/profile_file_diagnostics.py --gh <absolute-gh> --installed-skill <absolute-installed-skill> --raw-skill <absolute-raw-skill> --skill <id> --skill-version <version> --anchor-version <catalog-version> --recorded-tree <tree-sha> --source TalonSQU/TESSERA
+~~~
+
+The tool rechecks refs and file identities and reports classifications only for paths in the confirmed raw tree. Unexpected local files are never read and their names are omitted. An inventory failure blocks the report. Exit 0 means diagnostics were obtained and the decision remains BLOCKED. Lock ownership, write permission, exclusivity and atomicity remain unverified. #159.

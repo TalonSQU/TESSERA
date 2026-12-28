@@ -287,3 +287,13 @@ python -B tools/tessera.py update --scope codex-user --agents-root <absolute-.ag
 ### Отложенное повторное рассмотрение плана
 
 Для staged update флаг `--defer-review` возвращает `WAITING_RESTART` и SHA-256 свежего плана. После согласованного закрытия клиента оператор может повторить те же аргументы с `--resume-review-sha256 <digest>` вместо `--defer-review`. Команда заново строит план и отклоняет несовпадение, включая изменения наблюдаемых refs или данных профиля, охваченных планом. `REVIEW_REVALIDATED` подтверждает только совпадение плана. Закрытие клиента, эксклюзивность и право записи остаются неподтверждёнными. Оба режима доступны только для staged update; `--apply` по-прежнему блокируется. #159.
+
+### Диагностика файлов исторической копии
+
+`tools/profile_file_diagnostics.py` сравнивает одну установленную копию с отдельно полученным raw Git tree. Передай доверенный абсолютный путь к gh, пути к двум раздельным каталогам навыка и независимо проверенные ID, версии, tree SHA и источник. Для floating-копии добавь `--floating-ref main`.
+
+~~~powershell
+python -B tools/profile_file_diagnostics.py --gh <absolute-gh> --installed-skill <absolute-installed-skill> --raw-skill <absolute-raw-skill> --skill <id> --skill-version <version> --anchor-version <catalog-version> --recorded-tree <tree-sha> --source TalonSQU/TESSERA
+~~~
+
+Инструмент повторно сверяет refs и идентичности файлов, показывает классификацию только путей из подтверждённого raw tree. Неожиданные локальные файлы не читаются, их имена не выводятся. Отказ инвентаризации блокирует отчёт. Код 0 означает полученную диагностику, решение остаётся BLOCKED. Lock, право записи, эксклюзивность и атомарность не подтверждаются. #159.
