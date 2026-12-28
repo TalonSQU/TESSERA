@@ -168,14 +168,14 @@ def successful_ci(run_id, sha):
         profile = catalog_job_profile(git_text("show", sha + ":VERSION"))
     except CIEvidenceError:
         raise Blocked("CI_PROFILE_UNSUPPORTED") from None
-    require(profile in {"current", "sharded"}, "CI_PROFILE_UNSUPPORTED")
+    require(profile in {"current", "sharded", "sharded_snapshot"}, "CI_PROFILE_UNSUPPORTED")
     jobs = repo_api(route + "/jobs?filter=latest&per_page=100")
-    if profile == "sharded":
+    if profile in {"sharded", "sharded_snapshot"}:
         after = repo_api(route)
         expected = {"repository": REPO, "repository_id": REPO_ID, "run_id": run_id,
                     "commit_sha": sha, "branch": "main", "event": "push",
                     "pr_id": None, "pr_number": None, "base_sha": None}
-        review = review_current_ci(expected, run, jobs, after)
+        review = review_current_ci(expected, run, jobs, after, job_profile=profile)
         require(review["status"] == "CI_EVIDENCE_MATCH", "CI_REQUIRED_JOBS")
     else:
         # Keep the controller's existing exact six-job historical policy.
