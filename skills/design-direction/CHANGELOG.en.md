@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.13
+
+- Clarified the purpose for bilingual search.
+
 ## 0.0.12
 
 - Added optional PNG validation through Asset Pack.

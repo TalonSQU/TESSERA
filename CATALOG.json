@@ -29,14 +29,14 @@
     {
       "id": "design-direction",
       "path": "skills/design-direction",
-      "version": "0.0.12",
-      "ref": "refs/tags/design-direction/v0.0.12"
+      "version": "0.0.13",
+      "ref": "refs/tags/design-direction/v0.0.13"
     },
     {
       "id": "flow-parity",
       "path": "skills/flow-parity",
-      "version": "0.0.1",
-      "ref": "refs/tags/flow-parity/v0.0.1"
+      "version": "0.0.2",
+      "ref": "refs/tags/flow-parity/v0.0.2"
     },
     {
       "id": "integration-operations",
@@ -65,8 +65,8 @@
     {
       "id": "project-audit",
       "path": "skills/project-audit",
-      "version": "0.0.19",
-      "ref": "refs/tags/project-audit/v0.0.19"
+      "version": "0.0.20",
+      "ref": "refs/tags/project-audit/v0.0.20"
     },
     {
       "id": "project-bootstrap",
@@ -77,20 +77,20 @@
     {
       "id": "project-cleanup",
       "path": "skills/project-cleanup",
-      "version": "0.0.8",
-      "ref": "refs/tags/project-cleanup/v0.0.8"
+      "version": "0.0.9",
+      "ref": "refs/tags/project-cleanup/v0.0.9"
     },
     {
       "id": "real-asset-composer",
       "path": "skills/real-asset-composer",
-      "version": "0.0.1",
-      "ref": "refs/tags/real-asset-composer/v0.0.1"
+      "version": "0.0.2",
+      "ref": "refs/tags/real-asset-composer/v0.0.2"
     },
     {
       "id": "repository-workflow",
       "path": "skills/repository-workflow",
-      "version": "0.0.13",
-      "ref": "refs/tags/repository-workflow/v0.0.13"
+      "version": "0.0.14",
+      "ref": "refs/tags/repository-workflow/v0.0.14"
     }
   ]
 }

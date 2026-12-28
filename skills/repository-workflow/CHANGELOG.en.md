@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.14
+
+- Clarified the purpose for bilingual search.
+
 ## 0.0.13
 
 - Added deterministic coordination of research, audit, issues and synchronization with SHA and explicit grant checks. The planner does not execute actions.

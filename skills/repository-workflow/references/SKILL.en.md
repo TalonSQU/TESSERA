@@ -7,7 +7,7 @@
 For complex requests with multiple outcomes, use [stage coordination](COORDINATION.en.md). Define goals and permissions, then use `scripts/workflow_route.py` for one next step. Verify facts with native tools. Simple questions do not need this route.
 
 ## Goal
-Minimize idle time and complexity while preserving integration correctness. Local Git is a complete mode; GitHub is an optional profile, not a dependency. Do not build a replacement for GitHub. Prefer native project, Git, GitHub and agent features.
+Coordinate Git branches and pull requests, including merge conflict resolution and CI review. Minimize idle time while preserving integration correctness. Local Git is a complete mode; GitHub is optional. Prefer native project, Git, GitHub and agent features.
 
 ## Instructions
 1. Identify the selected project, authority, local Git, workspaces, branch, HEAD, uncommitted files, tasks, rules, tests and remote availability. If GitHub is absent or unavailable, continue locally; do not create a remote without permission.
