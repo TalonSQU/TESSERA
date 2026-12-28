@@ -291,6 +291,108 @@ class MigrationTests(unittest.TestCase):
         with self.assertRaisesRegex(CatalogError, "BATCH_INPUT"):
             profile_batch_apply.manifest(report)
 
+    def test_forward_review_binds_independent_plan_and_profile_scope(self):
+        report, before, incoming, _ = self.mixed_upgrade_lock_inputs()
+        raw = m.canonical(report)
+        result = m.review_forward_binding(raw, before, incoming,
+            expected_plan_sha256=report["plan_sha256"],
+            expected_profile_scope_sha256=report["profile_scope_sha256"])
+        self.assertEqual(result["status"], "FORWARD_REVIEW_BINDING_ONLY")
+        self.assertEqual(result["selected_count"], 3)
+        self.assertEqual(result["decision"], "BLOCKED")
+        self.assertFalse(result["apply_authorized"])
+        self.assertFalse(result["current_scope_rechecked"])
+        self.assertEqual(result["exclusive_access"], "NOT_VERIFIED")
+        for field, code in (("expected_plan_sha256", "UPGRADE_BIND_PLAN_DIGEST"),
+                            ("expected_profile_scope_sha256", "FORWARD_BIND_PROFILE_SCOPE")):
+            inputs = {"expected_plan_sha256": report["plan_sha256"],
+                      "expected_profile_scope_sha256": report["profile_scope_sha256"]}
+            inputs[field] = "0" * 64
+            with self.subTest(field=field), self.assertRaisesRegex(CatalogError, code):
+                m.review_forward_binding(raw, before, incoming, **inputs)
+
+        changed = self.seal_upgrade_report({**report, "profile_scope_sha256": "1" * 64})
+        with self.assertRaisesRegex(CatalogError, "UPGRADE_BIND_PLAN_DIGEST"):
+            m.review_forward_binding(m.canonical(changed), before, incoming,
+                expected_plan_sha256=report["plan_sha256"],
+                expected_profile_scope_sha256=report["profile_scope_sha256"])
+        with self.assertRaisesRegex(CatalogError, "FORWARD_BIND_PROFILE_SCOPE"):
+            m.review_forward_binding(m.canonical(changed), before, incoming,
+                expected_plan_sha256=changed["plan_sha256"],
+                expected_profile_scope_sha256=report["profile_scope_sha256"])
+        with self.assertRaises(CatalogError):
+            m.review_forward_binding(raw + b" ", before, incoming,
+                expected_plan_sha256=report["plan_sha256"],
+                expected_profile_scope_sha256=report["profile_scope_sha256"])
+        with self.assertRaises(CatalogError):
+            m.review_forward_binding(raw, before + b" ", incoming,
+                expected_plan_sha256=report["plan_sha256"],
+                expected_profile_scope_sha256=report["profile_scope_sha256"])
+
+    def test_cli_forward_binding_recomputes_and_never_authorizes(self):
+        self.add("alpha")
+        self.add("beta", floating=True, same=True)
+        args = self.cli_args()
+        before = (self.current / lock.NAME).read_bytes()
+        incoming = (self.incoming / lock.NAME).read_bytes()
+        code, stdout, stderr = self.cli_run(args)
+        self.assertEqual((code, stderr), (0, ""))
+        report = json.loads(stdout)
+        flags = ["--bind-forward-plan-sha256", report["plan_sha256"],
+                 "--bind-profile-scope-sha256", report["profile_scope_sha256"]]
+        code, stdout, stderr = self.cli_run(args + flags)
+        self.assertEqual((code, stderr), (0, ""))
+        result = json.loads(stdout)
+        self.assertEqual(result["status"], "FORWARD_REVIEW_BINDING_ONLY")
+        self.assertFalse(result["apply_authorized"])
+        self.assertFalse(result["current_scope_rechecked"])
+        self.assertEqual(result["decision"], "BLOCKED")
+        self.assertEqual((self.current / lock.NAME).read_bytes(), before)
+        self.assertEqual((self.incoming / lock.NAME).read_bytes(), incoming)
+        self.assertNotIn(str(self.root), stdout)
+        changed = flags.copy()
+        changed[1] = "0" * 64
+        code, stdout, stderr = self.cli_run(args + changed)
+        self.assertEqual((code, stdout), (2, ""))
+        self.assertIn("UPGRADE_BIND_PLAN_DIGEST", stderr)
+
+        with mock.patch.object(cli, "gh_transport") as transport, \
+             contextlib.redirect_stderr(io.StringIO()):
+            for invalid in (flags[:2], flags[2:], flags[:-1] + ["invalid"], flags + ["--apply"],
+                            flags + ["--defer-review"]):
+                with self.subTest(invalid=invalid):
+                    self.assertEqual(cli.main(args + invalid), 2)
+            transport.assert_not_called()
+
+    def test_forward_binding_rechecks_profile_root_identity_after_plan(self):
+        report, _, _, _ = self.mixed_upgrade_lock_inputs()
+        result = cli.historical_forward_binding(report, self.current, self.incoming,
+            plan_sha256=report["plan_sha256"], scope_sha256=report["profile_scope_sha256"])
+        self.assertTrue(result["profile_root_identity_rechecked"])
+        self.assertFalse(result["current_scope_rechecked"])
+        profile = self.current / "skills"
+        profile.rename(self.current / "retained-skills")
+        profile.mkdir()
+        with self.assertRaisesRegex(CatalogError, "FORWARD_PROFILE_ROOT_CHANGED"):
+            cli.historical_forward_binding(report, self.current, self.incoming,
+                plan_sha256=report["plan_sha256"], scope_sha256=report["profile_scope_sha256"])
+
+    def test_forward_binding_rechecks_skills_identity_independently(self):
+        report, _, _, _ = self.mixed_upgrade_lock_inputs()
+        skills = (self.current / "skills").lstat()
+        original_identity = m.identity
+
+        def changed_skills_identity(info):
+            value = original_identity(info)
+            if (info.st_dev, info.st_ino) == (skills.st_dev, skills.st_ino):
+                return (*value, "changed-skills-identity")
+            return value
+
+        # Simulate only the skills identity changing, keeping .agents unchanged.
+        with mock.patch.object(m, "identity", side_effect=changed_skills_identity):
+            with self.assertRaisesRegex(CatalogError, "FORWARD_PROFILE_ROOT_CHANGED"):
+                m.recheck_forward_profile_scope(self.current, report["profile_scope_sha256"])
+
     def test_upgrade_identity_negative_matrix(self):
         self.add("alpha")
         record = self.plan()["records"][0]

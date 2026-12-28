@@ -287,3 +287,25 @@ For the current user, run `python -B tools/tessera.py update --all --scope codex
 ### Deferred plan review
 
 For a staged update, `--defer-review` returns `WAITING_RESTART` and the fresh plan SHA-256. After the agreed client shutdown, the operator can repeat the same arguments with `--resume-review-sha256 <digest>` in place of `--defer-review`. The command rebuilds the plan and rejects a mismatch, including changes to observed refs or profile metadata and bytes covered by the plan. `REVIEW_REVALIDATED` confirms only the matching plan. Client shutdown, exclusivity and write permission remain unverified. Both modes require a staged update; `--apply` remains blocked. #159.
+
+### Historical copy file diagnostics
+
+`tools/profile_file_diagnostics.py` compares one installed copy with a separately acquired raw Git tree. Supply a trusted absolute gh path, two disjoint skill directories and independently verified ID, versions, tree SHA and source. For a floating copy add `--floating-ref main`.
+
+~~~powershell
+python -B tools/profile_file_diagnostics.py --gh <absolute-gh> --installed-skill <absolute-installed-skill> --raw-skill <absolute-raw-skill> --skill <id> --skill-version <version> --anchor-version <catalog-version> --recorded-tree <tree-sha> --source TalonSQU/TESSERA
+~~~
+
+The tool rechecks refs and file identities and reports classifications only for paths in the confirmed raw tree. Unexpected local files are never read and their names are omitted. An inventory failure blocks the report. Exit 0 means diagnostics were obtained and the decision remains BLOCKED. Lock ownership, write permission, exclusivity and atomicity remain unverified. #159.
+
+The report binds results to the observed ref, commit, tag object, tree and historical anchor. `declared_source` is supplied by the caller. For SKILL.md, HEADER_EQUIVALENT means the parsed fields and normalized body agree, including tracking metadata. It cannot establish byte equality or absence of local formatting edits. Other MATCH results compare bytes.
+
+When the name matches and tracking metadata is absent, inventory returns UPDATE_UNTRACKED_METADATA and BLOCKED. This does not establish skill provenance. Such a copy needs a separately authorized migration path that preserves local edits.
+
+For a copy without tracking metadata, use `--untracked` with an independently selected historical tag candidate. All files, including SKILL.md, are compared byte for byte with that candidate. A match does not establish installation provenance. This mode cannot be combined with `--floating-ref`; the decision remains BLOCKED.
+
+In `--untracked` mode, `--anchor-version` is an annotated catalog Git tag version containing CATALOG.json. The tool resolves its tag and the skill tag independently and checks the tree. Use the canonical source TalonSQU/TESSERA. The installed copy's origin remains NOT_VERIFIED.
+
+Tree verification reads the supplied raw directory before confirming its Git identity. Supply only a separate clean raw copy. The restriction on reading unexpected files applies to the installed directory.
+
+After reobserving tags, the tool enumerates both trees again and compares the bytes of known public files. It does not open unexpected files during this recheck. Sequential observations cannot provide an atomic snapshot or exclude concurrent changes between checks.

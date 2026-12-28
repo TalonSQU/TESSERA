@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.2.33
+
+- Added profile file diagnostics and UP02 update-plan binding checks without write authorization.
+
 ## 0.2.32
 
 - Split mandatory SkillSpector and NVIDIA checks into separate jobs and improved catalog installation failure diagnostics.
