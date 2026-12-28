@@ -84,11 +84,11 @@ class SkillSpectorContainerTests(unittest.TestCase):
             self.assertEqual(run.returncode, 0)
 
     def test_attach_timeout_is_redacted_and_not_retried(self):
-        invoke = mock.Mock(side_effect=subprocess.TimeoutExpired(["synthetic-private-command"], 240))
+        invoke = mock.Mock(side_effect=subprocess.TimeoutExpired(["synthetic-private-command"], 360))
         with self.assertRaises(RuntimeError) as caught:
             c.attach(invoke, "fixture", pathlib.Path("/fixture"))
         self.assertEqual(c.safe_error(caught.exception), "SP_DOCKER_ATTACH_TIMEOUT")
-        invoke.assert_called_once_with(["start", "--attach", "fixture"], pathlib.Path("/fixture"), 240)
+        invoke.assert_called_once_with(["start", "--attach", "fixture"], pathlib.Path("/fixture"), 360)
         self.assertNotIn("synthetic-private-command", c.safe_error(caught.exception))
 
     def test_attach_success(self):

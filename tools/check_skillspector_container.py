@@ -19,6 +19,9 @@ from check_nvidia_tier1 import NAME, require
 from check_official_local_install import fixture_env, InstallCheckError
 from check_skillspector_review import VERSION, MAX_REPORT, summary
 
+# Bounded headroom after a confirmed 240-second attach timeout in CI.
+ATTACH_TIMEOUT = 360
+
 # Actual accepted CI 45468107315 distribution inventory, including venv pip.
 VERSIONS = {"annotated-doc":"0.0.4","annotated-types":"0.7.0","anthropic":"0.112.0","anyio":"4.15.1","boto3":"1.43.37","botocore":"1.43.37","certifi":"2026.10.23","cffi":"2.0.0","charset-normalizer":"3.4.7","click":"8.4.2","cryptography":"50.0.2","distro":"1.9.0","docstring-parser":"0.18.0","google-auth":"2.57.1","h11":"0.16.0","httpcore":"1.0.9","httpx":"0.28.1","idna":"3.18","jiter":"0.15.0","jmespath":"1.1.0","jsonpatch":"1.33","jsonpointer":"3.1.1","langchain-anthropic":"1.4.7","langchain-aws":"1.6.1","langchain-core":"1.4.8","langchain-openai":"1.3.3","langchain-protocol":"0.0.18","langgraph":"1.2.20","langgraph-checkpoint":"4.3.1","langgraph-prebuilt":"1.1.0","langgraph-sdk":"0.4.10","langsmith":"0.9.1","markdown-it-py":"4.2.0","mdurl":"0.1.2","numpy":"2.5.0","openai":"2.44.0","orjson":"3.11.9","ormsgpack":"1.13.0","packaging":"26.2","pip":"26.2.2","pyasn1":"0.6.5","pyasn1-modules":"0.4.2","pycparser":"3.0","pydantic":"2.13.4","pydantic-core":"2.46.4","pygments":"2.20.0","python-dateutil":"2.9.0.post0","pywhatwgurl":"0.1.1","pyyaml":"6.0.3","regex":"2026.5.9","requests":"2.34.2","requests-toolbelt":"1.0.0","rich":"15.0.0","s3transfer":"0.19.0","shellingham":"1.5.4","six":"1.17.0","skillspector":"2.13.7","sniffio":"1.3.1","tenacity":"9.1.4","tiktoken":"0.13.0","tqdm":"4.68.3","tree-sitter":"0.25.2","tree-sitter-bash":"0.25.1","tree-sitter-javascript":"0.25.0","tree-sitter-typescript":"0.23.2","typer":"0.23.2","typing-extensions":"4.16.0","typing-inspection":"0.4.2","urllib3":"2.8.0","uuid-utils":"0.16.2","websockets":"15.0.1","xxhash":"3.7.1","yara-python":"4.5.4","zstandard":"0.25.0"}
 MODULES = ("check_skillspector_container.py", "check_skillspector_review.py",
@@ -172,7 +175,7 @@ def worker_main():
 def attach(invoke, name, home):
     """Report an attach timeout without exposing command or scanner output."""
     try:
-        return invoke(["start", "--attach", name], home, 240)
+        return invoke(["start", "--attach", name], home, ATTACH_TIMEOUT)
     except subprocess.TimeoutExpired as exc:
         raise InstallCheckError("SP_DOCKER_ATTACH_TIMEOUT") from exc
 
