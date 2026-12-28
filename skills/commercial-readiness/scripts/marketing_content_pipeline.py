@@ -14,7 +14,7 @@ HASH = re.compile(r"[a-f0-9]{64}\Z")
 STAMP = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z\Z")
 STAGES = ("PREPARE", "VERIFY", "APPROVE", "PUBLISH")
 EXTRA = {"PREPARE": set(), "VERIFY": {"evidence"},
-         "APPROVE": {"decision", "evidence_sha256"}, "PUBLISH": {"approval_sha256"}}
+         "APPROVE": {"decision", "verification_sha256"}, "PUBLISH": {"approval_sha256"}}
 
 
 def fields(row, required):
@@ -112,8 +112,8 @@ def evaluate(data):
         elif stage == "APPROVE":
             if event["decision"] not in ("APPROVED", "REJECTED", "UNKNOWN"):
                 raise ValueError("invalid decision")
-            if event["evidence_sha256"] is not None:
-                digest(event["evidence_sha256"])
+            if event["verification_sha256"] is not None:
+                digest(event["verification_sha256"])
         elif stage == "PUBLISH" and event["approval_sha256"] is not None:
             digest(event["approval_sha256"])
         if item not in expected:
@@ -153,9 +153,8 @@ def evaluate(data):
             elif stage == "APPROVE":
                 if event["decision"] != "APPROVED":
                     finding(item, "APPROVAL_MISSING", stage)
-                if verified is None or event["evidence_sha256"] != canonical_digest(
-                        sorted(verified["evidence"], key=lambda r: r["claim"])):
-                    finding(item, "EVIDENCE_NOT_BOUND", stage)
+                if verified is None or event["verification_sha256"] != canonical_digest(verified):
+                    finding(item, "VERIFICATION_NOT_BOUND", stage)
             elif stage == "PUBLISH":
                 if approved is None or event["approval_sha256"] != canonical_digest(approved):
                     finding(item, "APPROVAL_NOT_BOUND", stage)

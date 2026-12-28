@@ -24,7 +24,8 @@ def fixture():
          "actor": "reviewer", "content_sha256": "b" * 64, "evidence": evidence},
         {"item": "card", "stage": "APPROVE", "at": "2026-12-28T10:02:00Z",
          "actor": "owner", "content_sha256": "b" * 64, "decision": "APPROVED",
-         "evidence_sha256": digest(evidence)}]
+         "verification_sha256": None}]
+    events[2]["verification_sha256"] = digest(events[1])
     events.append({"item": "card", "stage": "PUBLISH", "at": "2026-12-28T10:03:00Z",
                    "actor": "publisher", "content_sha256": "b" * 64,
                    "approval_sha256": digest(events[2])})
@@ -46,7 +47,7 @@ class PipelineTests(unittest.TestCase):
         data["events"][1]["evidence"].append(
             {"claim": "stock", "source": "catalog", "source_sha256": "c" * 64,
              "verdict": "VERIFIED"})
-        data["events"][2]["evidence_sha256"] = digest(data["events"][1]["evidence"])
+        data["events"][2]["verification_sha256"] = digest(data["events"][1])
         data["events"][3]["approval_sha256"] = digest(data["events"][2])
         report = check.evaluate(data)
         self.assertEqual(report["status"], "INCOMPLETE_RECORDED")
@@ -58,7 +59,7 @@ class PipelineTests(unittest.TestCase):
         data["events"].pop()
         report = check.evaluate(data)
         codes = {f["code"] for f in report["findings"]}
-        self.assertTrue({"CLAIM_COVERAGE", "MISSING_STAGE", "EVIDENCE_NOT_BOUND"} <= codes)
+        self.assertTrue({"CLAIM_COVERAGE", "MISSING_STAGE", "VERIFICATION_NOT_BOUND"} <= codes)
 
     def test_changed_content_and_approval_are_not_bound(self):
         data = fixture()
@@ -66,6 +67,15 @@ class PipelineTests(unittest.TestCase):
         data["events"][3]["approval_sha256"] = "e" * 64
         codes = {f["code"] for f in check.evaluate(data)["findings"]}
         self.assertTrue({"CONTENT_NOT_BOUND", "APPROVAL_NOT_BOUND"} <= codes)
+
+    def test_verification_actor_and_time_are_bound_to_approval(self):
+        for field, value in (("actor", "other-reviewer"), ("at", "2026-12-28T10:01:30Z")):
+            with self.subTest(field=field):
+                data = fixture()
+                data["reviewers"].append("other-reviewer")
+                data["events"][1][field] = value
+                codes = {f["code"] for f in check.evaluate(data)["findings"]}
+                self.assertIn("VERIFICATION_NOT_BOUND", codes)
 
     def test_actor_verdict_and_order_are_checked(self):
         data = fixture()
