@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.2.41
+
+- Added safe hosted Codex probe phase diagnostics.
+
 ## 0.2.40
 
 - Added owner release handoff review.
