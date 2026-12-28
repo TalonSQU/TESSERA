@@ -26,4 +26,6 @@ For declared cohort revenue and contribution use `scripts/revenue_snapshot.py` a
 
 For multi-stage sales funnels use `scripts/sales_funnel.py` and [SALES_FUNNEL](SALES_FUNNEL.en.md). Check units, stage definitions, period and follow-up. Rate differences do not establish causal effects.
 
+For revenue scenarios use `scripts/revenue_scenarios.py` and [REVENUE_SCENARIOS](REVENUE_SCENARIOS.en.md). Check demand and capacity constraints and unit-cost assumptions.
+
 For commercial process automation, specify each step's input, owner, transition, output and failure. Check the links with FlowParity when available. For external integrations use Integration Operations and independent readback. Never automatically repeat a write after an uncertain response. If those skills are unavailable, check the same conditions with the project's tests.
