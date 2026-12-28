@@ -6,6 +6,8 @@ Status: owner approved the semi-automatic standard on 2026-12-09; TESSERA refere
 
 ## Mandatory contract
 
+Ordinary public release preparation requires an annotated `X.Y.99` tag in the target commit's history. The next `X.(Y+1).0` uses the preceding `X.Y.99`; `(X+1).0.0` uses `X.99.99`. Intermediate microtags do not start a release. An explicit manual owner request may select an earlier exact tag. All CI and artifact checks and separate owner publication confirmation remain required.
+
 1. **Explicit release decision.** A verified release intent change in a protected PR, not arbitrary issue/comment text, any push or any tag. Microversions without publication intent remain tags only. Bind a current release to accepted post-merge HEAD and exact tag; bind an earlier release to explicit SHA, tag object and CI run.
 2. **Acceptance.** Exact main SHA, workflow identity, push event, required jobs, latest outcome, annotated tag and VERSION match. Refuse missing or ambiguous evidence, changed main/ref or unverified environment. Never weaken branch/tag protection or scanners.
 3. **Build.** Separate job/workflow on the verified tag; project-specific build matrix and artifacts. Pinned actions/dependencies, SHA-256, reproducibility where the project supports it, manifest and attestation of exact source-ref/commit and signer. Never execute PR artifacts in a privileged workflow.

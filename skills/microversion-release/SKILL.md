@@ -14,6 +14,8 @@ compatibility: Agent Skills, Git; Python 3 для вспомогательных
 
 [**Русский — оригинал**](SKILL.md) | [English — перевод](references/SKILL.en.md)
 
+Для плана публичного выпуска используй [RELEASE_GATE](references/RELEASE_GATE.md). Обычный выпуск требует тега `X.X.99`; явный ручной запрос владельца привязывается к точному тегу и сохраняет все проверки публикации.
+
 ## Назначение и требования
 
 Процедура для Agent Skills-совместимых агентов. Установка — [INTEGRATION.md](references/INTEGRATION.md).

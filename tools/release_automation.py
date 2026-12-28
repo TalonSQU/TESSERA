@@ -24,6 +24,7 @@ from build_catalog_package import package_bytes
 from verify_catalog_package import verify
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from core.release_ci import CIEvidenceError, catalog_job_profile, review_current_ci, validate_ci_evidence
+from core.release_milestone import required_milestone
 
 REPO = "TalonSQU/TESSERA"
 REPO_ID = 1469133234
@@ -119,14 +120,15 @@ def parse_intent(raw):
     require(isinstance(raw, dict), "INTENT_TYPE")
     mode = raw.get("mode")
     fields = {"schema_version", "mode", "version", "prepare"}
-    if mode == "existing-tag":
+    if mode in ("existing-tag", "manual-existing-tag"):
         fields |= {"commit", "tag_object", "ci_run_id"}
-    require(mode in ("existing-tag", "current") and set(raw) == fields
-            and type(raw["schema_version"]) is int and raw["schema_version"] == 2
+    require(mode in ("existing-tag", "current", "manual-existing-tag") and set(raw) == fields
+            and type(raw["schema_version"]) is int
+            and raw["schema_version"] == (3 if mode == "manual-existing-tag" else 2)
             and raw["prepare"] is True
             and isinstance(raw["version"], str) and VERSION.fullmatch(raw["version"]),
             "INTENT_SCHEMA")
-    if mode == "existing-tag":
+    if mode in ("existing-tag", "manual-existing-tag"):
         require(all(isinstance(raw[k], str) and SHA.fullmatch(raw[k])
                     for k in ("commit", "tag_object"))
                 and type(raw["ci_run_id"]) is int and raw["ci_run_id"] > 0,
@@ -239,8 +241,32 @@ def verify_tag(tag, commit, expected_object=None):
     return obj["sha"]
 
 
+def verify_milestone(version, target_commit, *, fetch=False):
+    tag = required_milestone(version)
+    require(tag is not None, "RELEASE_BEFORE_99")
+    ref = repo_api("git/ref/tags/" + tag)
+    obj = ref.get("object", {})
+    require(ref.get("ref") == "refs/tags/" + tag and obj.get("type") == "tag"
+            and isinstance(obj.get("sha"), str) and SHA.fullmatch(obj["sha"]), "MILESTONE_TAG")
+    annotation = repo_api("git/tags/" + obj["sha"])
+    commit = annotation.get("object", {}).get("sha")
+    require(annotation.get("object", {}).get("type") == "commit"
+            and isinstance(commit, str) and SHA.fullmatch(commit), "MILESTONE_TAG")
+    if fetch:
+        subprocess.run(git_command("fetch", "--no-tags", "origin", "refs/tags/" + tag + ":refs/tags/" + tag),
+                       check=True, capture_output=True, timeout=60, env=child_env())
+    verify_tag(tag, commit, obj["sha"])
+    require(git_text("show", commit + ":VERSION") == tag[1:], "MILESTONE_VERSION")
+    ancestor = subprocess.run(git_command("merge-base", "--is-ancestor", commit, target_commit),
+                              capture_output=True, timeout=30, env=child_env())
+    require(ancestor.returncode == 0, "MILESTONE_NOT_ANCESTOR")
+    return {"tag": tag, "commit": commit, "tag_object": obj["sha"]}
+
+
 def target(*, wait=False):
     controller, intent = control_context()
+    manual = intent["mode"] == "manual-existing-tag"
+    require(manual or required_milestone(intent["version"]) is not None, "RELEASE_BEFORE_99")
     control_run = find_current_ci(controller, wait=wait)
     commit = intent.get("commit", controller)
     run_id = intent.get("ci_run_id", control_run)
@@ -248,6 +274,8 @@ def target(*, wait=False):
     subprocess.run(["git", "merge-base", "--is-ancestor", commit, controller],
                    check=True, capture_output=True, timeout=30, env=child_env())
     version = intent["version"]
+    if not manual:
+        verify_milestone(version, commit, fetch=True)
     tag = "v" + version
     require(git_text("show", commit + ":VERSION") == version, "VERSION_MISMATCH")
     # New tags can be created after initial checkout. Fetch without credentials
@@ -444,6 +472,8 @@ def verify_owner_context(receipt):
             and intent.get("ci_run_id", receipt["control_ci"]) == receipt["ci"]
             and git_text("show", receipt["commit"] + ":VERSION") == receipt["version"],
             "OWNER_INTENT")
+    if intent["mode"] != "manual-existing-tag":
+        verify_milestone(receipt["version"], receipt["commit"])
     require(find_current_ci(receipt["controller"], wait=False) == receipt["control_ci"],
             "OWNER_CONTROL_CI")
     successful_ci(receipt["ci"], receipt["commit"])
