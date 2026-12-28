@@ -19,3 +19,5 @@ For declared conversion comparisons use `scripts/conversion_snapshot.py` and [CO
 For competitor observations, local search and commercial copy use [CLAIMS](CLAIMS.en.md) and the existing Deep Research citation map.
 
 For catalog enrichment, compare attributes and image rights against an independent variant inventory with `scripts/catalog_enrichment.py`. See [CATALOG](CATALOG.en.md).
+
+For declared cohort revenue and contribution use `scripts/revenue_snapshot.py` and [REVENUE](REVENUE.en.md). Check refunds, costs and comparability separately.
