@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.2.28
+
+- Recorded the network helper working-directory fix in #302.
+
 ## 0.2.27
 
 - Added a tested example for commercial claims and local search.
