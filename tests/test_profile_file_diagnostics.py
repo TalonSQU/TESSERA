@@ -1,5 +1,6 @@
 """Read-only historical file diagnostics never expose unexpected local names."""
 import pathlib
+import os
 import sys
 import tempfile
 import unittest
@@ -101,6 +102,92 @@ class FileDiagnosticsTests(unittest.TestCase):
 
         observe.calls = 0
         with mock.patch.object(diag, "observe_historical_pin", side_effect=lambda *a, **k: observe()), \
+             mock.patch.object(diag, "verify_repository", return_value=diag.REPO_ID):
+            with self.assertRaises(ValueError):
+                diag.diagnose(None, self.installed, self.raw, skill="alpha",
+                              skill_version="0.0.1", anchor_version="0.1.0",
+                              recorded_tree=self.tree, source=diag.REPO)
+
+    def test_new_private_entry_with_restored_directory_time_blocks(self):
+        (self.installed / "private-secret-name.txt").unlink()
+        calls = 0
+
+        def observe(*args, **kwargs):
+            nonlocal calls
+            calls += 1
+            if calls == 2:
+                before = self.installed.stat()
+                (self.installed / "new-private.txt").write_bytes(b"private")
+                os.utime(self.installed, ns=(before.st_atime_ns, before.st_mtime_ns))
+            return self.observed
+
+        with mock.patch.object(diag, "observe_historical_pin", side_effect=observe), \
+             mock.patch.object(diag, "verify_repository", return_value=diag.REPO_ID):
+            with self.assertRaises(ValueError):
+                diag.diagnose(None, self.installed, self.raw, skill="alpha",
+                              skill_version="0.0.1", anchor_version="0.1.0",
+                              recorded_tree=self.tree, source=diag.REPO)
+
+    def test_public_bytes_with_restored_file_time_block(self):
+        path = self.installed / "public.txt"
+        path.write_bytes(b"public")
+        calls = 0
+
+        def observe(*args, **kwargs):
+            nonlocal calls
+            calls += 1
+            if calls == 2:
+                before = path.stat()
+                path.write_bytes(b"edited")
+                os.utime(path, ns=(before.st_atime_ns, before.st_mtime_ns))
+            return self.observed
+
+        with mock.patch.object(diag, "observe_historical_pin", side_effect=observe), \
+             mock.patch.object(diag, "verify_repository", return_value=diag.REPO_ID):
+            with self.assertRaises(ValueError):
+                diag.diagnose(None, self.installed, self.raw, skill="alpha",
+                              skill_version="0.0.1", anchor_version="0.1.0",
+                              recorded_tree=self.tree, source=diag.REPO)
+
+    def test_raw_new_entry_is_not_opened_on_recheck(self):
+        calls = 0
+        read = diag.read_file
+
+        def guarded(path, *args, **kwargs):
+            self.assertNotEqual(path.name, "new-private.txt")
+            return read(path, *args, **kwargs)
+
+        def observe(*args, **kwargs):
+            nonlocal calls
+            calls += 1
+            if calls == 2:
+                before = self.raw.stat()
+                (self.raw / "new-private.txt").write_bytes(b"private")
+                os.utime(self.raw, ns=(before.st_atime_ns, before.st_mtime_ns))
+            return self.observed
+
+        with mock.patch.object(diag, "observe_historical_pin", side_effect=observe), \
+             mock.patch.object(diag, "verify_repository", return_value=diag.REPO_ID), \
+             mock.patch.object(diag, "read_file", side_effect=guarded):
+            with self.assertRaises(ValueError):
+                diag.diagnose(None, self.installed, self.raw, skill="alpha",
+                              skill_version="0.0.1", anchor_version="0.1.0",
+                              recorded_tree=self.tree, source=diag.REPO)
+
+    def test_raw_bytes_with_restored_file_time_block(self):
+        path = self.raw / "public.txt"
+        calls = 0
+
+        def observe(*args, **kwargs):
+            nonlocal calls
+            calls += 1
+            if calls == 2:
+                before = path.stat()
+                path.write_bytes(b"edited")
+                os.utime(path, ns=(before.st_atime_ns, before.st_mtime_ns))
+            return self.observed
+
+        with mock.patch.object(diag, "observe_historical_pin", side_effect=observe), \
              mock.patch.object(diag, "verify_repository", return_value=diag.REPO_ID):
             with self.assertRaises(ValueError):
                 diag.diagnose(None, self.installed, self.raw, skill="alpha",

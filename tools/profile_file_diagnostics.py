@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import pathlib
 import stat
@@ -60,6 +61,7 @@ def diagnose(get, installed, raw, *, skill, skill_version, anchor_version, recor
     require((v, tree) == (skill_version, recorded_tree), "DIAGNOSTIC_RAW_TREE")
     local_rows = inventory(installed, budget)
     files = {}
+    local_hashes = {}
     for name in sorted(captured):
         info = local_rows.get(name)
         original = raw_rows[name]
@@ -72,6 +74,7 @@ def diagnose(get, installed, raw, *, skill, skill_version, anchor_version, recor
         else:
             recheck_ancestors(installed, installed / name, local_rows)
             data = read_file(installed / name, info, budget)
+            local_hashes[name] = hashlib.sha256(data).digest()
             if name == "SKILL.md" and not untracked:
                 try:
                     _compare_known_header(captured[name], data, row, source=source,
@@ -93,6 +96,23 @@ def diagnose(get, installed, raw, *, skill, skill_version, anchor_version, recor
             and verify_repository(get) == REPO_ID, "DIAGNOSTIC_REF_CHANGED")
     require([identity(metadata(ordinary_root(p))) for p in roots] == root_ids,
             "DIAGNOSTIC_ROOT_CHANGED")
+    # Timestamps can be restored on Windows. Re-enumerate before reading
+    # anything, then compare bytes only for previously confirmed public paths.
+    # These sequential observations still cannot exclude concurrent writers.
+    for root, first_rows in ((raw, raw_rows), (installed, local_rows)):
+        current_rows = inventory(root, budget)
+        require(set(current_rows) == set(first_rows)
+                and all(identity(current_rows[name]) == identity(info)
+                        for name, info in first_rows.items()), "DIAGNOSTIC_TREE_CHANGED")
+    for root, rows, names, expected in (
+            (raw, raw_rows, captured, lambda name, data: data == captured[name]),
+            (installed, local_rows, local_hashes,
+             lambda name, data: hashlib.sha256(data).digest() == local_hashes[name])):
+        for name in sorted(names):
+            budget.check()
+            recheck_ancestors(root, root / name, rows)
+            require(expected(name, read_file(root / name, rows[name], budget)),
+                    "DIAGNOSTIC_BYTES_CHANGED")
     recheck_tree(raw, raw_rows, budget)
     recheck_tree(installed, local_rows, budget)
     return {"schema_version": 1, "status": "HISTORICAL_FILE_DIAGNOSTIC_ONLY",

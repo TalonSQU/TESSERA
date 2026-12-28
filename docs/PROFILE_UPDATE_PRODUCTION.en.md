@@ -307,3 +307,5 @@ For a copy without tracking metadata, use `--untracked` with an independently se
 In `--untracked` mode, `--anchor-version` is an annotated catalog Git tag version containing CATALOG.json. The tool resolves its tag and the skill tag independently and checks the tree. Use the canonical source TalonSQU/TESSERA. The installed copy's origin remains NOT_VERIFIED.
 
 Tree verification reads the supplied raw directory before confirming its Git identity. Supply only a separate clean raw copy. The restriction on reading unexpected files applies to the installed directory.
+
+After reobserving tags, the tool enumerates both trees again and compares the bytes of known public files. It does not open unexpected files during this recheck. Sequential observations cannot provide an atomic snapshot or exclude concurrent changes between checks.
