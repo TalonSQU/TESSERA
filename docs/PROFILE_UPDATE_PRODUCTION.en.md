@@ -305,3 +305,5 @@ When the name matches and tracking metadata is absent, inventory returns UPDATE_
 For a copy without tracking metadata, use `--untracked` with an independently selected historical tag candidate. All files, including SKILL.md, are compared byte for byte with that candidate. A match does not establish installation provenance. This mode cannot be combined with `--floating-ref`; the decision remains BLOCKED.
 
 In `--untracked` mode, `--anchor-version` is a published catalog version containing CATALOG.json. The tool resolves its tag and the skill tag independently and checks the tree. Use the canonical source TalonSQU/TESSERA. The installed copy's origin remains NOT_VERIFIED.
+
+Tree verification reads the supplied raw directory before confirming its Git identity. Supply only a separate clean raw copy. The restriction on reading unexpected files applies to the installed directory.
