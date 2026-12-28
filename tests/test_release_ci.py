@@ -113,7 +113,7 @@ class CIEvidenceTests(unittest.TestCase):
                 ("0.1.19", "current"), ("0.1.20", "sharded"), ("0.1.48", "sharded"),
                 ("0.2.5", "sharded"), ("0.2.6", "sharded_snapshot"),
                 ("0.2.30", "sharded_snapshot"), ("0.2.31", "sharded_snapshot"), ("0.2.32", "nvidia_parallel"),
-                ("0.2.33", "nvidia_parallel"), ("0.2.34", "four_shard_parallel"), ("1.0.0", "four_shard_parallel")):
+                ("0.2.33", "nvidia_parallel"), ("0.2.34", "four_shard_parallel"), ("0.2.37", "four_shard_parallel"), ("0.2.38", "windows_parallel"), ("1.0.0", "windows_parallel")):
             self.assertEqual(release_ci.catalog_job_profile(version), profile)
 
     def test_invalid_catalog_version(self):

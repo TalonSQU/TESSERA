@@ -31,9 +31,12 @@ JOB_PROFILES["sharded_snapshot"] = JOB_PROFILES["sharded"] + ("history_ref_snaps
 JOB_PROFILES["scanner_parallel"] = JOB_PROFILES["sharded_snapshot"] + ("skillspector_checks",)
 JOB_PROFILES["nvidia_parallel"] = JOB_PROFILES["scanner_parallel"] + ("integrated_nvidia_checks",)
 JOB_PROFILES["four_shard_parallel"] = JOB_PROFILES["nvidia_parallel"] + ("history_shard_2", "history_shard_3")
-STRICT_PROFILES = frozenset({"sharded", "sharded_snapshot", "scanner_parallel", "nvidia_parallel", "four_shard_parallel"})
+JOB_PROFILES["windows_parallel"] = JOB_PROFILES["four_shard_parallel"] + ("windows_unit_checks",)
+STRICT_PROFILES = frozenset({"sharded", "sharded_snapshot", "scanner_parallel", "nvidia_parallel", "four_shard_parallel", "windows_parallel"})
 # First integrated four-shard catalog version.
 FOUR_SHARD_PROFILE_FROM = (0, 2, 34)
+# First integrated Windows parallel catalog version.
+WINDOWS_PARALLEL_PROFILE_FROM = (0, 2, 38)
 # Candidate boundary. Align with the first integrated VERSION before acceptance.
 SCANNER_PROFILE_FROM = (0, 2, 32)
 TESSERA_REPOSITORY = "TalonSQU/TESSERA"
@@ -52,6 +55,8 @@ def catalog_job_profile(version: str) -> str:
     major, minor, patch = map(int, version.split("."))
     if minor > 99:
         raise CIEvidenceError("CI_CATALOG_VERSION_INVALID")
+    if (major, minor, patch) >= WINDOWS_PARALLEL_PROFILE_FROM:
+        return "windows_parallel"
     if (major, minor, patch) >= FOUR_SHARD_PROFILE_FROM:
         return "four_shard_parallel"
     if (major, minor, patch) >= SCANNER_PROFILE_FROM:
@@ -170,7 +175,8 @@ def validate_ci_evidence(
         jobs = []
     # Never infer the required checks from jobs present in the API response.
     required_jobs = JOB_PROFILES[job_profile]
-    known_profile = "four_shard_parallel" if job_profile == "four_shard_parallel" else "nvidia_parallel"
+    known_profile = ("windows_parallel" if job_profile == "windows_parallel" else
+                     "four_shard_parallel" if job_profile == "four_shard_parallel" else "nvidia_parallel")
     known_jobs = set(JOB_PROFILES[known_profile] if repository == TESSERA_REPOSITORY
                      or job_profile in STRICT_PROFILES else JOB_PROFILES["current"])
     if job_profile in STRICT_PROFILES and len(jobs) != len(required_jobs):
@@ -294,6 +300,7 @@ def review_current_ci(expect, before, jobs_data, after, *, job_profile="sharded"
                     "scanner_parallel": "SCANNER_PARALLEL_EXPLICIT",
                     "nvidia_parallel": "NVIDIA_PARALLEL_EXPLICIT",
                     "four_shard_parallel": "FOUR_SHARD_PARALLEL_EXPLICIT",
+                    "windows_parallel": "WINDOWS_PARALLEL_EXPLICIT",
                 }[job_profile],
                 "write_authorized": False, "merge_authorized": False,
                 "tag_verified": False, "release_readiness": "NOT_VERIFIED",

@@ -61,7 +61,7 @@ class WorkflowSecurityTests(unittest.TestCase):
 
     def test_parallel_gate_requires_all_jobs(self):
         for old, new in (
-                ("needs: [catalog_checks, skillspector_checks, integrated_nvidia_checks, history_checks, source_secret_checks, windows_skill_checks]", "needs: [catalog_checks, history_checks, source_secret_checks]"),
+                ("needs: [catalog_checks, skillspector_checks, integrated_nvidia_checks, history_checks, source_secret_checks, windows_skill_checks, windows_unit_checks]", "needs: [catalog_checks, history_checks, source_secret_checks]"),
                 ("if: ${{ always() }}", "if: ${{ success() }}"),
                 ('test "$HISTORY_RESULT" = success', 'echo ignored'),
                 ('test "$SOURCE_RESULT" = success', 'echo ignored'),
@@ -94,7 +94,7 @@ class WorkflowSecurityTests(unittest.TestCase):
         gate = WORKFLOW.split("\n  validate:\n", 1)[1].split("\n  tag_microversion:", 1)[0]
         script = textwrap.dedent(gate.split("        run: |\n", 1)[1])
         names = ("CATALOG_RESULT", "SCANNER_RESULT", "NVIDIA_RESULT", "HISTORY_RESULT",
-                 "SOURCE_RESULT", "WINDOWS_RESULT")
+                 "SOURCE_RESULT", "WINDOWS_RESULT", "WINDOWS_UNIT_RESULT")
         success = dict.fromkeys(names, "success")
         result = subprocess.run(["bash", "-c", script], env={**os.environ, **success},
                                 capture_output=True, timeout=10)

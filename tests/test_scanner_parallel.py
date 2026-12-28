@@ -16,12 +16,12 @@ class ScannerParallelTests(unittest.TestCase):
         for key, block in zip(blocks[1::2], blocks[2::2], strict=True):
             display = re.search(r"(?m)^    name: (.+)$", block)
             names.add(display.group(1) if display else key)
-        self.assertEqual(set(ci.JOB_PROFILES["four_shard_parallel"]), names)
+        self.assertEqual(set(ci.JOB_PROFILES["windows_parallel"]), names)
 
     def test_version_boundary(self):
         self.assertEqual(ci.catalog_job_profile("0.2.31"), "sharded_snapshot")
         self.assertEqual(ci.catalog_job_profile("0.2.32"), "nvidia_parallel")
-        self.assertEqual(ci.catalog_job_profile("0.3.0"), "four_shard_parallel")
+        self.assertEqual(ci.catalog_job_profile("0.3.0"), "windows_parallel")
         self.assertEqual(len(ci.JOB_PROFILES["scanner_parallel"]), 10)
         self.assertEqual(len(ci.JOB_PROFILES["nvidia_parallel"]), 11)
         self.assertEqual(len(ci.JOB_PROFILES["four_shard_parallel"]), 13)

@@ -784,8 +784,6 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Запустить тесты всех навыков на Windows
         run: python -B tools/run_skill_tests.py
-      - name: Запустить полный unit suite каталога на Windows
-        run: python -B -m unittest discover -s tests -v
       - name: Проверить реальные pins и lockfile на Windows
         shell: pwsh
         env:
@@ -810,9 +808,36 @@ jobs:
             Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction Stop
           }
 
+  windows_unit_checks:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Получить исходники для Windows
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 (node24)
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Настроить Python 3.14
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0 (node24)
+        with:
+          python-version: '3.14'
+      - name: Проверить точный SHA и среду Windows
+        shell: pwsh
+        env:
+          CHECKED_SHA: ${{ github.sha }}
+        run: |
+          $actual = git rev-parse HEAD
+          if ($LASTEXITCODE -ne 0 -or $actual -ne $env:CHECKED_SHA) { throw 'SHA mismatch' }
+          python -B -c "import sys; assert sys.platform == 'win32' and sys.version_info[:2] == (3,14); print(sys.version)"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Запустить полный unit suite каталога на Windows
+        run: python -B -m unittest discover -s tests -v
+
   validate:
     name: validate
-    needs: [catalog_checks, skillspector_checks, integrated_nvidia_checks, history_checks, source_secret_checks, windows_skill_checks]
+    needs: [catalog_checks, skillspector_checks, integrated_nvidia_checks, history_checks, source_secret_checks, windows_skill_checks, windows_unit_checks]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 2
@@ -825,6 +850,7 @@ jobs:
           HISTORY_RESULT: ${{ needs.history_checks.result }}
           SOURCE_RESULT: ${{ needs.source_secret_checks.result }}
           WINDOWS_RESULT: ${{ needs.windows_skill_checks.result }}
+          WINDOWS_UNIT_RESULT: ${{ needs.windows_unit_checks.result }}
         shell: bash
         run: |
           set -euo pipefail
@@ -834,6 +860,7 @@ jobs:
           test "$HISTORY_RESULT" = success
           test "$SOURCE_RESULT" = success
           test "$WINDOWS_RESULT" = success
+          test "$WINDOWS_UNIT_RESULT" = success
 
   tag_microversion:
     name: Создать аннотированный тег проверенной версии

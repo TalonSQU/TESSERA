@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.2.38
+
+- Split mandatory Windows checks into two independent jobs.
+
 ## 0.2.37
 
 - Improved bilingual skill search and rejection of unrelated queries.
