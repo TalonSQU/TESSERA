@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.2.21
+
+- Added catalog-based order amount reconciliation to Commercial Readiness.
+
 ## 0.2.20
 
 - Recorded the network helper working-directory fix in #302.
