@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | [English](CHANGELOG.en.md)
 
+## 0.0.2
+
+- Added offline order amount reconciliation against a catalog snapshot.
+
 ## 0.0.1
 
 - Added checks for declared store readiness evidence.

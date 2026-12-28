@@ -7,3 +7,5 @@
 3. For supplied JSON run `python scripts/check_readiness.py --input <snapshot.json>`. See [CHECK](CHECK.en.md). The check assesses declared evidence only.
 4. Test the buyer journey and negative cases in an authorized test environment. Reuse Design Direction, Project Audit and Customer Value Assessment where applicable.
 5. Report prioritized findings with evidence, consequence, fix and recheck. Never invent sales, prices or guarantees. Real payments and publication require separate permission.
+
+For amount reconciliation use `scripts/pricing_integrity.py` with separate catalog and order snapshots. See [PRICING](PRICING.en.md) for the contract and limits. Matching amounts do not authenticate prices or authorize discounts.
