@@ -377,6 +377,22 @@ class MigrationTests(unittest.TestCase):
             cli.historical_forward_binding(report, self.current, self.incoming,
                 plan_sha256=report["plan_sha256"], scope_sha256=report["profile_scope_sha256"])
 
+    def test_forward_binding_rechecks_skills_identity_independently(self):
+        report, _, _, _ = self.mixed_upgrade_lock_inputs()
+        skills = (self.current / "skills").lstat()
+        original_identity = m.identity
+
+        def changed_skills_identity(info):
+            value = original_identity(info)
+            if (info.st_dev, info.st_ino) == (skills.st_dev, skills.st_ino):
+                return (*value, "changed-skills-identity")
+            return value
+
+        # Simulate only the skills identity changing, keeping .agents unchanged.
+        with mock.patch.object(m, "identity", side_effect=changed_skills_identity):
+            with self.assertRaisesRegex(CatalogError, "FORWARD_PROFILE_ROOT_CHANGED"):
+                m.recheck_forward_profile_scope(self.current, report["profile_scope_sha256"])
+
     def test_upgrade_identity_negative_matrix(self):
         self.add("alpha")
         record = self.plan()["records"][0]
