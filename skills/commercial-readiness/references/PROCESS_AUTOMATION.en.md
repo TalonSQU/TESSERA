@@ -8,6 +8,8 @@ Pass JSON to stdin of `python -B scripts/process_automation.py` from the skill d
 
 The check detects missing or extra steps, cycles, invalid input links and declared permission mismatches for step, resource and action. Reads permit up to three retries on failure. Writes forbid automatic retries. Specify a distinct idempotency key, stopping on failure, reconciliation on uncertainty and a readback procedure for the same resource with a separately declared read permission. Independently check state and authority before another write.
 
+Each permission binds `process`, `owner`, `step`, `resource` and `action`. Readback requires the same process and owner. If a used scope has both `APPROVED` and `DENIED` or `UNKNOWN`, the check blocks regardless of record order. Other scopes cannot authorize this step.
+
 Exit 0 means `PLAN_REVIEWABLE`, exit 1 means `BLOCKED`, and exit 2 means invalid input. Limits are 64 KiB, 32 steps and 64 grants. The status establishes consistency of the supplied plan. The script does not verify actual permissions, idempotency, readback procedure correctness or execution. It does not run processes or authorize writes. Check behavior and recovery in an authorized test environment.
 
 Self-testing uses the synthetic example and negative cases in `tests/test_process_automation.py`. Real execution and client activation require separate evidence.
@@ -64,6 +66,8 @@ Self-testing uses the synthetic example and negative cases in `tests/test_proces
   "grants": [
     {
       "id": "read-orders",
+      "process": "order-review",
+      "owner": "sales",
       "step": "inspect",
       "resource": "orders",
       "action": "READ",
@@ -71,6 +75,8 @@ Self-testing uses the synthetic example and negative cases in `tests/test_proces
     },
     {
       "id": "write-orders",
+      "process": "order-review",
+      "owner": "sales",
       "step": "update",
       "resource": "orders",
       "action": "WRITE",
@@ -78,6 +84,8 @@ Self-testing uses the synthetic example and negative cases in `tests/test_proces
     },
     {
       "id": "readback-orders",
+      "process": "order-review",
+      "owner": "sales",
       "step": "update",
       "resource": "orders",
       "action": "READ",

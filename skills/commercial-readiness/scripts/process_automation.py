@@ -32,14 +32,16 @@ def evaluate(data):
     require(bool(expected), "EXPECTED_STEPS")
     require(type(data["steps"]) is list and len(data["steps"]) <= MAX_STEPS, "STEPS")
     require(type(data["grants"]) is list and len(data["grants"]) <= MAX_STEPS * 2, "GRANTS")
-    grants = {}
+    grants, scopes = {}, {}
     for grant in data["grants"]:
-        fields(grant, ("id", "step", "resource", "action", "status"))
-        for key in ("id", "step", "resource"):
+        fields(grant, ("id", "process", "owner", "step", "resource", "action", "status"))
+        for key in ("id", "process", "owner", "step", "resource"):
             identifier(grant[key])
         require(grant["id"] not in grants and grant["action"] in ("READ", "WRITE")
                 and grant["status"] in ("APPROVED", "UNKNOWN", "DENIED"), "GRANT")
         grants[grant["id"]] = grant
+        scope = tuple(grant[key] for key in ("process", "owner", "step", "resource", "action"))
+        scopes.setdefault(scope, set()).add(grant["status"])
     steps, outputs = {}, set()
     for step in data["steps"]:
         fields(step, ("id", "owner", "depends_on", "input_from", "output", "action", "resource", "grant_ref",
@@ -69,8 +71,13 @@ def evaluate(data):
 
     def authorized(ref, step, resource, action):
         grant = grants.get(ref)
-        return (grant is not None and grant["step"] == step and grant["resource"] == resource
-                and grant["action"] == action and grant["status"] == "APPROVED")
+        scope = (data["process"], steps[step]["owner"], step, resource, action)
+        statuses = scopes.get(scope, set())
+        if "APPROVED" in statuses and statuses != {"APPROVED"}:
+            block("GRANT_CONFLICT", step)
+        return (grant is not None and tuple(grant[key] for key in
+                ("process", "owner", "step", "resource", "action")) == scope
+                and grant["status"] == "APPROVED" and statuses == {"APPROVED"})
 
     for name in sorted(expected - set(steps)):
         block("MISSING_STEP", name)

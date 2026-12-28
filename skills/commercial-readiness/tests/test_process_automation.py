@@ -18,7 +18,8 @@ def example():
              "output": "updated-order", "action": "WRITE", "resource": "orders", "grant_ref": "write-orders",
              "retry_limit": 0, "on_failure": "STOP", "on_uncertain": "RECONCILE", "idempotency_key": "order-update",
              "readback": {"resource": "orders", "procedure": "read-order", "grant_ref": "readback-orders"}}
-    grants = [{"id": name, "step": step, "resource": "orders", "action": action, "status": "APPROVED"}
+    grants = [{"id": name, "process": "order-review", "owner": "sales", "step": step,
+               "resource": "orders", "action": action, "status": "APPROVED"}
               for name, step, action in (("read-orders", "inspect", "READ"), ("write-orders", "update", "WRITE"),
                                          ("readback-orders", "update", "READ"))]
     return {"schema_version": 1, "process": "order-review", "trigger": "manual-request",
@@ -70,7 +71,7 @@ class ProcessAutomationTests(unittest.TestCase):
                  "readback": {"resource": "orders", "procedure": "read-order", "grant_ref": "notify-read"}}
         data["steps"].append(write)
         data["expected_steps"].append("notify")
-        data["grants"].extend({"id": ref, "step": "notify", "resource": "orders", "action": action,
+        data["grants"].extend({"id": ref, "process": "order-review", "owner": "sales", "step": "notify", "resource": "orders", "action": action,
                                "status": "APPROVED"} for ref, action in (("notify-write", "WRITE"), ("notify-read", "READ")))
         self.assertEqual(check.evaluate(data)["status"], "BLOCKED")
         write["idempotency_key"] = "notify-order"
@@ -85,3 +86,38 @@ class ProcessAutomationTests(unittest.TestCase):
             samples.append(json.loads(blocks[0]))
         self.assertEqual(samples[0], samples[1])
         self.assertEqual(check.evaluate(samples[0])["status"], "PLAN_REVIEWABLE")
+
+    def test_conflicting_grants_block_in_either_order(self):
+        for status in ("DENIED", "UNKNOWN"):
+            for reverse in (False, True):
+                data = example()
+                conflict = {**data["grants"][1], "id": "conflict", "status": status}
+                data["grants"].append(conflict)
+                if reverse:
+                    data["grants"].reverse()
+                with self.subTest(status=status, reverse=reverse):
+                    result = check.evaluate(data)
+                    self.assertEqual(result["status"], "BLOCKED")
+                    self.assertIn({"code": "GRANT_CONFLICT", "step": "update"}, result["findings"])
+
+    def test_conflicting_readback_permission_blocks(self):
+        data = example()
+        data["grants"].append({**data["grants"][2], "id": "readback-denied", "status": "DENIED"})
+        result = check.evaluate(data)
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertIn({"code": "WRITE_READBACK_NOT_SCOPED", "step": "update"}, result["findings"])
+
+    def test_owner_and_process_bind_actions_and_readback(self):
+        for index in (0, 1, 2):
+            for field in ("owner", "process"):
+                data = example()
+                data["grants"][index][field] = "other"
+                with self.subTest(index=index, field=field):
+                    self.assertEqual(check.evaluate(data)["status"], "BLOCKED")
+
+    def test_unrelated_scopes_do_not_conflict(self):
+        for field in ("owner", "process", "step", "resource"):
+            data = example()
+            data["grants"].append({**data["grants"][1], "id": "unrelated", field: "other", "status": "DENIED"})
+            with self.subTest(field=field):
+                self.assertEqual(check.evaluate(data)["status"], "PLAN_REVIEWABLE")
