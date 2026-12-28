@@ -87,7 +87,7 @@ Optional offline interface from a trusted checkout: `python -B core/release_ci.p
 
 ## Parallel SkillSpector
 
-In the historical 0.1.20–0.2.5 range, sharded requires eight jobs. From 0.2.6, sharded_snapshot also requires history_ref_snapshot. At SCANNER_PROFILE_FROM, scanner_parallel adds skillspector_checks, for ten jobs. The exact commit’s root VERSION selects the profile. A missing or skipped job, changed SHA or attempt blocks acceptance. Run/jobs/run checks and required validate remain in place. For offline review, pass review-current --catalog-version <VERSION> to core/release_ci.py. Obtain the version independently from the trusted commit. Without the argument the interface retains the historical sharded contract. The new layout requires live CI.
+In the historical 0.1.20–0.2.5 range, sharded requires eight jobs. From 0.2.6, sharded_snapshot also requires history_ref_snapshot. The integrated candidate sets SCANNER_PROFILE_FROM to 0.2.32 because 0.2.31 retains the nine-job profile. At that boundary, scanner_parallel adds skillspector_checks, for ten jobs. The exact commit’s root VERSION selects the profile. A missing or skipped job, changed SHA or attempt blocks acceptance. Run/jobs/run checks and required validate remain in place. For offline review, pass review-current --catalog-version <VERSION> to core/release_ci.py. Obtain the version independently from the trusted commit. Without the argument the interface retains the historical sharded contract. The new layout requires live CI.
 
 Read-only review of GitHub run 52271581649 for 90f5a9ba290d9a73524848c8432e98af095d1c53 returned CI_EVIDENCE_MATCH, 9/9 jobs for sharded_snapshot. This does not verify the new scanner_parallel layout.
 

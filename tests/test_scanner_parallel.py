@@ -19,8 +19,8 @@ class ScannerParallelTests(unittest.TestCase):
         self.assertEqual(set(ci.JOB_PROFILES["scanner_parallel"]), names)
 
     def test_version_boundary(self):
-        self.assertEqual(ci.catalog_job_profile("0.2.30"), "sharded_snapshot")
-        self.assertEqual(ci.catalog_job_profile("0.2.31"), "scanner_parallel")
+        self.assertEqual(ci.catalog_job_profile("0.2.31"), "sharded_snapshot")
+        self.assertEqual(ci.catalog_job_profile("0.2.32"), "scanner_parallel")
         self.assertEqual(ci.catalog_job_profile("0.3.0"), "scanner_parallel")
 
     def test_new_profile_requires_scanner_and_exact_identity(self):
@@ -61,13 +61,13 @@ class ScannerParallelTests(unittest.TestCase):
                                      request_json=transport, job_profile="scanner_parallel")
         self.assertEqual(report["ci_status"], "PASS")
         self.assertEqual(transport.call_count, 3)
-        with patch.object(release, "git_text", return_value="0.2.31"), \
+        with patch.object(release, "git_text", return_value="0.2.32"), \
              patch.object(release, "repo_api", side_effect=[run, jobs, copy.deepcopy(run)]) as api:
             self.assertEqual(release.successful_ci(e["run_id"], e["commit_sha"]), run)
             self.assertEqual(api.call_count, 3)
         jobs["jobs"] = [j for j in jobs["jobs"] if j["name"] != "skillspector_checks"]
         jobs["total_count"] -= 1
-        with patch.object(release, "git_text", return_value="0.2.31"), \
+        with patch.object(release, "git_text", return_value="0.2.32"), \
              patch.object(release, "repo_api", side_effect=[run, jobs, copy.deepcopy(run)]):
             with self.assertRaisesRegex(release.Blocked, "CI_REQUIRED_JOBS"):
                 release.successful_ci(e["run_id"], e["commit_sha"])
@@ -91,7 +91,7 @@ class ScannerParallelTests(unittest.TestCase):
         raw = json.dumps(dict(expect=e, before=run, jobs=jobs, after=run)).encode()
         command = [sys.executable, "-B", str(Path(ci.__file__)), "review-current"]
         self.assertEqual(subprocess.run(command, input=raw, capture_output=True).returncode, 2)
-        result = subprocess.run(command + ["--catalog-version", "0.2.31"],
+        result = subprocess.run(command + ["--catalog-version", "0.2.32"],
                                 input=raw, capture_output=True)
         self.assertEqual(result.returncode, 0)
         self.assertEqual(json.loads(result.stdout)["policy"], "SCANNER_PARALLEL_EXPLICIT")

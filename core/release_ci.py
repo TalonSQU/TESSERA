@@ -31,7 +31,7 @@ JOB_PROFILES["sharded_snapshot"] = JOB_PROFILES["sharded"] + ("history_ref_snaps
 JOB_PROFILES["scanner_parallel"] = JOB_PROFILES["sharded_snapshot"] + ("skillspector_checks",)
 STRICT_PROFILES = frozenset({"sharded", "sharded_snapshot", "scanner_parallel"})
 # Candidate boundary. Align with the first integrated VERSION before acceptance.
-SCANNER_PROFILE_FROM = (0, 2, 31)
+SCANNER_PROFILE_FROM = (0, 2, 32)
 TESSERA_REPOSITORY = "TalonSQU/TESSERA"
 TESSERA_REPOSITORY_ID = 1469133234
 CATALOG_VERSION = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\Z")
