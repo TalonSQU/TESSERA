@@ -10,7 +10,7 @@ For supplied Python source, optionally use `scripts/python_stub_analysis.py` und
 Optionally reconcile declared requirement links with Evidence Core using `scripts/requirement_trace.py` ([contract](REQUIREMENT_TRACE.en.md)). A declared link does not prove implementation.
 
 ## Goal
-Establish the actual state of the selected project: what is implemented, verified and still missing. An audit does not authorize modification or publication. Report length does not establish completeness.
+Audit project architecture, acceptance evidence and implementation to establish what is verified and still missing. An audit does not authorize modification or publication. Report length does not establish completeness.
 
 ## Mode
 - FAST — initial diagnosis; not a full audit.

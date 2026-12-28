@@ -3,6 +3,7 @@
 [Русский — оригинал](../SKILL.md) | **English — translation**
 
 ## Goal
+Inventory and plan safe removal of generated temporary project files, caches and old builds.
 Minimize physical storage and unnecessary objects without losing functionality, reproducibility, development speed or recovery. A smaller project is not more important than safety.
 
 **First release 0.1.0 boundary:** read-only inventory, classification and planning only. Do not delete, quarantine, move, perform Git/GitHub cleanup or change configuration in real projects. Owner approval of a plan does not expand this boundary; execution is deferred, PC03 only in a separate disposable trial.

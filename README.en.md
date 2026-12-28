@@ -43,11 +43,11 @@ for details and limitations.
 | [Microversion Release](skills/microversion-release/README.en.md) | Microversions, mandatory annotated release tags, portable use across agents | 0.0.15 — milestone .99 and manual release request checks |
 | [Naming Studio](skills/naming-studio/README.en.md) | Naming, technical identifiers and supplied-snapshot collision screening | 0.0.1 — candidate; external availability and native unverified |
 | [Photo Collage Print](skills/photo-collage-print/README.en.md) | Original-photo collages, DPI, SHA-256 and offline export | 0.0.11 — candidate; visual and printer acceptance pending |
-| [Project Audit](skills/project-audit/README.en.md) | Evidence-based audit, inventory, semantics and per-file coverage reconciliation | 0.0.18 — candidate; no automatic fixes |
+| [Project Audit](skills/project-audit/README.en.md) | Evidence-based audit, inventory, semantics and per-file coverage reconciliation | 0.0.19 — candidate; no automatic fixes |
 | [Real Asset Composer](skills/real-asset-composer/README.en.md) | Exact cropping and rotation of RGB sources with pixel verification | 0.0.1 — candidate; visual acceptance separate |
 | [Repository Workflow](skills/repository-workflow/README.en.md) | Local Git and GitHub, independent tasks, CI, integration, technical debt and ScopeAnchor | 0.0.13 — candidate; portable continuation, task contract, origin and coverage diagnostics, gh pilot |
-| [Project Bootstrap](skills/project-bootstrap/README.en.md) | Requirements, create-only planning and a verifiable MVP | 0.0.1 — candidate; actual agent acceptance pending |
-| [Project Cleanup](skills/project-cleanup/README.en.md) | Inventory, safe local/GitHub cleanup, growth control | 0.0.7 — candidate; inventory, REVIEW plan and recovery manifest comparison |
+| [Project Bootstrap](skills/project-bootstrap/README.en.md) | Requirements, create-only planning and a verifiable MVP | 0.0.2 — candidate; actual agent acceptance pending |
+| [Project Cleanup](skills/project-cleanup/README.en.md) | Inventory, safe local/GitHub cleanup, growth control | 0.0.8 — candidate; inventory, REVIEW plan and recovery manifest comparison |
 
 The table matches the current CATALOG.json; four historical pins are retained and FlowParity, Design Direction, Integration Operations, Deep Research, Project Bootstrap, Customer Value Assessment, Naming Studio and Capability Discovery are added. [FlowParity migration](https://github.com/TalonSQU/TESSERA/blob/main/docs/FLOWPARITY_MIGRATION.en.md): TESSERA is canonical, separate pilot replaced with normal owner use; source repository retired by the owner (owner report + API 404, #203 closed). Published Release v0.1.1 does not include the eight new skills. Microversion Release has documentation-only changes; Project Audit adds an optional semantic adapter. Client trials refer to the historical v0.0.133 baseline. Use new pins only after CI and annotated tags are verified. [Historical pins and SHAs](https://github.com/TalonSQU/TESSERA/blob/v0.1.1/docs/AGENT_PILOT.en.md).
 
@@ -71,10 +71,12 @@ Search the local catalog without installing anything or making network requests
 
 ```bash
 python -B tools/catalog_index.py search "аудит проекта" --limit 3
+python -B tools/catalog_index.py search "audit project architecture risks" --limit 3
 python -B tools/catalog_index.py search project-audit --limit 1 --json
 ```
 
-Search matches query words against skill names and descriptions. JSON includes
+Search matches query words against skill names, descriptions and available English
+translations. JSON includes
 the catalog pin, local source version and matched words. Results help select a
 skill and do not establish provenance or installation authority.
 

@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.2.37
+
+- Improved bilingual skill search and rejection of unrelated queries.
+
 ## 0.2.36
 
 - Added verifiable commercial content, sales funnel, revenue and automation scenarios.

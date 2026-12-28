@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.19
+
+- Clarified the English purpose for bilingual search.
+
 ## 0.0.18 — Added requirement link checks
 
 - Validate declared links and preserve Evidence Core states; hash the links. #160.

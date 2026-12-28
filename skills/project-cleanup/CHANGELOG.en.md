@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.8
+
+- Clarified the English purpose for bilingual search.
+
 ## 0.0.7
 
 - Added read-only PC04, no deletion authority. #126.

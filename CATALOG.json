@@ -65,20 +65,20 @@
     {
       "id": "project-audit",
       "path": "skills/project-audit",
-      "version": "0.0.18",
-      "ref": "refs/tags/project-audit/v0.0.18"
+      "version": "0.0.19",
+      "ref": "refs/tags/project-audit/v0.0.19"
     },
     {
       "id": "project-bootstrap",
       "path": "skills/project-bootstrap",
-      "version": "0.0.1",
-      "ref": "refs/tags/project-bootstrap/v0.0.1"
+      "version": "0.0.2",
+      "ref": "refs/tags/project-bootstrap/v0.0.2"
     },
     {
       "id": "project-cleanup",
       "path": "skills/project-cleanup",
-      "version": "0.0.7",
-      "ref": "refs/tags/project-cleanup/v0.0.7"
+      "version": "0.0.8",
+      "ref": "refs/tags/project-cleanup/v0.0.8"
     },
     {
       "id": "real-asset-composer",

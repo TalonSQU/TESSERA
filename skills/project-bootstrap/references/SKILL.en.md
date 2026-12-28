@@ -2,6 +2,10 @@
 
 [Русский — оригинал](../SKILL.md) | **English — translation**
 
+## Purpose
+
+Create a minimal application or product foundation from requirements, with a safe file plan and a verifiable MVP. Extend an existing project only within authorized scope.
+
 1. Recover supplied requirements, decisions, design and research; do not ask for known information again. Identify NEW or EXTENSION, target runtime, user, useful result, write scope and independent acceptance criteria. Unknown critical input or authority → BLOCKED; label draft assumptions. For an existing project without an approved extension use Project Audit / Repository Workflow; do not reinitialize Git.
 2. For material choices compare suitable existing solutions and stacks against requirements, support, resources, security, licenses and cost. Reuse Deep Research, the existing register, Naming Studio and Design Direction if available; do not assume unfinished components are available. Do not impose a language or template. Preserve the rationale and rejected alternatives.
 3. Define minimal architecture: input → processing → result, data contract, trust boundaries, errors and recovery, tests. Prepare a short dependency queue, minimal documentation and real run criteria. If microversioning applies, the initial version is 0.0.0. For VITRA prepare a declared PLANNED model and update it when observed traces exist; do not simulate runtime.
