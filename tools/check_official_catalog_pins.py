@@ -44,6 +44,36 @@ QUALITY_SKILL_VERSION = "0.0.13"
 QUALITY_SKILL_COMMIT = "99128263d2b3d1202be6be5b4a93c49d02ea23ca"
 QUALITY_SKILL_TAG = "9b13ebae325118d9380a01c9686159fc995f1b2e"
 QUALITY_SKILL_TREE = "ace52b82525bf0541ed7aa5e3efd19fc61873aeb"
+INSTALL_FIXTURES = frozenset({"CURRENT_CATALOG", "PREVIOUS_SKILL", "COLLISION",
+                              "RELEASE_CATALOG", "QUALITY_PILOT"})
+
+
+def install_failure_context(fixture, row, result):
+    """Return only fixed fixture, public skill and reported file categories."""
+    require(fixture in INSTALL_FIXTURES and result.returncode != 0, "CATALOG_INSTALL_CONTEXT")
+    failure = gh_failure_code("CATALOG_LIVE_INSTALL", result)
+    kind = "NOT_REPORTED"
+    stderr = result.stderr
+    if isinstance(stderr, bytes) and len(stderr) <= 65536:
+        stderr = stderr.decode("ascii", errors="replace")
+    if failure.endswith("_PHASE_REPORTED_BLOB"):
+        kind = "UNCLASSIFIED"
+        if isinstance(stderr, str) and len(stderr) <= 65536:
+            paths = re.findall(r"could not fetch ([^:\r\n]{1,512}): could not fetch blob:", stderr)
+            kinds = set()
+            for path in paths:
+                if path == "SKILL.md" or path.endswith("/SKILL.md"):
+                    kinds.add("ENTRY")
+                elif "/references/" in "/" + path:
+                    kinds.add("REFERENCE")
+                elif "/scripts/" in "/" + path:
+                    kinds.add("SCRIPT")
+                else:
+                    kinds.add("OTHER")
+            if len(kinds) == 1:
+                kind = kinds.pop()
+    return {"fixture": fixture, "skill": row.get("id") if row.get("id") in NAMES else "OTHER",
+            "failure": failure, "blob_kind": kind}
 
 
 def encoded(resolution):
@@ -249,7 +279,7 @@ def accept(repo, cli, token, *, windows_ci=False, observe_quota=False):
         def gh(home, env, *args):
             return run_command(subprocess.run, [str(cli), *args], cwd=home, env=env)
 
-        def install(home, env, dest, resolution):
+        def install(home, env, dest, resolution, fixture):
             ver = gh(home, env, "version")
             require(ver.returncode == 0 and bool(re.match(
                 r"^gh version " + re.escape(VERSION) + r" \(", ver.stdout)),
@@ -258,7 +288,10 @@ def accept(repo, cli, token, *, windows_ci=False, observe_quota=False):
                 safe_destination(dest, row["id"])
                 result = gh(home, env, "skill", "install", REPO, row["path"],
                             "--pin", row["ref"], "--dir", str(dest))
-                require(result.returncode == 0, gh_failure_code("CATALOG_LIVE_INSTALL", result))
+                if result.returncode != 0:
+                    context = install_failure_context(fixture, row, result)
+                    print("GH_INSTALL_CONTEXT: " + json.dumps(context, sort_keys=True), file=sys.stderr)
+                    raise CatalogError(context["failure"])
             result = gh(home, env, "skill", "list", "--dir", str(dest),
                         "--json", "skillName,sourceURL,version,pinned,path")
             require(result.returncode == 0, "CATALOG_LIVE_LIST")
@@ -280,8 +313,8 @@ def accept(repo, cli, token, *, windows_ci=False, observe_quota=False):
         # The old fixture is an actual user-scope layout in a disposable HOME.
         stage = temp / "stage"
         baseline = pathlib.Path(old_env["HOME"]) / ".agents" / "skills"
-        lock = install(new_home, env, stage, new)
-        old_lock = install(old_home, old_env, baseline, old)
+        lock = install(new_home, env, stage, new, "CURRENT_CATALOG")
+        old_lock = install(old_home, old_env, baseline, old, "PREVIOUS_SKILL")
         new_json, old_json = encoded(new), encoded(old)
         verify(raw, stage, new_json, require_repo_id=True)
         verify(old_raw, baseline, old_json, require_repo_id=True)
@@ -454,7 +487,7 @@ def accept(repo, cli, token, *, windows_ci=False, observe_quota=False):
                 and prior["lock_sha256"] == hashlib.sha256(old_lock_before).hexdigest(),
                 "CATALOG_COLLISION_PRECONDITION")
         other_destination = temp / "same-home-other-dir"
-        collision_lock = install(old_home, old_env, other_destination, collision_resolution)
+        collision_lock = install(old_home, old_env, other_destination, collision_resolution, "COLLISION")
         require(collision_lock == old_lock
                 and old_lock.read_bytes() != old_lock_before
                 and lock.read_bytes() == other_lock_before,
@@ -488,7 +521,7 @@ def accept(repo, cli, token, *, windows_ci=False, observe_quota=False):
                 "CATALOG_RELEASE_BASELINE")
         release_raw, release_stage = temp / "release-raw", temp / "release-stage"
         export_raw(repo, release_env, release_raw, release)
-        release_lock = install(release_home, release_env, release_stage, release)
+        release_lock = install(release_home, release_env, release_stage, release, "RELEASE_CATALOG")
         verify(release_raw, release_stage, encoded(release), require_repo_id=True)
         same_trees = (repo / "VERSION").read_text(encoding="utf-8").strip() == "0.1.0"
         if same_trees:
@@ -529,7 +562,7 @@ def accept(repo, cli, token, *, windows_ci=False, observe_quota=False):
         prepare_raw(gh_transport(cli, env=quality_env, cwd=quality_home), pinned, quality_api)
         require(tree_fingerprint(quality_api / UPDATED) == tree_fingerprint(quality_raw / UPDATED),
                 "QUALITY_PILOT_API_GIT_PARITY")
-        quality_lock = install(quality_home, quality_env, quality_stage, pinned)
+        quality_lock = install(quality_home, quality_env, quality_stage, pinned, "QUALITY_PILOT")
         proof = verify(quality_raw, quality_stage, encoded(pinned), require_repo_id=True)
         require(verify(quality_api, quality_stage, encoded(pinned),
                        require_repo_id=True)["skills"] == proof["skills"],
