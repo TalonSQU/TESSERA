@@ -220,15 +220,6 @@ jobs:
           python -m venv "$RUNNER_TEMP/skillspector"
           "$RUNNER_TEMP/skillspector/bin/python" -m pip --isolated install --disable-pip-version-check --no-cache-dir --only-binary=:all: --require-hashes -r "$RUNNER_TEMP/skillspector-requirements.txt"
           "$RUNNER_TEMP/skillspector/bin/python" -m pip check
-      - name: Проверить навыки через SkillSpector без LLM
-        shell: bash
-        run: |
-          set -euo pipefail
-          umask 077
-          python tools/check_skillspector_review.py --repo . --cli "$RUNNER_TEMP/skillspector/bin/skillspector" > "$RUNNER_TEMP/skillspector-host.jsonl"
-      - name: Сопоставить изолированный SkillSpector с проверкой хоста
-        run: python tools/check_skillspector_container.py --repo . --packages "$RUNNER_TEMP/skillspector/lib/python3.13/site-packages" --host-report "$RUNNER_TEMP/skillspector-host.jsonl"
-
       - name: Проверить CVE и лицензии зависимостей skills-ref
         run: python tools/check_dependency_review.py --locked tools/skills-ref-requirements.txt --source-commit 83021e2be457a9b6679148719c1f6074f0ad975e
       - name: Установить закреплённый Semgrep в отдельное окружение
@@ -251,6 +242,72 @@ jobs:
       - name: Проверить Go build metadata, CVE и лицензии gh и Gitleaks
         run: python tools/check_go_dependency_review.py --gh "$RUNNER_TEMP/gh_2.106.1_linux_amd64/bin/gh" --gitleaks "$RUNNER_TEMP/gitleaks-8.30.1" --gh-archive "$RUNNER_TEMP/gh_2.106.1_linux_amd64.tar.gz" --gitleaks-archive "$RUNNER_TEMP/gitleaks_8.30.1_linux_x64.tar.gz"
 
+
+  skillspector_checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Получить исходники и историю Git
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 (node24)
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Настроить Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0 (node24)
+        with:
+          python-version: '3.13'
+      - name: Проверить точный SHA кандидата
+        env:
+          CHECKED_SHA: ${{ github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$CHECKED_SHA"
+      - name: Проверить живой Linux Docker preflight
+        run: python tools/check_docker_preflight.py
+
+      - name: Установить закреплённый NVIDIA SkillEvaluator Tier 1 в отдельное окружение
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/nvidia-tier1"
+          "$RUNNER_TEMP/nvidia-tier1/bin/python" -m pip --isolated install --disable-pip-version-check --no-cache-dir --only-binary=:all: --require-hashes -r tools/nvidia-tier1-requirements.txt
+          "$RUNNER_TEMP/nvidia-tier1/bin/python" -m pip check
+      - name: Получить закреплённый источник SkillSpector 2.13.7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 (node24)
+        with:
+          repository: NVIDIA/SkillSpector
+          ref: c323ad4c43e3c8f2de051572cc25b2711d11e648
+          path: .external/skillspector
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Скачать официальный SkillSpector wheel без установки
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          curl --fail --location --silent --show-error --retry 2 --connect-timeout 10 --max-time 120 \
+            --proto '=https' --proto-redir '=https' --output "$RUNNER_TEMP/skillspector-2.13.7-py3-none-any.whl" \
+            https://github.com/NVIDIA/SkillSpector/releases/download/v2.13.7/skillspector-2.13.7-py3-none-any.whl
+      - name: Сверить SkillSpector wheel с исходниками до установки
+        run: python -B tools/check_skillspector_wheel.py --wheel "$RUNNER_TEMP/skillspector-2.13.7-py3-none-any.whl" --source .external/skillspector
+      - name: Установить SkillSpector из закреплённых wheel в отдельное окружение
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C .external/skillspector rev-parse HEAD)" = "c323ad4c43e3c8f2de051572cc25b2711d11e648"
+          "$RUNNER_TEMP/nvidia-tier1/bin/uv" export --project .external/skillspector --frozen --offline --no-default-groups --no-emit-project --format requirements-txt --output-file "$RUNNER_TEMP/skillspector-requirements.txt"
+          printf '\n%s\n' "skillspector @ file://$RUNNER_TEMP/skillspector-2.13.7-py3-none-any.whl --hash=sha256:e2356aa11f0d484f789543f25da6208fe2408641c8b16e7b59bc6600c5c39ffb" >> "$RUNNER_TEMP/skillspector-requirements.txt"
+          python -m venv "$RUNNER_TEMP/skillspector"
+          "$RUNNER_TEMP/skillspector/bin/python" -m pip --isolated install --disable-pip-version-check --no-cache-dir --only-binary=:all: --require-hashes -r "$RUNNER_TEMP/skillspector-requirements.txt"
+          "$RUNNER_TEMP/skillspector/bin/python" -m pip check
+      - name: Проверить навыки через SkillSpector без LLM
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          python tools/check_skillspector_review.py --repo . --cli "$RUNNER_TEMP/skillspector/bin/skillspector" > "$RUNNER_TEMP/skillspector-host.jsonl"
+      - name: Сопоставить изолированный SkillSpector с проверкой хоста
+        run: python tools/check_skillspector_container.py --repo . --packages "$RUNNER_TEMP/skillspector/lib/python3.13/site-packages" --host-report "$RUNNER_TEMP/skillspector-host.jsonl"
 
   history_ref_snapshot:
     runs-on: ubuntu-latest
@@ -563,7 +620,7 @@ jobs:
 
   validate:
     name: validate
-    needs: [catalog_checks, history_checks, source_secret_checks, windows_skill_checks]
+    needs: [catalog_checks, skillspector_checks, history_checks, source_secret_checks, windows_skill_checks]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 2
@@ -571,6 +628,7 @@ jobs:
       - name: Подтвердить все обязательные группы
         env:
           CATALOG_RESULT: ${{ needs.catalog_checks.result }}
+          SCANNER_RESULT: ${{ needs.skillspector_checks.result }}
           HISTORY_RESULT: ${{ needs.history_checks.result }}
           SOURCE_RESULT: ${{ needs.source_secret_checks.result }}
           WINDOWS_RESULT: ${{ needs.windows_skill_checks.result }}
@@ -578,6 +636,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$CATALOG_RESULT" = success
+          test "$SCANNER_RESULT" = success
           test "$HISTORY_RESULT" = success
           test "$SOURCE_RESULT" = success
           test "$WINDOWS_RESULT" = success

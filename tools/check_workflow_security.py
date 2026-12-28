@@ -10,7 +10,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 
 # Required status check retains its public name; every group must succeed.
-PARALLEL_GATE = "  validate:\n    name: validate\n    needs: [catalog_checks, history_checks, source_secret_checks, windows_skill_checks]\n    if: ${{ always() }}\n    runs-on: ubuntu-latest\n    timeout-minutes: 2\n    steps:\n      - name: Подтвердить все обязательные группы\n        env:\n          CATALOG_RESULT: ${{ needs.catalog_checks.result }}\n          HISTORY_RESULT: ${{ needs.history_checks.result }}\n          SOURCE_RESULT: ${{ needs.source_secret_checks.result }}\n          WINDOWS_RESULT: ${{ needs.windows_skill_checks.result }}\n        shell: bash\n        run: |\n          set -euo pipefail\n          test \"$CATALOG_RESULT\" = success\n          test \"$HISTORY_RESULT\" = success\n          test \"$SOURCE_RESULT\" = success\n          test \"$WINDOWS_RESULT\" = success\n"
+PARALLEL_GATE = '  validate:\n    name: validate\n    needs: [catalog_checks, skillspector_checks, history_checks, source_secret_checks, windows_skill_checks]\n    if: ${{ always() }}\n    runs-on: ubuntu-latest\n    timeout-minutes: 2\n    steps:\n      - name: Подтвердить все обязательные группы\n        env:\n          CATALOG_RESULT: ${{ needs.catalog_checks.result }}\n          SCANNER_RESULT: ${{ needs.skillspector_checks.result }}\n          HISTORY_RESULT: ${{ needs.history_checks.result }}\n          SOURCE_RESULT: ${{ needs.source_secret_checks.result }}\n          WINDOWS_RESULT: ${{ needs.windows_skill_checks.result }}\n        shell: bash\n        run: |\n          set -euo pipefail\n          test "$CATALOG_RESULT" = success\n          test "$SCANNER_RESULT" = success\n          test "$HISTORY_RESULT" = success\n          test "$SOURCE_RESULT" = success\n          test "$WINDOWS_RESULT" = success\n'
 WINDOWS_GROUP = "  windows_skill_checks:\n    runs-on: windows-latest\n    timeout-minutes: 15\n    env:\n      PYTHONDONTWRITEBYTECODE: '1'\n    steps:\n      - name: Получить исходники для Windows\n        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 (node24)\n        with:\n          fetch-depth: 0\n          persist-credentials: false\n      - name: Настроить Python 3.14\n        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0 (node24)\n        with:\n          python-version: '3.14'\n      - name: Проверить точный SHA и среду Windows\n        shell: pwsh\n        env:\n          CHECKED_SHA: ${{ github.sha }}\n        run: |\n          $actual = git rev-parse HEAD\n          if ($LASTEXITCODE -ne 0 -or $actual -ne $env:CHECKED_SHA) { throw 'SHA mismatch' }\n          python -B -c \"import sys; assert sys.platform == 'win32' and sys.version_info[:2] == (3,14); print(sys.version)\"\n          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }\n      - name: Запустить тесты всех навыков на Windows\n        run: python -B tools/run_skill_tests.py\n      - name: Запустить полный unit suite каталога на Windows\n        run: python -B -m unittest discover -s tests -v\n      - name: Проверить реальные pins и lockfile на Windows\n        shell: pwsh\n        env:\n          GH_TOKEN: ${{ github.token }}\n        run: |\n          $ErrorActionPreference = 'Stop'\n          $stage = Join-Path $env:RUNNER_TEMP 'tessera-gh-windows-2.106.1'\n          if (Test-Path -LiteralPath $stage) { throw 'Fixture directory already exists' }\n          New-Item -ItemType Directory -Path $stage | Out-Null\n          try {\n            $archive = Join-Path $stage 'gh.zip'\n            curl.exe --fail --location --silent --show-error --retry 2 --connect-timeout 10 --max-time 120 --proto '=https' --proto-redir '=https' --output $archive https://github.com/cli/cli/releases/download/v2.106.1/gh_2.106.1_windows_amd64.zip\n            if ($LASTEXITCODE -ne 0) { throw 'gh download failed' }\n            if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant() -ne '13a7ffb0aee8d0a172a6749916dd6d7b6b5013d4c3b08ef0533c6be769f61425') { throw 'gh archive hash mismatch' }\n            $expanded = Join-Path $stage 'expanded'\n            Expand-Archive -LiteralPath $archive -DestinationPath $expanded\n            $executables = @(Get-ChildItem -LiteralPath $expanded -Filter gh.exe -Recurse -File)\n            if ($executables.Count -ne 1) { throw 'Unexpected gh archive layout' }\n            python -B tools/check_official_catalog_pins.py --repo . --cli $executables[0].FullName --windows-ci\n            if ($LASTEXITCODE -ne 0) { throw 'Windows pin acceptance failed' }\n          } finally {\n            Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction Stop\n          }\n"
 CHECKED_SHA_STEP = "      - name: Проверить точный SHA кандидата\n        env:\n          CHECKED_SHA: ${{ github.sha }}\n        run: test \"$(git rev-parse HEAD)\" = \"$CHECKED_SHA\"\n"
 DOCKER_STEP = "      - name: Проверить живой Linux Docker preflight\n        run: python tools/check_docker_preflight.py\n"
@@ -165,18 +165,91 @@ def history_group(index):
 SOURCE_STEPS = "      - name: Проверить отслеживаемые текстовые файлы Gitleaks\n        shell: bash\n        run: |\n          set -euo pipefail\n          umask 077\n          python tools/check_gitleaks_review.py --repo . --cli \"$RUNNER_TEMP/gitleaks-8.30.1\" > \"$RUNNER_TEMP/gitleaks-host-report.jsonl\"\n      - name: Сопоставить изолированный Gitleaks с проверкой хоста\n        run: python tools/check_gitleaks_container.py --repo . --cli \"$RUNNER_TEMP/gitleaks-8.30.1\" --host-report \"$RUNNER_TEMP/gitleaks-host-report.jsonl\"\n\n      - name: Проверить пять правил Gitleaks, зависящих от имени файла\n        shell: bash\n        run: |\n          set -euo pipefail\n          umask 077\n          python tools/check_gitleaks_paths.py --repo . --cli \"$RUNNER_TEMP/gitleaks-8.30.1\" > \"$RUNNER_TEMP/gitleaks-path-host.jsonl\"\n      - name: Сопоставить изолированную проверку правил Gitleaks по пути\n        run: python tools/check_gitleaks_paths_container.py --repo . --cli \"$RUNNER_TEMP/gitleaks-8.30.1\" --host-report \"$RUNNER_TEMP/gitleaks-path-host.jsonl\"\n"
 
 
+# Exact standalone scanner setup and host/container parity contract.
+SCANNER_GROUP = r"""
+  skillspector_checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Получить исходники и историю Git
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 (node24)
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Настроить Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0 (node24)
+        with:
+          python-version: '3.13'
+      - name: Проверить точный SHA кандидата
+        env:
+          CHECKED_SHA: ${{ github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$CHECKED_SHA"
+      - name: Проверить живой Linux Docker preflight
+        run: python tools/check_docker_preflight.py
+
+      - name: Установить закреплённый NVIDIA SkillEvaluator Tier 1 в отдельное окружение
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/nvidia-tier1"
+          "$RUNNER_TEMP/nvidia-tier1/bin/python" -m pip --isolated install --disable-pip-version-check --no-cache-dir --only-binary=:all: --require-hashes -r tools/nvidia-tier1-requirements.txt
+          "$RUNNER_TEMP/nvidia-tier1/bin/python" -m pip check
+      - name: Получить закреплённый источник SkillSpector 2.13.7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 (node24)
+        with:
+          repository: NVIDIA/SkillSpector
+          ref: c323ad4c43e3c8f2de051572cc25b2711d11e648
+          path: .external/skillspector
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Скачать официальный SkillSpector wheel без установки
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          curl --fail --location --silent --show-error --retry 2 --connect-timeout 10 --max-time 120 \
+            --proto '=https' --proto-redir '=https' --output "$RUNNER_TEMP/skillspector-2.13.7-py3-none-any.whl" \
+            https://github.com/NVIDIA/SkillSpector/releases/download/v2.13.7/skillspector-2.13.7-py3-none-any.whl
+      - name: Сверить SkillSpector wheel с исходниками до установки
+        run: python -B tools/check_skillspector_wheel.py --wheel "$RUNNER_TEMP/skillspector-2.13.7-py3-none-any.whl" --source .external/skillspector
+      - name: Установить SkillSpector из закреплённых wheel в отдельное окружение
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C .external/skillspector rev-parse HEAD)" = "c323ad4c43e3c8f2de051572cc25b2711d11e648"
+          "$RUNNER_TEMP/nvidia-tier1/bin/uv" export --project .external/skillspector --frozen --offline --no-default-groups --no-emit-project --format requirements-txt --output-file "$RUNNER_TEMP/skillspector-requirements.txt"
+          printf '\n%s\n' "skillspector @ file://$RUNNER_TEMP/skillspector-2.13.7-py3-none-any.whl --hash=sha256:e2356aa11f0d484f789543f25da6208fe2408641c8b16e7b59bc6600c5c39ffb" >> "$RUNNER_TEMP/skillspector-requirements.txt"
+          python -m venv "$RUNNER_TEMP/skillspector"
+          "$RUNNER_TEMP/skillspector/bin/python" -m pip --isolated install --disable-pip-version-check --no-cache-dir --only-binary=:all: --require-hashes -r "$RUNNER_TEMP/skillspector-requirements.txt"
+          "$RUNNER_TEMP/skillspector/bin/python" -m pip check
+      - name: Проверить навыки через SkillSpector без LLM
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          python tools/check_skillspector_review.py --repo . --cli "$RUNNER_TEMP/skillspector/bin/skillspector" > "$RUNNER_TEMP/skillspector-host.jsonl"
+      - name: Сопоставить изолированный SkillSpector с проверкой хоста
+        run: python tools/check_skillspector_container.py --repo . --packages "$RUNNER_TEMP/skillspector/lib/python3.13/site-packages" --host-report "$RUNNER_TEMP/skillspector-host.jsonl"
+
+"""
+
+
 def parallel_gate_errors(section: str) -> list[str]:
     errors: list[str] = []
     jobs = section.split("\njobs:\n", 1)
     if len(jobs) != 2:
         return ["PARALLEL_JOB_LAYOUT_INVALID"]
     parts = re.split(r"(?m)^  ([a-z][a-z0-9_]*):\n", jobs[1])
-    expected = ["catalog_checks", "history_ref_snapshot", "history_shard_0", "history_shard_1",
+    expected = ["catalog_checks", "skillspector_checks", "history_ref_snapshot", "history_shard_0", "history_shard_1",
                 "history_checks", "source_secret_checks", "windows_skill_checks", "validate"]
     if parts[0].strip() or parts[1::2] != expected:
         return ["PARALLEL_JOB_LAYOUT_INVALID"]
     groups = dict(zip(parts[1::2], parts[2::2], strict=True))
     catalog, source = groups["catalog_checks"], groups["source_secret_checks"]
+    if ("  skillspector_checks:\n" + groups["skillspector_checks"]).strip() != SCANNER_GROUP.strip():
+        errors.append("PARALLEL_SCANNER_SCOPE_INVALID")
     if re.findall(r"(?m)^    timeout-minutes: (.*)$", catalog) != ["30"]:
         errors.append("PARALLEL_CATALOG_TIMEOUT_INVALID")
     shards = [groups["history_shard_" + str(index)] for index in range(2)]
@@ -217,6 +290,8 @@ def parallel_gate_errors(section: str) -> list[str]:
     if SOURCE_STEPS not in source or any(
             name in group for name in source_scripts for group in (catalog, history, *shards)):
         errors.append("PARALLEL_SOURCE_SCOPE_INVALID")
+    if any(name in catalog for name in ("tools/check_skillspector_review.py", "tools/check_skillspector_container.py")):
+        errors.append("PARALLEL_SCANNER_SCOPE_INVALID")
     if ("tools/run_skill_tests.py" not in catalog or "tools/check_nvidia_full_tier1.py" not in catalog
             or "run: python tools/check_release_inventory.py --repo ." not in catalog):
         errors.append("PARALLEL_CATALOG_SCOPE_INVALID")

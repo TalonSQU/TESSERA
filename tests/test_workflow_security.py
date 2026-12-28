@@ -18,7 +18,7 @@ WORKFLOW = (ROOT / ".github" / "workflows" / "validate.yml").read_text(encoding=
 class WorkflowSecurityTests(unittest.TestCase):
     def test_parallel_gate_requires_all_jobs(self):
         for old, new in (
-                ("needs: [catalog_checks, history_checks, source_secret_checks, windows_skill_checks]", "needs: [catalog_checks, history_checks, source_secret_checks]"),
+                ("needs: [catalog_checks, skillspector_checks, history_checks, source_secret_checks, windows_skill_checks]", "needs: [catalog_checks, history_checks, source_secret_checks]"),
                 ("if: ${{ always() }}", "if: ${{ success() }}"),
                 ('test "$HISTORY_RESULT" = success', 'echo ignored'),
                 ('test "$SOURCE_RESULT" = success', 'echo ignored'),
@@ -44,19 +44,19 @@ class WorkflowSecurityTests(unittest.TestCase):
         self.assertIn("PARALLEL_HISTORY_SCOPE_INVALID", module.validate_workflow(changed))
 
     @unittest.skipUnless(sys.platform.startswith("linux"), "Linux Bash gate control")
-    def test_live_gate_accepts_only_four_successes(self):
+    def test_live_gate_accepts_only_five_successes(self):
         self.assertEqual(module.parallel_gate_errors(WORKFLOW.split("\n  tag_microversion:", 1)[0]), [])
         gate = WORKFLOW.split("\n  validate:\n", 1)[1].split("\n  tag_microversion:", 1)[0]
         script = textwrap.dedent(gate.split("        run: |\n", 1)[1])
         states = ("success", "failure", "cancelled", "skipped")
-        for catalog, history, source, windows in itertools.product(states, repeat=4):
-            with self.subTest(catalog=catalog, history=history, source=source, windows=windows):
-                env = {**os.environ, "CATALOG_RESULT": catalog, "HISTORY_RESULT": history,
+        for catalog, scanner, history, source, windows in itertools.product(states, repeat=5):
+            with self.subTest(catalog=catalog, scanner=scanner, history=history, source=source, windows=windows):
+                env = {**os.environ, "CATALOG_RESULT": catalog, "SCANNER_RESULT": scanner, "HISTORY_RESULT": history,
                        "SOURCE_RESULT": source, "WINDOWS_RESULT": windows}
                 result = subprocess.run(["bash", "-c", script], env=env, capture_output=True, timeout=10)
-                self.assertEqual(result.returncode == 0, catalog == history == source == windows == "success")
-        for missing in ("CATALOG_RESULT", "HISTORY_RESULT", "SOURCE_RESULT", "WINDOWS_RESULT"):
-            env = {**os.environ, "CATALOG_RESULT": "success", "HISTORY_RESULT": "success",
+                self.assertEqual(result.returncode == 0, catalog == scanner == history == source == windows == "success")
+        for missing in ("CATALOG_RESULT", "SCANNER_RESULT", "HISTORY_RESULT", "SOURCE_RESULT", "WINDOWS_RESULT"):
+            env = {**os.environ, "CATALOG_RESULT": "success", "SCANNER_RESULT": "success", "HISTORY_RESULT": "success",
                    "SOURCE_RESULT": "success", "WINDOWS_RESULT": "success"}
             del env[missing]
             result = subprocess.run(["bash", "-c", script], env=env, capture_output=True, timeout=10)
