@@ -39,6 +39,23 @@ class IntegratedSkillSpectorTests(unittest.TestCase):
                 self.assertEqual(s.main([], folder, folder), 2)
             self.assertEqual(stderr.getvalue(), "BLOCKED: INTEGRATED_SP_FAILED\n")
 
+    def test_control_consumes_only_its_expected_rejection(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder).resolve()
+            (root / "sp-failures").mkdir()
+            adapter = (mock.patch.object(s, "read_file", side_effect=lambda path, limit: path.read_bytes())
+                       if os.name == "nt" else contextlib.nullcontext())
+            with adapter:
+                s.record_failure(root, RuntimeError("INTEGRATED_SP_COVERAGE"))
+                with self.assertRaises(RuntimeError):
+                    s.consume_control_failure(root)
+                self.assertEqual(s.failure_codes(root), ["INTEGRATED_SP_COVERAGE"])
+                receipt = next((root / "sp-failures").iterdir())
+                receipt.unlink()
+                s.record_failure(root, RuntimeError("INTEGRATED_SP_ROOT"))
+                s.consume_control_failure(root)
+                self.assertEqual(s.failure_codes(root), [])
+
     def test_contract(self):
         with tempfile.TemporaryDirectory() as folder:
             root = pathlib.Path(folder).resolve()
@@ -81,6 +98,15 @@ class IntegratedSkillSpectorTests(unittest.TestCase):
                     {**good, "analysis_status": "partial"}):
             with mock.patch.object(s, "summary", return_value=bad), self.assertRaises(RuntimeError):
                 s.checked_report(0, b"{}", {})
+
+    def test_coverage_caveats_have_a_fixed_distinct_failure(self):
+        report = {"analysis_status": "complete_with_caveats", "missing_files": 0,
+                  "coverage_percent": 100}
+        with mock.patch.object(s, "summary", return_value=report):
+            with self.assertRaisesRegex(RuntimeError, "^INTEGRATED_SP_COVERAGE_CAVEATS$"):
+                s.checked_report(0, b"{}", {})
+        self.assertEqual(s.failure_code(RuntimeError("INTEGRATED_SP_COVERAGE_CAVEATS")),
+                         "INTEGRATED_SP_COVERAGE_CAVEATS")
 
     def test_cleanup_timeout(self):
         with mock.patch.object(s, "invoke", side_effect=[(0, b""), TimeoutError(), (0, b"")]) as run:
