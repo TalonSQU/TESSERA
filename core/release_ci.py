@@ -29,7 +29,8 @@ JOB_PROFILES = {
 JOB_PROFILES["sharded"] = JOB_PROFILES["current"] + ("history_shard_0", "history_shard_1")
 JOB_PROFILES["sharded_snapshot"] = JOB_PROFILES["sharded"] + ("history_ref_snapshot",)
 JOB_PROFILES["scanner_parallel"] = JOB_PROFILES["sharded_snapshot"] + ("skillspector_checks",)
-STRICT_PROFILES = frozenset({"sharded", "sharded_snapshot", "scanner_parallel"})
+JOB_PROFILES["nvidia_parallel"] = JOB_PROFILES["scanner_parallel"] + ("integrated_nvidia_checks",)
+STRICT_PROFILES = frozenset({"sharded", "sharded_snapshot", "scanner_parallel", "nvidia_parallel"})
 # Candidate boundary. Align with the first integrated VERSION before acceptance.
 SCANNER_PROFILE_FROM = (0, 2, 32)
 TESSERA_REPOSITORY = "TalonSQU/TESSERA"
@@ -49,7 +50,7 @@ def catalog_job_profile(version: str) -> str:
     if minor > 99:
         raise CIEvidenceError("CI_CATALOG_VERSION_INVALID")
     if (major, minor, patch) >= SCANNER_PROFILE_FROM:
-        return "scanner_parallel"
+        return "nvidia_parallel"
     if (major, minor, patch) >= (0, 2, 6):
         return "sharded_snapshot"
     if (major, minor, patch) >= (0, 1, 20):
@@ -164,7 +165,7 @@ def validate_ci_evidence(
         jobs = []
     # Never infer the required checks from jobs present in the API response.
     required_jobs = JOB_PROFILES[job_profile]
-    known_jobs = set(JOB_PROFILES["scanner_parallel"] if repository == TESSERA_REPOSITORY
+    known_jobs = set(JOB_PROFILES["nvidia_parallel"] if repository == TESSERA_REPOSITORY
                      or job_profile in STRICT_PROFILES else JOB_PROFILES["current"])
     if job_profile in STRICT_PROFILES and len(jobs) != len(required_jobs):
         problems.append("CI_JOBS_INCOMPLETE")
@@ -285,6 +286,7 @@ def review_current_ci(expect, before, jobs_data, after, *, job_profile="sharded"
                     "sharded": "SHARDED_EXPLICIT",
                     "sharded_snapshot": "SHARDED_SNAPSHOT_EXPLICIT",
                     "scanner_parallel": "SCANNER_PARALLEL_EXPLICIT",
+                    "nvidia_parallel": "NVIDIA_PARALLEL_EXPLICIT",
                 }[job_profile],
                 "write_authorized": False, "merge_authorized": False,
                 "tag_verified": False, "release_readiness": "NOT_VERIFIED",

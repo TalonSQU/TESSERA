@@ -1,5 +1,4 @@
 import importlib.util
-import itertools
 import os
 import subprocess
 import sys
@@ -56,15 +55,19 @@ class WorkflowSecurityTests(unittest.TestCase):
                 line = next(line for line in WORKFLOW.splitlines()
                             if line.lstrip().startswith("run: python tools/" + script))
                 changed = WORKFLOW.replace(line, "        run: echo skipped # " + line.strip(), 1)
-                self.assertIn("PARALLEL_CATALOG_COMMAND_INVALID", module.validate_workflow(changed))
+                expected = ("PARALLEL_NVIDIA_SCOPE_INVALID" if script == "check_nvidia_full_tier1.py"
+                            else "PARALLEL_CATALOG_COMMAND_INVALID")
+                self.assertIn(expected, module.validate_workflow(changed))
 
     def test_parallel_gate_requires_all_jobs(self):
         for old, new in (
-                ("needs: [catalog_checks, skillspector_checks, history_checks, source_secret_checks, windows_skill_checks]", "needs: [catalog_checks, history_checks, source_secret_checks]"),
+                ("needs: [catalog_checks, skillspector_checks, integrated_nvidia_checks, history_checks, source_secret_checks, windows_skill_checks]", "needs: [catalog_checks, history_checks, source_secret_checks]"),
                 ("if: ${{ always() }}", "if: ${{ success() }}"),
                 ('test "$HISTORY_RESULT" = success', 'echo ignored'),
                 ('test "$SOURCE_RESULT" = success', 'echo ignored'),
                 ('test "$WINDOWS_RESULT" = success', 'echo ignored'),
+                ('test "$NVIDIA_RESULT" = success', 'echo ignored'),
+                ("NVIDIA_RESULT: ${{ needs.integrated_nvidia_checks.result }}", "NVIDIA_RESULT: success"),
                 ("WINDOWS_RESULT: ${{ needs.windows_skill_checks.result }}", "WINDOWS_RESULT: success"),
                 ("HISTORY_RESULT: ${{ needs.history_checks.result }}", "HISTORY_RESULT: success")):
             changed = WORKFLOW.replace(old, new)
@@ -86,23 +89,34 @@ class WorkflowSecurityTests(unittest.TestCase):
         self.assertIn("PARALLEL_HISTORY_SCOPE_INVALID", module.validate_workflow(changed))
 
     @unittest.skipUnless(sys.platform.startswith("linux"), "Linux Bash gate control")
-    def test_live_gate_accepts_only_five_successes(self):
+    def test_live_gate_requires_every_success(self):
         self.assertEqual(module.parallel_gate_errors(WORKFLOW.split("\n  tag_microversion:", 1)[0]), [])
         gate = WORKFLOW.split("\n  validate:\n", 1)[1].split("\n  tag_microversion:", 1)[0]
         script = textwrap.dedent(gate.split("        run: |\n", 1)[1])
-        states = ("success", "failure", "cancelled", "skipped")
-        for catalog, scanner, history, source, windows in itertools.product(states, repeat=5):
-            with self.subTest(catalog=catalog, scanner=scanner, history=history, source=source, windows=windows):
-                env = {**os.environ, "CATALOG_RESULT": catalog, "SCANNER_RESULT": scanner, "HISTORY_RESULT": history,
-                       "SOURCE_RESULT": source, "WINDOWS_RESULT": windows}
+        names = ("CATALOG_RESULT", "SCANNER_RESULT", "NVIDIA_RESULT", "HISTORY_RESULT",
+                 "SOURCE_RESULT", "WINDOWS_RESULT")
+        success = dict.fromkeys(names, "success")
+        result = subprocess.run(["bash", "-c", script], env={**os.environ, **success},
+                                capture_output=True, timeout=10)
+        self.assertEqual(result.returncode, 0)
+        for name in names:
+            for state in ("failure", "cancelled", "skipped", None):
+                env = {**os.environ, **success}
+                if state is None:
+                    env.pop(name, None)
+                else:
+                    env[name] = state
                 result = subprocess.run(["bash", "-c", script], env=env, capture_output=True, timeout=10)
-                self.assertEqual(result.returncode == 0, catalog == scanner == history == source == windows == "success")
-        for missing in ("CATALOG_RESULT", "SCANNER_RESULT", "HISTORY_RESULT", "SOURCE_RESULT", "WINDOWS_RESULT"):
-            env = {**os.environ, "CATALOG_RESULT": "success", "SCANNER_RESULT": "success", "HISTORY_RESULT": "success",
-                   "SOURCE_RESULT": "success", "WINDOWS_RESULT": "success"}
-            del env[missing]
-            result = subprocess.run(["bash", "-c", script], env=env, capture_output=True, timeout=10)
-            self.assertNotEqual(result.returncode, 0)
+                with self.subTest(name=name, state=state):
+                    self.assertNotEqual(result.returncode, 0)
+
+    def test_integrated_nvidia_job_cannot_be_skipped_or_weakened(self):
+        for old, new in (("  integrated_nvidia_checks:\n", "  integrated_nvidia_checks:\n    if: false\n"),
+                         ("tools/check_nvidia_full_tier1.py", "tools/omitted.py"),
+                         ("--sp-packages", "--ignored-packages")):
+            changed = WORKFLOW.replace(old, new, 1)
+            self.assertNotEqual(changed, WORKFLOW)
+            self.assertIn("PARALLEL_NVIDIA_SCOPE_INVALID", module.validate_workflow(changed))
 
     def test_history_shards_and_exact_aggregate_are_mandatory(self):
         for old, new in (

@@ -50,6 +50,22 @@ def fixtures(profile="current"):
 
 
 class CIEvidenceTests(unittest.TestCase):
+    def test_nvidia_parallel_requires_eleven_successful_jobs(self):
+        self.assertEqual(release_ci.catalog_job_profile("0.2.32"), "nvidia_parallel")
+        self.assertEqual(len(release_ci.JOB_PROFILES["nvidia_parallel"]), 11)
+        run, jobs = fixtures("nvidia_parallel")
+        result = release_ci.validate_ci_evidence(run, jobs, repository=REPO,
+            run_id=RUN_ID, commit_sha=SHA, job_profile="nvidia_parallel")
+        self.assertEqual(result["ci_status"], "PASS")
+        for name in release_ci.JOB_PROFILES["nvidia_parallel"]:
+            with self.subTest(missing=name):
+                incomplete = copy.deepcopy(jobs)
+                incomplete["jobs"] = [job for job in incomplete["jobs"] if job["name"] != name]
+                incomplete["total_count"] = len(incomplete["jobs"])
+                result = release_ci.validate_ci_evidence(run, incomplete, repository=REPO,
+                    run_id=RUN_ID, commit_sha=SHA, job_profile="nvidia_parallel")
+                self.assertNotEqual(result["ci_status"], "PASS")
+
     def test_historical_profiles_explicitly_selected(self):
         for profile in ("legacy", "parallel", "source", "current"):
             with self.subTest(profile=profile):
@@ -88,8 +104,8 @@ class CIEvidenceTests(unittest.TestCase):
                 ("0.0.76", "current"), ("0.0.107", "current"), ("0.1.0", "current"),
                 ("0.1.19", "current"), ("0.1.20", "sharded"), ("0.1.48", "sharded"),
                 ("0.2.5", "sharded"), ("0.2.6", "sharded_snapshot"),
-                ("0.2.30", "sharded_snapshot"), ("0.2.31", "sharded_snapshot"), ("0.2.32", "scanner_parallel"),
-                ("1.0.0", "scanner_parallel")):
+                ("0.2.30", "sharded_snapshot"), ("0.2.31", "sharded_snapshot"), ("0.2.32", "nvidia_parallel"),
+                ("1.0.0", "nvidia_parallel")):
             self.assertEqual(release_ci.catalog_job_profile(version), profile)
 
     def test_invalid_catalog_version(self):
