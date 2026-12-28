@@ -37,7 +37,7 @@ Codex сверяет проверенный тег каталога и верс�
 | [Customer Value Assessment](skills/customer-value-assessment/README.md) | Денежные потоки, TCO, ROI и доказательный пилот | 0.0.1 — кандидат; реальная клиентская приёмка ожидается |
 | [Commercial Readiness](skills/commercial-readiness/README.md) | Проверка заявленных свидетельств готовности магазина | 0.0.4 — кандидат |
 | [Deep Research](skills/deep-research/README.md) | Исследование источников, карта тезисов и противоречий | 0.0.2 — кандидат; фактическое исследование и native требуют приёмки |
-| [Design Direction](skills/design-direction/README.md) | Дизайн, визуальная полировка, цветовой контракт, архив PNG и локальный UI-каталог и интерактивные фигуры | 0.0.11 — кандидат; native и production не подтверждены |
+| [Design Direction](skills/design-direction/README.md) | Дизайн, визуальная полировка, цветовой контракт, архив PNG и локальный UI-каталог и интерактивные фигуры | 0.0.12 — кандидат; native и production не подтверждены |
 | [FlowParity](skills/flow-parity/README.md) | Функциональный паритет, пользовательские сценарии, доказательная приёмка | 0.0.1 — принят в каталог; native discovery не подтверждён |
 | [Integration Operations](skills/integration-operations/README.md) | Сверка интеграций, ограниченное чтение Telegram Bot API, Cloudflare deployments и Mutation Recovery | 0.0.3 — проверенный pin; live/native не подтверждены |
 | [Microversion Release](skills/microversion-release/README.md) | Микроверсии, обязательные аннотированные Git-теги релизов, переносимость между агентами | 0.0.14 — обновлены адреса установки; ручная микроверсионность и проверка тегов |

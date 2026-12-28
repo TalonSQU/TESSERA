@@ -2,10 +2,12 @@
 import hashlib
 import json
 from pathlib import Path
+import struct
 import subprocess
 import sys
 import tempfile
 import unittest
+import zlib
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts/visual_review.py"
 
@@ -25,11 +27,11 @@ class VisualReviewTests(unittest.TestCase):
             self.capture[phase] = {"path": name, "sha256": hashlib.sha256(data).hexdigest()}
         self.evidence = {"version": 1, "captures": [self.capture], "findings": []}
 
-    def run_cli(self):
+    def run_cli(self, *options):
         (self.root / "scope.json").write_text(json.dumps(self.scope), encoding="utf-8")
         (self.root / "evidence.json").write_text(json.dumps(self.evidence), encoding="utf-8")
         run = subprocess.run([sys.executable, "-B", str(SCRIPT), "--scope", str(self.root / "scope.json"),
-                              "--evidence", str(self.root / "evidence.json")],
+                              "--evidence", str(self.root / "evidence.json"), *options],
                              capture_output=True, text=True, check=False)
         return run.returncode, json.loads(run.stdout)
 
@@ -37,6 +39,26 @@ class VisualReviewTests(unittest.TestCase):
         code, result = self.run_cli()
         self.assertEqual(code, 0)
         self.assertEqual(result["visual_quality"], "NOT_VERIFIED")
+
+    def test_strict_png_uses_bounded_profile(self):
+        def chunk(kind, payload):
+            return (struct.pack(">I", len(payload)) + kind + payload
+                    + struct.pack(">I", zlib.crc32(kind + payload) & 0xffffffff))
+        png = (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0))
+               + chunk(b"IDAT", zlib.compress(b"\0abc")) + chunk(b"IEND", b""))
+        for phase in ("before", "after"):
+            (self.root / (phase + ".png")).write_bytes(png)
+            self.capture[phase]["sha256"] = hashlib.sha256(png).hexdigest()
+        code, result = self.run_cli("--strict-png")
+        self.assertEqual(code, 0)
+        self.assertEqual(result["png_profile"], "BOUNDED_RGB_RGBA_VERIFIED")
+        self.assertEqual(result["visual_quality"], "NOT_VERIFIED")
+        for data in (b"not PNG", png[:-1], png + b"trailing",
+                     png[:-1] + bytes((png[-1] ^ 1,))):
+            with self.subTest(data=data):
+                (self.root / "before.png").write_bytes(data)
+                self.capture["before"]["sha256"] = hashlib.sha256(data).hexdigest()
+                self.assertEqual(self.run_cli("--strict-png")[0], 1)
 
     def test_missing_coverage_and_artifact(self):
         self.evidence["captures"] = []

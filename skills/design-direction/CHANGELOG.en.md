@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.12
+
+- Added optional PNG validation through Asset Pack.
+
 ## 0.0.11
 
 - Added local visual review, briefs, textures and frame-based video.

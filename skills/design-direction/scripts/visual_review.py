@@ -7,6 +7,7 @@ import ntpath
 import os
 from pathlib import Path, PurePosixPath, PureWindowsPath
 import stat
+import struct
 import sys
 
 LIMIT = 16 * 1024 * 1024
@@ -88,7 +89,20 @@ def read_json(path):
         raise Invalid("invalid JSON") from exc
 
 
-def check(scope, evidence, root):
+def check_strict_png(data):
+    """Reuse the asset pack's bounded RGB/RGBA screenshot profile."""
+    import asset_pack
+    require(len(data) >= 33 and data.startswith(asset_pack.SIGNATURE), "invalid PNG signature")
+    width, height = struct.unpack_from(">II", data, 16)
+    require(width > 0 and height > 0 and width * height <= asset_pack.MAX_PIXELS,
+            "PNG dimensions exceed strict profile")
+    try:
+        asset_pack.check_png(data, width, height)
+    except asset_pack.PackError as exc:
+        raise Invalid(str(exc)) from exc
+
+
+def check(scope, evidence, root, strict_png=False):
     require(isinstance(scope, dict) and type(scope.get("version")) is int
             and scope["version"] == 1, "invalid scope version")
     states = scope.get("states")
@@ -136,7 +150,10 @@ def check(scope, evidence, root):
             path = artifact(root, item.get("path"))
             paths.append(path)
             require(path.stat().st_size <= LIMIT, "artifact exceeds size limit")
-            require(hashlib.sha256(bounded_bytes(path)).hexdigest() == digest, "artifact hash mismatch")
+            data = bounded_bytes(path)
+            require(hashlib.sha256(data).hexdigest() == digest, "artifact hash mismatch")
+            if strict_png:
+                check_strict_png(data)
         require(not paths[0].samefile(paths[1]), "before and after must be distinct files")
     if seen != set(expected):
         raise Missing("capture coverage incomplete")
@@ -145,19 +162,24 @@ def check(scope, evidence, root):
         require(finding.get("severity") in SEVERITIES, "invalid finding severity")
         for field in ("location", "summary"):
             require(isinstance(finding.get(field), str) and finding[field].strip(), "invalid finding " + field)
-    return {"status": "PASS", "states": len(seen), "findings": len(findings),
-            "visual_quality": "NOT_VERIFIED"}
+    result = {"status": "PASS", "states": len(seen), "findings": len(findings),
+              "visual_quality": "NOT_VERIFIED"}
+    if strict_png:
+        result["png_profile"] = "BOUNDED_RGB_RGBA_VERIFIED"
+    return result
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--scope", required=True, type=Path)
     parser.add_argument("--evidence", required=True, type=Path)
+    parser.add_argument("--strict-png", action="store_true",
+                        help="also verify the bounded RGB/RGBA PNG profile used by asset_pack")
     args = parser.parse_args(argv)
     try:
         scope_path = Path(os.path.abspath(args.scope))
         evidence_path = Path(os.path.abspath(args.evidence))
-        result = check(read_json(scope_path), read_json(evidence_path), evidence_path.parent)
+        result = check(read_json(scope_path), read_json(evidence_path), evidence_path.parent, args.strict_png)
         code = 0
     except Missing as exc:
         result, code = {"status": "NOT_VERIFIED", "reason": str(exc)}, 2
