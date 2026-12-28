@@ -57,3 +57,25 @@ class MilestoneTests(unittest.TestCase):
                 release.verify_milestone("0.3.0", "c" * 40)
             verify.assert_called_once_with("v0.2.99", commit, tag)
             self.assertNotIn("fetch", run.call_args.args[0])
+
+    def test_target_requires_milestone_unless_exact_manual_request(self):
+        sha, tag = "a" * 40, "b" * 40
+        intent = {"schema_version": 2, "mode": "existing-tag", "version": "0.2.28",
+                  "prepare": True, "commit": sha, "tag_object": tag, "ci_run_id": 42}
+        with patch.object(release, "control_context", return_value=("c" * 40, intent)), \
+                patch.object(release, "find_current_ci") as ci:
+            with self.assertRaisesRegex(release.Blocked, "RELEASE_BEFORE_99"):
+                release.target()
+            ci.assert_not_called()
+        intent.update(schema_version=3, mode="manual-existing-tag")
+        with patch.object(release, "control_context", return_value=("c" * 40, intent)), \
+                patch.object(release, "find_current_ci", return_value=43), \
+                patch.object(release, "successful_ci") as ci, \
+                patch.object(release, "verify_milestone") as milestone, \
+                patch.object(release, "git_text", return_value="0.2.28"), \
+                patch.object(release, "verify_tag", return_value=tag), \
+                patch.object(release.subprocess, "run", return_value=Mock(returncode=0)):
+            result = release.target()
+            self.assertEqual((result["commit"], result["tag_object"], result["ci"]), (sha, tag, 42))
+            ci.assert_called_once_with(42, sha)
+            milestone.assert_not_called()
