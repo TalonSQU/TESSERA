@@ -25,7 +25,7 @@ class ProbeError(ValueError):
 
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-CLEANUP_DELAYS = (0.1, 0.2, 0.4, 0.8, 1.6, 3.2)
+CLEANUP_DELAYS = (0.1, 0.2, 0.4, 0.8, 1.6, 3.2, 6.4, 8.0, 8.0)
 
 
 @contextlib.contextmanager
@@ -34,7 +34,7 @@ def disposable_directory():
     try:
         yield pathlib.Path(temporary.name)
     finally:
-        # Windows can retain a short-lived handle after the app-server exits.
+        # Windows can retain handles in a Git child after the app-server exits.
         for delay in (*CLEANUP_DELAYS, None):
             try:
                 temporary.cleanup()

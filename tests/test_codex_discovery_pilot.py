@@ -112,6 +112,27 @@ class DiscoveryProbeTests(unittest.TestCase):
                     pass
         self.assertEqual(temporary.cleanup.call_count, len(pilot.CLEANUP_DELAYS) + 1)
 
+    def test_cleanup_allows_late_windows_handle_release(self):
+        temporary = mock.Mock()
+        temporary.name = str(self.root)
+        elapsed = 0
+
+        def cleanup():
+            if elapsed < 20:
+                raise PermissionError("sharing violation")
+
+        def sleep(delay):
+            nonlocal elapsed
+            elapsed += delay
+
+        temporary.cleanup.side_effect = cleanup
+        with mock.patch.object(pilot.tempfile, "TemporaryDirectory", return_value=temporary), \
+             mock.patch.object(pilot.time, "sleep", side_effect=sleep):
+            with pilot.disposable_directory():
+                pass
+        self.assertGreaterEqual(elapsed, 20)
+        self.assertLessEqual(elapsed, 40)
+
     def test_first_and_fresh_discovery_do_not_force_reload(self):
         calls = []
 
