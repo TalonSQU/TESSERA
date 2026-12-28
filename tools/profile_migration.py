@@ -208,6 +208,27 @@ def _mixed_historical_lock_contract(plan_raw, expected_plan_sha256, before, inco
     return report, names, desired
 
 
+def review_forward_binding(plan_raw, before, incoming, *, expected_plan_sha256,
+                           expected_profile_scope_sha256):
+    """Bind supplied review inputs to independently supplied digests without applying.
+
+    The profile digest is compared as supplied. No live filesystem identity,
+    operator consent, provenance, or exclusive ownership is established here.
+    """
+    digest(expected_plan_sha256)
+    digest(expected_profile_scope_sha256)
+    report, names, _ = _historical_lock_contract(plan_raw, before, incoming,
+                                                  allow_upgrades=True)
+    require(report["plan_sha256"] == expected_plan_sha256, "UPGRADE_BIND_PLAN_DIGEST")
+    require(report.get("profile_scope_sha256") == expected_profile_scope_sha256,
+            "FORWARD_BIND_PROFILE_SCOPE")
+    return {"status": "FORWARD_REVIEW_BINDING_ONLY", "plan_sha256": expected_plan_sha256,
+            "profile_scope_sha256": expected_profile_scope_sha256, "selected_count": len(names),
+            "decision": "BLOCKED", "apply_authorized": False, "current_scope_rechecked": False,
+            "exclusive_access": "NOT_VERIFIED", "source_authenticity": "NOT_VERIFIED",
+            "snapshot_atomic": False}
+
+
 def _lock_model_result(status, report, names, before, desired):
     return {"status": status,
             "plan_sha256": report["plan_sha256"], "selected_count": len(names),

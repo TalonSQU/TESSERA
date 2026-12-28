@@ -291,6 +291,44 @@ class MigrationTests(unittest.TestCase):
         with self.assertRaisesRegex(CatalogError, "BATCH_INPUT"):
             profile_batch_apply.manifest(report)
 
+    def test_forward_review_binds_independent_plan_and_profile_scope(self):
+        report, before, incoming, _ = self.mixed_upgrade_lock_inputs()
+        raw = m.canonical(report)
+        result = m.review_forward_binding(raw, before, incoming,
+            expected_plan_sha256=report["plan_sha256"],
+            expected_profile_scope_sha256=report["profile_scope_sha256"])
+        self.assertEqual(result["status"], "FORWARD_REVIEW_BINDING_ONLY")
+        self.assertEqual(result["selected_count"], 3)
+        self.assertEqual(result["decision"], "BLOCKED")
+        self.assertFalse(result["apply_authorized"])
+        self.assertFalse(result["current_scope_rechecked"])
+        self.assertEqual(result["exclusive_access"], "NOT_VERIFIED")
+        for field, code in (("expected_plan_sha256", "UPGRADE_BIND_PLAN_DIGEST"),
+                            ("expected_profile_scope_sha256", "FORWARD_BIND_PROFILE_SCOPE")):
+            inputs = {"expected_plan_sha256": report["plan_sha256"],
+                      "expected_profile_scope_sha256": report["profile_scope_sha256"]}
+            inputs[field] = "0" * 64
+            with self.subTest(field=field), self.assertRaisesRegex(CatalogError, code):
+                m.review_forward_binding(raw, before, incoming, **inputs)
+
+        changed = self.seal_upgrade_report({**report, "profile_scope_sha256": "1" * 64})
+        with self.assertRaisesRegex(CatalogError, "UPGRADE_BIND_PLAN_DIGEST"):
+            m.review_forward_binding(m.canonical(changed), before, incoming,
+                expected_plan_sha256=report["plan_sha256"],
+                expected_profile_scope_sha256=report["profile_scope_sha256"])
+        with self.assertRaisesRegex(CatalogError, "FORWARD_BIND_PROFILE_SCOPE"):
+            m.review_forward_binding(m.canonical(changed), before, incoming,
+                expected_plan_sha256=changed["plan_sha256"],
+                expected_profile_scope_sha256=report["profile_scope_sha256"])
+        with self.assertRaises(CatalogError):
+            m.review_forward_binding(raw + b" ", before, incoming,
+                expected_plan_sha256=report["plan_sha256"],
+                expected_profile_scope_sha256=report["profile_scope_sha256"])
+        with self.assertRaises(CatalogError):
+            m.review_forward_binding(raw, before + b" ", incoming,
+                expected_plan_sha256=report["plan_sha256"],
+                expected_profile_scope_sha256=report["profile_scope_sha256"])
+
     def test_upgrade_identity_negative_matrix(self):
         self.add("alpha")
         record = self.plan()["records"][0]
