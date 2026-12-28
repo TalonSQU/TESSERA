@@ -84,6 +84,13 @@ Optional offline interface from a trusted checkout: `python -B core/release_ci.p
 
 79/79 local Linux Python 3.13.5 test methods on exact core and focused controller function fixture (not the full controller); historical profiles separately checked; full CI/Windows/live integration pending. [GitHub jobs](https://docs.github.com/en/rest/actions/workflow-jobs), [REST best practices](https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api), [Python JSON](https://docs.python.org/3/library/json.html).
 
-### History root snapshot
 
-From 0.2.6, sharded_snapshot requires nine jobs including history_ref_snapshot. Before 0.2.6, the historical sharded profile retains eight. The release controller selects the profile from the target commit VERSION. On captured projections of real run 52271581649 for 90f5a9ba290d9a73524848c8432e98af095d1c53, the controller accepted 9/9 jobs. This review does not establish atomicity or publication authority.
+## Parallel SkillSpector
+
+In the historical 0.1.20–0.2.5 range, sharded requires eight jobs. From 0.2.6, sharded_snapshot also requires history_ref_snapshot. Version 0.2.31 retains nine jobs. The 0.2.32 candidate selects nvidia_parallel with eleven jobs, including skillspector_checks and integrated_nvidia_checks. The intermediate scanner_parallel profile contains ten jobs and remains available for explicit draft review. The exact commit’s root VERSION selects the profile. A missing or skipped job, changed SHA or attempt blocks acceptance. Run/jobs/run checks and required validate remain in place. For offline review, pass review-current --catalog-version <VERSION> to core/release_ci.py. Obtain the version independently from the trusted commit. Without the argument the interface retains the historical sharded contract. The new layout requires live CI.
+
+On captured projections of real run 52271581649 for 90f5a9ba290d9a73524848c8432e98af095d1c53, the release controller accepted 9/9 jobs for sharded_snapshot. This review does not establish atomicity or publication authority and does not verify the new scanner or NVIDIA layout.
+
+### Cancelling obsolete PR runs
+
+The workflow cancels the previous run only for the same PR number. Push and manual runs use a unique run_id group and are not cancelled. Static validation pins the group and condition. Actual queue behavior requires GitHub CI. [GitHub documentation](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency).

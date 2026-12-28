@@ -4,15 +4,31 @@ import pathlib
 import sys
 import tempfile
 import unittest
+import subprocess
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "tools"))
 from catalog_index import CatalogError, REPO
 from check_official_catalog_pins import (verify_lock, quality_report, quality_pin,
     QUALITY_CATALOG, QUALITY_CATALOG_COMMIT, QUALITY_CATALOG_TAG, QUALITY_SKILL_VERSION,
     QUALITY_SKILL_COMMIT, QUALITY_SKILL_TAG, QUALITY_SKILL_TREE, UPDATED, VERSION)
+from check_official_catalog_pins import install_failure_context
 
 
 class CatalogLockTests(unittest.TestCase):
+    def test_install_failure_context_is_bounded_and_redacted(self):
+        result = subprocess.CompletedProcess([], 1, stderr=(
+            'failed to install skill "private": could not fetch '
+            'skills/project-audit/references/private.md: could not fetch blob: private detail'))
+        context = install_failure_context("CURRENT_CATALOG", {"id": "project-audit"}, result)
+        self.assertEqual(context, {"fixture": "CURRENT_CATALOG", "skill": "project-audit",
+                                   "failure": "CATALOG_LIVE_INSTALL_PHASE_REPORTED_BLOB",
+                                   "blob_kind": "REFERENCE"})
+        self.assertNotIn("private", json.dumps(context))
+        result.stderr = "x" * 65537
+        context = install_failure_context("CURRENT_CATALOG", {"id": "private"}, result)
+        self.assertEqual(context["skill"], "OTHER")
+        self.assertEqual(context["blob_kind"], "NOT_REPORTED")
+
     def test_exact_lock_and_wrong_pin(self):
         row = {"id": "alpha", "path": "skills/alpha", "tree": "a" * 40,
                "ref": "refs/tags/alpha/v0.0.1"}

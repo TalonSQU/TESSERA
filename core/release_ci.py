@@ -28,7 +28,11 @@ JOB_PROFILES = {
 }
 JOB_PROFILES["sharded"] = JOB_PROFILES["current"] + ("history_shard_0", "history_shard_1")
 JOB_PROFILES["sharded_snapshot"] = JOB_PROFILES["sharded"] + ("history_ref_snapshot",)
-STRICT_PROFILES = frozenset({"sharded", "sharded_snapshot"})
+JOB_PROFILES["scanner_parallel"] = JOB_PROFILES["sharded_snapshot"] + ("skillspector_checks",)
+JOB_PROFILES["nvidia_parallel"] = JOB_PROFILES["scanner_parallel"] + ("integrated_nvidia_checks",)
+STRICT_PROFILES = frozenset({"sharded", "sharded_snapshot", "scanner_parallel", "nvidia_parallel"})
+# Candidate boundary. Align with the first integrated VERSION before acceptance.
+SCANNER_PROFILE_FROM = (0, 2, 32)
 TESSERA_REPOSITORY = "TalonSQU/TESSERA"
 TESSERA_REPOSITORY_ID = 1469133234
 CATALOG_VERSION = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\Z")
@@ -45,6 +49,8 @@ def catalog_job_profile(version: str) -> str:
     major, minor, patch = map(int, version.split("."))
     if minor > 99:
         raise CIEvidenceError("CI_CATALOG_VERSION_INVALID")
+    if (major, minor, patch) >= SCANNER_PROFILE_FROM:
+        return "nvidia_parallel"
     if (major, minor, patch) >= (0, 2, 6):
         return "sharded_snapshot"
     if (major, minor, patch) >= (0, 1, 20):
@@ -159,7 +165,7 @@ def validate_ci_evidence(
         jobs = []
     # Never infer the required checks from jobs present in the API response.
     required_jobs = JOB_PROFILES[job_profile]
-    known_jobs = set(JOB_PROFILES["sharded_snapshot"] if repository == TESSERA_REPOSITORY
+    known_jobs = set(JOB_PROFILES["nvidia_parallel"] if repository == TESSERA_REPOSITORY
                      or job_profile in STRICT_PROFILES else JOB_PROFILES["current"])
     if job_profile in STRICT_PROFILES and len(jobs) != len(required_jobs):
         problems.append("CI_JOBS_INCOMPLETE")
@@ -276,8 +282,12 @@ def review_current_ci(expect, before, jobs_data, after, *, job_profile="sharded"
 
     def result(state, code, observed=0):
         return {"status": state, "reason": code, "observed_jobs": observed,
-                "expected_jobs": len(required_jobs), "policy": (
-                    "SHARDED_EXPLICIT" if job_profile == "sharded" else "SHARDED_SNAPSHOT_EXPLICIT"),
+                "expected_jobs": len(required_jobs), "policy": {
+                    "sharded": "SHARDED_EXPLICIT",
+                    "sharded_snapshot": "SHARDED_SNAPSHOT_EXPLICIT",
+                    "scanner_parallel": "SCANNER_PARALLEL_EXPLICIT",
+                    "nvidia_parallel": "NVIDIA_PARALLEL_EXPLICIT",
+                }[job_profile],
                 "write_authorized": False, "merge_authorized": False,
                 "tag_verified": False, "release_readiness": "NOT_VERIFIED",
                 "snapshot_atomicity": "NOT_VERIFIED", "snapshot_freshness": "NOT_VERIFIED",
@@ -431,13 +441,13 @@ def parse_review_input(raw):
     return value
 
 
-def review_current_stream(raw):
+def review_current_stream(raw, *, job_profile="sharded"):
     """Return a fixed diagnostic for invalid input; never echo supplied data."""
     try:
         data = parse_review_input(raw)
-        output = review_current_ci(data["expect"], data["before"], data["jobs"], data["after"])
+        output = review_current_ci(data["expect"], data["before"], data["jobs"], data["after"], job_profile=job_profile)
     except (OSError, UnicodeError, ValueError, TypeError, RecursionError, OverflowError):
-        output = review_current_ci(None, None, None, None)
+        output = review_current_ci(None, None, None, None, job_profile=job_profile)
         output["reason"] = "CI_REVIEW_INPUT_INVALID"
     output["snapshot_freshness"] = "NOT_VERIFIED"
     output["source_authority"] = "NOT_VERIFIED"
@@ -447,14 +457,23 @@ def review_current_stream(raw):
 def main(argv=None):
     import sys
     args = sys.argv[1:] if argv is None else argv
-    if args != ["review-current"]:
-        print("CI_REVIEW_USAGE: review-current (finite UTF-8 JSON on stdin)", file=sys.stderr)
+    profile = "sharded"
+    if len(args) == 3 and args[:2] == ["review-current", "--catalog-version"]:
+        try:
+            profile = catalog_job_profile(args[2])
+            if profile not in STRICT_PROFILES:
+                raise CIEvidenceError("CI_JOB_PROFILE_INVALID")
+        except CIEvidenceError:
+            print("CI_REVIEW_USAGE: invalid catalog version", file=sys.stderr)
+            return 2
+    elif args != ["review-current"]:
+        print("CI_REVIEW_USAGE: review-current [--catalog-version VERSION] (finite UTF-8 JSON on stdin)", file=sys.stderr)
         return 2
     try:
         raw = b"" if sys.stdin.isatty() else sys.stdin.buffer.read(MAX_REVIEW_INPUT + 1)
     except (OSError, ValueError):
         raw = b""
-    output = review_current_stream(raw)
+    output = review_current_stream(raw, job_profile=profile)
     print(json.dumps(output, sort_keys=True, ensure_ascii=True))
     return REVIEW_EXIT_CODES[output["status"]]
 
