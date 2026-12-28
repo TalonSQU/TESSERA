@@ -4,9 +4,13 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
-## 0.2.28
+## 0.2.29
 
 - Added catalog variant attribute and image rights checks.
+
+## 0.2.28
+
+- Recorded the network helper working-directory fix in #302.
 
 ## 0.2.27
 

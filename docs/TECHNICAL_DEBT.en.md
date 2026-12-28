@@ -255,3 +255,7 @@ Next #126/PC05 gap: per-command side-effect attribution — before/after snapsho
 ## #302 — network helper working directory
 
 On one Windows host the helper was fixed to pass the current PowerShell filesystem directory to child Git processes through WorkingDirectory. Repository root and subdirectory returned 0, and a directory outside Git returned 128 as expected. Fetch and fast-forward succeeded on TESSERA 0.2.19. Other hosts remain NOT_VERIFIED. The global helper is outside the project.
+
+## #302 — network helper working directory
+
+On one Windows host the helper was fixed to pass the current PowerShell filesystem directory to child Git processes through WorkingDirectory. Repository root and subdirectory returned 0, and a directory outside Git returned 128 as expected. Fetch and fast-forward succeeded on TESSERA 0.2.19. Other hosts remain NOT_VERIFIED. The global helper is outside the project.
