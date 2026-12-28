@@ -221,3 +221,5 @@ Stop pilot 0.0.11 NOT_RUN: no actual hook receipt; hook trust unchanged. Two ind
 ### Measuring both placements
 
 The next hosted pilot records install, preliminary verification, discovery and final verification time for each placement in milliseconds using a monotonic clock. Total time runs from installation start to final verification, excluding shared archive and source-tree preparation. The gh install and skills/list counts describe process and protocol calls. GitHub HTTP request counts remain NOT_MEASURED. Placements run sequentially, so network and cache effects remain possible. These data do not establish Desktop activation.
+
+Shared preparation separately reports gh api invocations by the resolver and source-tree download. These counts exclude internal gh install HTTP requests.

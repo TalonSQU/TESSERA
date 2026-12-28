@@ -51,6 +51,14 @@ class HostedDiscoveryTests(unittest.TestCase):
                 control.assert_called_once_with(codex_home / "skills", "tessera-hosted-control")
                 self.assertEqual(observe.call_args.args[3], stage / pilot.UPDATED / "SKILL.md")
 
+    def test_source_counts_are_separate_from_native_http(self):
+        report = pilot.source_request_metrics({"api_calls": 7}, {"download_api_calls": 36})
+        self.assertEqual(report["total_gh_api_invocations"], 43)
+        self.assertEqual(report["native_install_http_requests"], "NOT_MEASURED")
+        for bad in (None, 0, -1, True, "7"):
+            with self.subTest(bad=bad), self.assertRaisesRegex(pilot.HostedProbeError, "HOSTED_SOURCE_COUNTS"):
+                pilot.source_request_metrics({"api_calls": bad}, {"download_api_calls": 36})
+
     def test_timing_uses_monotonic_clock_and_milliseconds(self):
         metrics = {}
         with mock.patch.object(pilot.time, "perf_counter_ns", side_effect=[10, 2_500_010]):
