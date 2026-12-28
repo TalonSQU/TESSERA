@@ -345,6 +345,7 @@ def accept(repo, cli, skillspector, bandit, gitleaks, semgrep, semgrep_rules, ba
         sp_shim = private_bin / "skillspector"
         sp_receipts = temp / "sp-receipts"
         sp_receipts.mkdir()
+        (temp / "sp-failures").mkdir()
         sp_shim.write_text("#!" + sys.executable + "\nimport sys\nsys.path.insert(0, "
                            + repr(str(pathlib.Path(__file__).resolve().parent))
                            + ")\nfrom check_integrated_skillspector import main\nsys.exit(main(sys.argv[1:], "
@@ -436,6 +437,9 @@ def accept(repo, cli, skillspector, bandit, gitleaks, semgrep, semgrep_rules, ba
                     diagnostic = skillspector_diagnostic(
                         report_data, skill.name, sp_count, round((time.monotonic() - started) * 1000))
                     print("FULL_TIER1_SP_DIAGNOSTIC: " + json.dumps(diagnostic, sort_keys=True),
+                          file=sys.stderr)
+                    from check_integrated_skillspector import failure_codes
+                    print("FULL_TIER1_SP_FAILURE_CODES: " + json.dumps(failure_codes(temp)),
                           file=sys.stderr)
                 raise
             require(len([x for x in semgrep_receipts.iterdir()
