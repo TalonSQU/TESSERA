@@ -364,6 +364,19 @@ class MigrationTests(unittest.TestCase):
                     self.assertEqual(cli.main(args + invalid), 2)
             transport.assert_not_called()
 
+    def test_forward_binding_rechecks_profile_root_identity_after_plan(self):
+        report, _, _, _ = self.mixed_upgrade_lock_inputs()
+        result = cli.historical_forward_binding(report, self.current, self.incoming,
+            plan_sha256=report["plan_sha256"], scope_sha256=report["profile_scope_sha256"])
+        self.assertTrue(result["profile_root_identity_rechecked"])
+        self.assertFalse(result["current_scope_rechecked"])
+        profile = self.current / "skills"
+        profile.rename(self.current / "retained-skills")
+        profile.mkdir()
+        with self.assertRaisesRegex(CatalogError, "FORWARD_PROFILE_ROOT_CHANGED"):
+            cli.historical_forward_binding(report, self.current, self.incoming,
+                plan_sha256=report["plan_sha256"], scope_sha256=report["profile_scope_sha256"])
+
     def test_upgrade_identity_negative_matrix(self):
         self.add("alpha")
         record = self.plan()["records"][0]

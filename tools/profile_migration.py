@@ -33,6 +33,27 @@ def fingerprint(obj):
     return hashlib.sha256(canonical(obj)).hexdigest()
 
 
+def profile_scope_fingerprint(current, current_identity, skills_identity):
+    return fingerprint([str(current), current_identity, skills_identity])
+
+
+def recheck_forward_profile_scope(agents_root, expected_profile_scope_sha256):
+    """Reobserve only the two profile root identities used in the plan digest.
+
+    This does not recheck skill contents, staging, ownership, or exclusivity.
+    """
+    digest(expected_profile_scope_sha256)
+    current = ordinary_root(agents_root)
+    require(current.name == ".agents", "MIGRATION_SCOPE")
+    profile = ordinary_root(current / "skills")
+    def observe():
+        return [identity(metadata(ordinary_root(p))) for p in (current, profile)]
+    first = observe()
+    require(observe() == first and
+            profile_scope_fingerprint(current, *first) == expected_profile_scope_sha256,
+            "FORWARD_PROFILE_ROOT_CHANGED")
+
+
 def stable_resolution(value):
     return {key: item for key, item in value.items() if key != "api_calls"}
 
@@ -504,7 +525,7 @@ def plan(get, agents_root, incoming_root, target_raw, *, catalog_version, histor
               "repository": REPO, "repository_id": repo_id, "selection": "EXPLICIT",
               "selected_count": len(records), "catalog_ref": target["catalog_ref"],
               "catalog_tag_object": target["catalog_tag_object"], "catalog_commit": target["catalog_commit"],
-              "profile_scope_sha256": fingerprint([str(current), root_ids[0], root_ids[len(roots)]]),
+              "profile_scope_sha256": profile_scope_fingerprint(current, root_ids[0], root_ids[len(roots)]),
               "scope_sha256": fingerprint([[str(p) for p in watched_roots], root_ids]),
               "release": release, "release_asset_attestation": "NOT_VERIFIED",
               "stage_isolation": "NOT_VERIFIED", "stage_install_event": "NOT_VERIFIED",

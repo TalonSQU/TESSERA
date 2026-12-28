@@ -23,7 +23,8 @@ from profile_plan import (Budget, aliases, disjoint, identity, metadata, ordinar
                           read_resolution, recheck_tree)
 from profile_update_inspect import inspect
 from profile_batch import preflight
-from profile_migration import plan as migration_plan, review_forward_binding
+from profile_migration import (plan as migration_plan, review_forward_binding,
+                               recheck_forward_profile_scope)
 from skill_tree import snapshot_raw
 import profile_lock as lock
 import stat
@@ -311,8 +312,10 @@ def historical_forward_binding(plan, agents_root, stage_agents_root, *, plan_sha
     """Check freshly observed historical inputs. This never grants apply authority."""
     before = lock.observed(agents_root)
     incoming = lock.observed(stage_agents_root)
-    return review_forward_binding(encoded(plan), before, incoming,
+    result = review_forward_binding(encoded(plan), before, incoming,
         expected_plan_sha256=plan_sha256, expected_profile_scope_sha256=scope_sha256)
+    recheck_forward_profile_scope(agents_root, scope_sha256)
+    return {**result, "profile_root_identity_rechecked": True}
 
 
 def deferred_review(plan, resume_digest):
