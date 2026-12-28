@@ -178,6 +178,8 @@ After the fix, the first and fresh processes call skills/list without forceReloa
 
 ### Bounded process diagnostics
 
+A repeated Windows probe encountered sharing violation 32 while removing the temporary directory after the app-server exited. In one observation a child `git.exe` was still running and the reader was waiting for the pipe to close. Cleanup retries for a bounded total of 28.7 seconds. The owner of the specific handle remains unconfirmed.
+
 Windows intermittently failed to remove the temporary directory after the app-server exited. The probe retries cleanup on PermissionError with bounded delays and returns PROBE_CLEANUP if attempts are exhausted. Process launch and pipe writes have separate codes without system paths. The native catalog check passed 15/15 on initial load, forced reload and a fresh process after the fix. These observations do not establish Desktop skill selection.
 
 The repeated native Windows check for commit `98d13dbf25c71cbe1a784f72a78558cd01ff183b` passed 15/15 on initial load, forced reload and a fresh process. The Git tree was `ce1f8b5d68569fcf3282de65be9c6bfd6e957965` and the skills tree was `eb5a6a0ffeb44289ed6e57695a478a9d82ed9490`. All 15 SKILL.md files matched Git byte for byte. The aggregate SHA-256 was `c129319727bca6cfc0cae612b81f6b7515df385c77035c691ca9cd62406b92e0`. Codex CLI 0.180.0-alpha.5.1 had binary SHA-256 `354298e06c4272b6e5413bfd0554bc8f35e7862bc0dabe432909948964751beb`. The probe used a temporary repository and process profile without OS-level isolation. User scope, Desktop, skill selection and use, and exclusivity remain unverified.

@@ -36,7 +36,7 @@ def disposable_directory(*, parent=None, prefix="tessera-discovery-"):
     try:
         yield pathlib.Path(temporary.name)
     finally:
-        # Windows can retain a short-lived handle after the app-server exits.
+        # Windows can retain handles in a Git child after the app-server exits.
         for delay in (*CLEANUP_DELAYS, None):
             try:
                 temporary.cleanup()

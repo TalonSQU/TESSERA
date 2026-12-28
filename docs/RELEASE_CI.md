@@ -84,6 +84,13 @@ python -m unittest discover -s skills/microversion-release/tests -v
 
 79/79 локальных тестовых методов Linux Python 3.13.5 на точном core и целевом макете controller функций (не полный контроллер); исторические профили сверены отдельно, полная CI/Windows/live integration ожидаются. [GitHub jobs](https://docs.github.com/en/rest/actions/workflow-jobs), [REST best practices](https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api), [Python JSON](https://docs.python.org/3/library/json.html).
 
-### Снимок корней истории
 
-Начиная с 0.2.6 профиль sharded_snapshot требует девять jobs, включая history_ref_snapshot. До 0.2.6 исторический sharded сохраняет восемь. Контроллер выпуска выбирает профиль по VERSION целевого коммита. На сохранённых проекциях реального run 52271581649 для 90f5a9ba290d9a73524848c8432e98af095d1c53 контроллер принял 9/9 jobs. Повторная проверка не доказывает атомарность или полномочия публикации.
+## Параллельный SkillSpector
+
+В историческом диапазоне 0.1.20–0.2.5 sharded требует восемь jobs. С 0.2.6 профиль sharded_snapshot требует также history_ref_snapshot. Версия 0.2.31 сохраняет девять jobs. Кандидат 0.2.32 выбирает nvidia_parallel с одиннадцатью jobs, включая skillspector_checks и integrated_nvidia_checks. Промежуточный scanner_parallel содержит десять jobs и доступен для явной проверки черновика. Выбор производится по корневому VERSION точного коммита. Отсутствие job, пропуск, смена SHA или попытки блокируют приёмку. Проверка run/jobs/run и обязательный validate сохраняются. Для офлайн проверки можно передать review-current --catalog-version <VERSION> в core/release_ci.py. Версию получи из доверенного коммита независимо. Без аргумента интерфейс сохраняет исторический sharded контракт. Новый layout требует реального CI.
+
+На сохранённых проекциях реального run 52271581649 для 90f5a9ba290d9a73524848c8432e98af095d1c53 контроллер принял 9/9 jobs для sharded_snapshot. Повторная проверка не доказывает атомарность или полномочия публикации и не подтверждает новый layout сканера и NVIDIA.
+
+### Отмена устаревших PR
+
+Workflow отменяет предыдущий запуск только для того же номера PR. Push и ручные запуски получают уникальную группу по run_id и не отменяются. Статическая проверка закрепляет группу и условие. Реальное поведение очереди требует GitHub CI. [Документация GitHub](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency).

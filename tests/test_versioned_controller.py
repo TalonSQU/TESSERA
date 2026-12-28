@@ -8,7 +8,7 @@ from test_current_ci import expected, observation, job_payload, make, HEAD, RUN,
 
 def control(e, run, jobs, after=None, *, version, fail=None):
     profile=release.catalog_job_profile(version) if version != 'invalid' else None
-    rows=[run,jobs]+([copy.deepcopy(run) if after is None else after] if profile in ('sharded','sharded_snapshot') else [])
+    rows=[run,jobs]+([copy.deepcopy(run) if after is None else after] if profile in release.STRICT_PROFILES else [])
     with patch.object(release,'repo_api',side_effect=rows) as api, patch.object(release,'git_text',return_value=version) as git:
         if fail is None:
             result=release.successful_ci(e['run_id'],e['commit_sha'])
@@ -25,7 +25,8 @@ def control(e, run, jobs, after=None, *, version, fail=None):
 
 class ControllerTests(unittest.TestCase):
     def test_snapshot_controller_boundary(self):
-        e,r,j,a=make(expected(event='push',run=52271581649))
+        e,r,j,a=make(expected(event='push',run=52271581649,
+                            sha='90f5a9ba290d9a73524848c8432e98af095d1c53'))
         j['jobs'].append(dict(j['jobs'][0],id=99,name='history_ref_snapshot'))
         j['total_count']=len(j['jobs'])
         result,api,_=control(e,r,j,a,version='0.2.6')
@@ -46,6 +47,15 @@ class ControllerTests(unittest.TestCase):
         e,r,j,a=make(expected(event='push'));result,api,git=control(e,r,j,a,version='0.1.48')
         self.assertEqual(result,r);self.assertEqual(api,[call('actions/runs/'+str(RUN)),call('actions/runs/'+str(RUN)+'/jobs?filter=latest&per_page=100'),call('actions/runs/'+str(RUN))])
         self.assertEqual(git,[call('show',HEAD+':VERSION')])
+    def test_snapshot_controller_requires_snapshot(self):
+        e,r,j,a=make(expected(event='push'))
+        control(e,r,j,a,version='0.2.6',fail='CI_REQUIRED_JOBS')
+        from core.release_ci import JOB_PROFILES
+        from test_current_ci import job_payload
+        names=JOB_PROFILES['sharded_snapshot']
+        j=job_payload(e,names,range(1,len(names)+1))
+        result,api,_=control(e,r,j,a,version='0.2.6')
+        self.assertEqual(result,r);self.assertEqual(len(api),3)
     def test_missing_shards(self):
         e,r,j,a=make(expected(event='push'));j['jobs']=j['jobs'][:-2];j['total_count']=6
         control(e,r,j,a,version='0.1.48',fail='CI_REQUIRED_JOBS')
