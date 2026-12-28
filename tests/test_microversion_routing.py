@@ -16,7 +16,7 @@ class FirstVersionRoutingTests(unittest.TestCase):
                 text = (ROOT / path).read_text(encoding="utf-8")
                 self.assertNotIn("`X.X.99`", text)
                 self.assertIn("99", text)
-                self.assertIn("RELEASE_TAGS", text)
+                self.assertIn("RELEASE_GATE", text)
 
     def test_router_routes_initial_assignment_and_extraction(self):
         for path, terms in (

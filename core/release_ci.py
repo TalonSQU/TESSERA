@@ -27,6 +27,8 @@ JOB_PROFILES = {
     "current": REQUIRED_JOBS + PARALLEL_JOBS + (SOURCE_JOB, WINDOWS_JOB),
 }
 JOB_PROFILES["sharded"] = JOB_PROFILES["current"] + ("history_shard_0", "history_shard_1")
+JOB_PROFILES["sharded_snapshot"] = JOB_PROFILES["sharded"] + ("history_ref_snapshot",)
+STRICT_PROFILES = frozenset({"sharded", "sharded_snapshot"})
 TESSERA_REPOSITORY = "TalonSQU/TESSERA"
 TESSERA_REPOSITORY_ID = 1469133234
 CATALOG_VERSION = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\Z")
@@ -43,6 +45,8 @@ def catalog_job_profile(version: str) -> str:
     major, minor, patch = map(int, version.split("."))
     if minor > 99:
         raise CIEvidenceError("CI_CATALOG_VERSION_INVALID")
+    if (major, minor, patch) >= (0, 2, 6):
+        return "sharded_snapshot"
     if (major, minor, patch) >= (0, 1, 20):
         return "sharded"
     if (major, minor) != (0, 0) or patch >= 76:
@@ -155,9 +159,9 @@ def validate_ci_evidence(
         jobs = []
     # Never infer the required checks from jobs present in the API response.
     required_jobs = JOB_PROFILES[job_profile]
-    known_jobs = set(JOB_PROFILES["sharded"] if repository == TESSERA_REPOSITORY
-                     or job_profile == "sharded" else JOB_PROFILES["current"])
-    if job_profile == "sharded" and len(jobs) != len(required_jobs):
+    known_jobs = set(JOB_PROFILES["sharded_snapshot"] if repository == TESSERA_REPOSITORY
+                     or job_profile in STRICT_PROFILES else JOB_PROFILES["current"])
+    if job_profile in STRICT_PROFILES and len(jobs) != len(required_jobs):
         problems.append("CI_JOBS_INCOMPLETE")
     relevant: dict[str, dict[str, Any]] = {}
     for item in jobs:
@@ -216,13 +220,13 @@ def verify_github_ci(
     parameters(repository, run_id, commit_sha)
     if not isinstance(job_profile, str) or job_profile not in JOB_PROFILES:
         raise CIEvidenceError("CI_JOB_PROFILE_INVALID")
-    if job_profile == "sharded" and repository != TESSERA_REPOSITORY:
+    if job_profile in STRICT_PROFILES and repository != TESSERA_REPOSITORY:
         raise CIEvidenceError("CI_JOB_PROFILE_INVALID")
     root = "https://api.github.com/repos/" + repository + "/actions/runs/" + str(run_id)
     try:
         run = request_json(root)
         jobs_data = request_json(root + "/jobs?per_page=100")
-        after = request_json(root) if job_profile == "sharded" else None
+        after = request_json(root) if job_profile in STRICT_PROFILES else None
     except CIEvidenceError as exc:
         return {
             "schema_version": 1,
@@ -233,11 +237,11 @@ def verify_github_ci(
             "release_readiness": "NOT_VERIFIED",
             "problems": [str(exc)],
         }
-    if job_profile == "sharded":
+    if job_profile in STRICT_PROFILES:
         expect = {"repository": repository, "repository_id": TESSERA_REPOSITORY_ID,
                   "run_id": run_id, "commit_sha": commit_sha, "branch": "main", "event": "push",
                   "pr_id": None, "pr_number": None, "base_sha": None}
-        review = review_current_ci(expect, run, jobs_data, after)
+        review = review_current_ci(expect, run, jobs_data, after, job_profile=job_profile)
         matched = review["status"] == "CI_EVIDENCE_MATCH"
         observed = run if type(run) is dict else {}
         attempt = observed.get("run_attempt")
@@ -259,16 +263,21 @@ ACTIVE = frozenset({"queued", "in_progress", "waiting", "pending", "requested"})
 FAILED = frozenset({"failure", "cancelled", "timed_out", "action_required", "startup_failure", "stale", "neutral", "skipped"})
 
 
-def review_current_ci(expect, before, jobs_data, after):
+def review_current_ci(expect, before, jobs_data, after, *, job_profile="sharded"):
     """Classify supplied observations of the current sharded workflow.
 
     No network, merge, reservation, tag inspection or release authority.
     Caller independently selects repo/commit/run/PR and captures run/jobs/run.
     An exact repeat of projected observations does not prove atomicity.
     """
+    if not isinstance(job_profile, str) or job_profile not in STRICT_PROFILES:
+        raise CIEvidenceError("CI_JOB_PROFILE_INVALID")
+    required_jobs = JOB_PROFILES[job_profile]
+
     def result(state, code, observed=0):
         return {"status": state, "reason": code, "observed_jobs": observed,
-                "expected_jobs": len(SHARDED_JOBS), "policy": "SHARDED_EXPLICIT",
+                "expected_jobs": len(required_jobs), "policy": (
+                    "SHARDED_EXPLICIT" if job_profile == "sharded" else "SHARDED_SNAPSHOT_EXPLICIT"),
                 "write_authorized": False, "merge_authorized": False,
                 "tag_verified": False, "release_readiness": "NOT_VERIFIED",
                 "snapshot_atomicity": "NOT_VERIFIED", "snapshot_freshness": "NOT_VERIFIED",
@@ -338,7 +347,7 @@ def review_current_ci(expect, before, jobs_data, after):
         if (state in ACTIVE and conclusion is not None) or (state == "completed" and (not isinstance(conclusion, str) or conclusion not in FAILED | {"success"})):
             return result("BLOCKED", "CI_STATUS_INVALID")
         rows, total = jobs_data.get("jobs"), jobs_data.get("total_count")
-        if type(rows) is not list or type(total) is not int or total != len(rows) or not 0 <= total <= len(SHARDED_JOBS):
+        if type(rows) is not list or type(total) is not int or total != len(rows) or not 0 <= total <= len(required_jobs):
             return result("BLOCKED", "CI_JOBS_INCOMPLETE")
         names, ids, outcomes = set(), set(), {}
         tag = REQUIRED_JOBS[1]
@@ -346,7 +355,7 @@ def review_current_ci(expect, before, jobs_data, after):
             if type(row) is not dict:
                 return result("BLOCKED", "CI_JOB_INVALID")
             name_j, jid = row.get("name"), row.get("id")
-            if not isinstance(name_j, str) or name_j not in SHARDED_JOBS or name_j in names or not positive(jid) or jid in ids:
+            if not isinstance(name_j, str) or name_j not in required_jobs or name_j in names or not positive(jid) or jid in ids:
                 return result("BLOCKED", "CI_JOB_SET_INVALID")
             if (not positive(row.get("run_id")) or row["run_id"] != run_id or row.get("head_sha") != sha or
                     not positive(row.get("run_attempt")) or row["run_attempt"] != attempt):
@@ -364,13 +373,13 @@ def review_current_ci(expect, before, jobs_data, after):
             return result("WAIT_CI", "CI_ACTIVE", total)
         if conclusion != "success":
             return result("CI_FAILED", "CI_RUN_UNSUCCESSFUL", total)
-        if names != set(SHARDED_JOBS):
+        if names != set(required_jobs):
             return result("BLOCKED", "CI_REQUIRED_JOB_MISSING", total)
-        if any(outcomes[n] != ("completed", "skipped" if event == "pull_request" and n == tag else "success") for n in SHARDED_JOBS):
+        if any(outcomes[n] != ("completed", "skipped" if event == "pull_request" and n == tag else "success") for n in required_jobs):
             return result("BLOCKED", "CI_REQUIRED_JOB_NOT_SUCCESSFUL", total)
         if event == "push":
             # Reuse the canonical versioned main verifier. Never mutate the input.
-            verified = validate_ci_evidence(before, jobs_data, repository=expect["repository"], run_id=run_id, commit_sha=sha, job_profile="sharded")
+            verified = validate_ci_evidence(before, jobs_data, repository=expect["repository"], run_id=run_id, commit_sha=sha, job_profile=job_profile)
             if verified["ci_status"] != "PASS":
                 return result("BLOCKED", "CI_CORE_REJECTED", total)
         return result("CI_EVIDENCE_MATCH", "CI_EXACT_OBSERVED", total)
