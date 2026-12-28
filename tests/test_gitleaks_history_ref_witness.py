@@ -81,6 +81,24 @@ class WitnessTests(unittest.TestCase):
             with self.subTest(field=field), self.assertRaises((h.InstallCheckError, subprocess.SubprocessError)):
                 h.capture_sharded_inventory(self.root, self.env, snapshot=bad)
 
+    def test_frozen_snapshot_reports_pruned_root_without_exposing_oid(self):
+        from history_ref_witness import freeze
+        self.g("switch", "-q", "-c", "temporary")
+        self.g("commit", "--allow-empty", "-qm", "temporary commit")
+        missing = self.g("rev-parse", "HEAD").decode().strip()
+        self.g("switch", "-q", "main")
+        snapshot = freeze(self.root, self.env, git=h.git, require=h.require, oid=h.OID,
+                          max_objects=h.MAX_OBJECTS, max_blobs=h.SHARDED_MAX_BLOBS,
+                          blob_metadata=h.blob_metadata)
+        self.g("branch", "-D", "temporary")
+        self.g("reflog", "expire", "--expire=now", "--all")
+        self.g("prune", "--expire=now")
+        self.assertIn(b" missing", h.git(self.root, self.env, "cat-file", "--batch-check",
+                            data=(missing + "\n").encode("ascii")))
+        with self.assertRaisesRegex(h.InstallCheckError, "^HISTORY_SNAPSHOT_ROOT_UNAVAILABLE$") as caught:
+            h.capture_sharded_inventory(self.root, self.env, snapshot=snapshot)
+        self.assertNotIn(missing, str(caught.exception))
+
     def test_snapshot_reader_rejects_duplicate_and_oversized_input(self):
         from history_ref_witness import read_snapshot
         path = self.root.parent / "snapshot.json"
