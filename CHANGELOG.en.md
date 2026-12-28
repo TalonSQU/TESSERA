@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.2.22
+
+- Added recorded checkout scenario checks to Commercial Readiness.
+
 ## 0.2.21
 
 - Added catalog-based order amount reconciliation to Commercial Readiness.

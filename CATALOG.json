@@ -11,8 +11,8 @@
     {
       "id": "commercial-readiness",
       "path": "skills/commercial-readiness",
-      "version": "0.0.2",
-      "ref": "refs/tags/commercial-readiness/v0.0.2"
+      "version": "0.0.3",
+      "ref": "refs/tags/commercial-readiness/v0.0.3"
     },
     {
       "id": "customer-value-assessment",

@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | [English](CHANGELOG.en.md)
 
+## 0.0.3
+
+- Added recorded checkout scenario checks.
+
 ## 0.0.2
 
 - Added offline order amount reconciliation against a catalog snapshot.
