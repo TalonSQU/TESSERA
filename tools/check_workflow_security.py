@@ -445,6 +445,27 @@ CATALOG_SECURITY_STEPS = (
 )
 
 
+# Split the original trusted Windows contract without weakening either job.
+def windows_contracts():
+    unit = re.search(r"(?m)^      - name:[^\n]*\n        run: python -B -m unittest discover -s tests -v\n", WINDOWS_GROUP)
+    skill = re.search(r"(?m)^      - name:[^\n]*\n        run: python -B tools/run_skill_tests.py\n", WINDOWS_GROUP)
+    if unit is None or skill is None:
+        raise RuntimeError("WINDOWS_CONTRACT_INVALID")
+    return (WINDOWS_GROUP[:unit.start()] + WINDOWS_GROUP[unit.end():],
+            WINDOWS_GROUP[:skill.start()].replace("  windows_skill_checks:", "  windows_unit_checks:", 1)
+            + unit.group())
+
+
+WINDOWS_SKILL_GROUP, WINDOWS_UNIT_GROUP = windows_contracts()
+PARALLEL_GATE = PARALLEL_GATE.replace(
+    "source_secret_checks, windows_skill_checks]", "source_secret_checks, windows_skill_checks, windows_unit_checks]"
+).replace(
+    "          WINDOWS_RESULT: ${{ needs.windows_skill_checks.result }}\n",
+    "          WINDOWS_RESULT: ${{ needs.windows_skill_checks.result }}\n"
+    "          WINDOWS_UNIT_RESULT: ${{ needs.windows_unit_checks.result }}\n"
+) + '\n          test "$WINDOWS_UNIT_RESULT" = success'
+
+
 def parallel_gate_errors(section: str) -> list[str]:
     errors: list[str] = []
     jobs = section.split("\njobs:\n", 1)
@@ -452,7 +473,7 @@ def parallel_gate_errors(section: str) -> list[str]:
         return ["PARALLEL_JOB_LAYOUT_INVALID"]
     parts = re.split(r"(?m)^  ([a-z][a-z0-9_]*):\n", jobs[1])
     expected = ["catalog_checks", "skillspector_checks", "integrated_nvidia_checks", "history_ref_snapshot", "history_shard_0", "history_shard_1", "history_shard_2", "history_shard_3",
-                "history_checks", "source_secret_checks", "windows_skill_checks", "validate"]
+                "history_checks", "source_secret_checks", "windows_skill_checks", "windows_unit_checks", "validate"]
     if parts[0].strip() or parts[1::2] != expected:
         return ["PARALLEL_JOB_LAYOUT_INVALID"]
     groups = dict(zip(parts[1::2], parts[2::2], strict=True))
@@ -467,7 +488,9 @@ def parallel_gate_errors(section: str) -> list[str]:
         errors.append("PARALLEL_CATALOG_TIMEOUT_INVALID")
     shards = [groups["history_shard_" + str(index)] for index in range(4)]
     history = groups["history_checks"]
-    if ("  windows_skill_checks:\n" + groups["windows_skill_checks"]).strip() != WINDOWS_GROUP.strip():
+    if ("  windows_skill_checks:\n" + groups["windows_skill_checks"]).strip() != WINDOWS_SKILL_GROUP.strip():
+        errors.append("PARALLEL_WINDOWS_SCOPE_INVALID")
+    if ("  windows_unit_checks:\n" + groups["windows_unit_checks"]).strip() != WINDOWS_UNIT_GROUP.strip():
         errors.append("PARALLEL_WINDOWS_SCOPE_INVALID")
     if ("  validate:\n" + groups["validate"]).strip() != PARALLEL_GATE.strip():
         errors.append("PARALLEL_REQUIRED_GATE_INVALID")

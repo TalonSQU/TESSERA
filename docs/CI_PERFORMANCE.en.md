@@ -2,6 +2,16 @@
 
 [Русский — оригинал](CI_PERFORMANCE.md) | **English — translation**
 
+## Windows unit-suite separation
+
+PR #317 measured 721 s for windows_skill_checks, including 436 s for the
+catalog unit suite, 119 s for skill tests and 151 s for pin acceptance.
+The candidate moves only the unit suite to windows_unit_checks. Skill tests
+and real pin checks remain together. Both Windows jobs retain the same pinned
+setup, exact-SHA check and mandatory validate gate. The estimated critical
+Windows path is roughly 436 s plus setup, subject to runner availability and
+variation. Actual speed and runner cost require a hosted run. The profile applies from 0.2.38.
+
 ## First T19.02 candidate
 
 Move the host/Docker Gitleaks history pair into independent history_checks. All other existing checks remain in catalog_checks. Both run on the same GitHub SHA with full history, without persisted credentials, using existing pinned Actions and mandatory Docker preflight. Image and binary retain their pinned digests. No report caching or blob exclusions. Host/container compare the same reachable-local-ref snapshot within history job; unfetched remote refs are not covered. Only minimal setup is duplicated, not the audit.
