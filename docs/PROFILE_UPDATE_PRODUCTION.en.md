@@ -303,3 +303,5 @@ The report binds results to the observed ref, commit, tag object, tree and histo
 When the name matches and tracking metadata is absent, inventory returns UPDATE_UNTRACKED_METADATA and BLOCKED. This does not establish skill provenance. Such a copy needs a separately authorized migration path that preserves local edits.
 
 For a copy without tracking metadata, use `--untracked` with an independently selected historical tag candidate. All files, including SKILL.md, are compared byte for byte with that candidate. A match does not establish installation provenance. This mode cannot be combined with `--floating-ref`; the decision remains BLOCKED.
+
+In `--untracked` mode, `--anchor-version` is a published catalog version containing CATALOG.json. The tool resolves its tag and the skill tag independently and checks the tree. Use the canonical source TalonSQU/TESSERA. The installed copy's origin remains NOT_VERIFIED.

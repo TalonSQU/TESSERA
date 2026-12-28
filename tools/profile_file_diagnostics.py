@@ -10,12 +10,25 @@ import sys
 import subprocess
 
 from catalog_index import (CatalogError, REPO, LEGACY_REPO, REPO_ID, gh_transport,
-                           observe_historical_pin, observe_floating_main, require,
+                           observe_historical_pin, observe_floating_main, resolve, require,
                            verify_repository)
 from gh_stage import _compare_known_header
 from profile_plan import (Budget, disjoint, identity, inventory, metadata, ordinary_root,
                           read_file, recheck_ancestors, recheck_tree)
 from skill_tree import snapshot_raw
+
+
+def observe_candidate(get, *, skill, skill_version, anchor_version, recorded_tree):
+    """Resolve a published catalog candidate without asserting installation origin."""
+    catalog = resolve(get, anchor_version, skills=[skill], operation="update")
+    require(len(catalog["skills"]) == 1, "DIAGNOSTIC_CANDIDATE")
+    row = catalog["skills"][0]
+    require(row["id"] == skill and row["version"] == skill_version
+            and row["tree"] == recorded_tree, "DIAGNOSTIC_CANDIDATE")
+    return {"status": "CATALOG_CANDIDATE_OBSERVED", "skill": row,
+            "historical_anchor": {"ref": catalog["catalog_ref"],
+                                  "tag_object": catalog["catalog_tag_object"],
+                                  "commit": catalog["catalog_commit"]}}
 
 
 def diagnose(get, installed, raw, *, skill, skill_version, anchor_version, recorded_tree,
@@ -24,12 +37,15 @@ def diagnose(get, installed, raw, *, skill, skill_version, anchor_version, recor
     require(source in (REPO, LEGACY_REPO), "DIAGNOSTIC_SOURCE")
     require(type(untracked) is bool and (not untracked or observed_ref is None),
             "DIAGNOSTIC_MODE")
+    require(not untracked or source == REPO, "DIAGNOSTIC_CANDIDATE_SOURCE")
     roots = [ordinary_root(p) for p in (installed, raw)]
     disjoint(roots)
     root_ids = [identity(metadata(p)) for p in roots]
     common = dict(skill=skill, skill_version=skill_version, anchor_version=anchor_version,
                   recorded_tree=recorded_tree)
-    if observed_ref is None:
+    if untracked:
+        observe = lambda: observe_candidate(get, **common)
+    elif observed_ref is None:
         observe = lambda: observe_historical_pin(get, **common)
     else:
         observe = lambda: observe_floating_main(get, **common, observed_ref=observed_ref)
