@@ -53,7 +53,11 @@ class FileDiagnosticsTests(unittest.TestCase):
         report = self.diagnose()
         self.assertEqual(report["decision"], "BLOCKED")
         self.assertFalse(report["apply_authorized"])
-        self.assertEqual(report["files"], {"SKILL.md": "MATCH", "VERSION": "MATCH",
+        self.assertEqual(report["tree"], self.tree)
+        self.assertEqual(report["commit"], self.observed["skill"]["commit"])
+        self.assertEqual(report["historical_anchor"], self.observed["historical_anchor"])
+        self.assertEqual(report["declared_source"], diag.REPO)
+        self.assertEqual(report["files"], {"SKILL.md": "HEADER_EQUIVALENT", "VERSION": "MATCH",
                                            "public.txt": "CONTENT_DIFFERS"})
         self.assertTrue(report["unexpected_entries"])
         self.assertNotIn("private-secret-name", str(report))
@@ -110,3 +114,8 @@ class FileDiagnosticsTests(unittest.TestCase):
         self.assertEqual(report["files"]["public.txt"], "MISSING")
         self.assertEqual(report["files"]["SKILL.md"], "CONTENT_DIFFERS")
         self.assertNotIn("private malformed", str(report))
+
+    def test_header_equivalence_does_not_claim_byte_equality(self):
+        path = self.installed / "SKILL.md"
+        path.write_bytes(path.read_bytes().replace(b"---\nBody", b"---\n\nBody"))
+        self.assertEqual(self.diagnose()["files"]["SKILL.md"], "HEADER_EQUIVALENT")

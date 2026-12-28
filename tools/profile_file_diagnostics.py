@@ -37,7 +37,7 @@ def diagnose(get, installed, raw, *, skill, skill_version, anchor_version, recor
     require(row["id"] == skill and row["version"] == skill_version
             and row["tree"] == recorded_tree, "DIAGNOSTIC_OBSERVATION")
     budget, captured = Budget(), {}
-    v, tree, _, raw_rows = snapshot_raw(raw, budget, capture=captured)
+    v, tree, raw_digest, raw_rows = snapshot_raw(raw, budget, capture=captured)
     require((v, tree) == (skill_version, recorded_tree), "DIAGNOSTIC_RAW_TREE")
     local_rows = inventory(installed, budget)
     files = {}
@@ -60,7 +60,10 @@ def diagnose(get, installed, raw, *, skill, skill_version, anchor_version, recor
                 except (ValueError, KeyError, TypeError):
                     files[name] = "CONTENT_DIFFERS"
                 else:
-                    files[name] = "MATCH"
+                    # The installer adds tracking metadata and the parser
+                    # normalizes header/body whitespace. This is semantic
+                    # equivalence under that parser, not byte equality.
+                    files[name] = "HEADER_EQUIVALENT"
             else:
                 files[name] = "MATCH" if data == captured[name] else "CONTENT_DIFFERS"
     unexpected = bool(set(local_rows) - set(raw_rows))
@@ -74,7 +77,12 @@ def diagnose(get, installed, raw, *, skill, skill_version, anchor_version, recor
     recheck_tree(raw, raw_rows, budget)
     recheck_tree(installed, local_rows, budget)
     return {"schema_version": 1, "status": "HISTORICAL_FILE_DIAGNOSTIC_ONLY",
-            "skill": skill, "files": files, "unexpected_entries": unexpected,
+            "skill": skill, "skill_version": skill_version, "tree": tree,
+            "ref": row["ref"], "tag_object": row["tag_object"], "commit": row["commit"],
+            "historical_anchor": before["historical_anchor"],
+            "observed_main_commit": before.get("observed_main_commit"),
+            "declared_source": source, "raw_sha256": raw_digest,
+            "files": files, "unexpected_entries": unexpected,
             "decision": "BLOCKED", "apply_authorized": False,
             "lockfile": "NOT_VERIFIED", "exclusive_access": "NOT_VERIFIED",
             "snapshot_atomic": False}

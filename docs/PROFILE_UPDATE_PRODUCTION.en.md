@@ -297,3 +297,5 @@ python -B tools/profile_file_diagnostics.py --gh <absolute-gh> --installed-skill
 ~~~
 
 The tool rechecks refs and file identities and reports classifications only for paths in the confirmed raw tree. Unexpected local files are never read and their names are omitted. An inventory failure blocks the report. Exit 0 means diagnostics were obtained and the decision remains BLOCKED. Lock ownership, write permission, exclusivity and atomicity remain unverified. #159.
+
+The report binds results to the observed ref, commit, tag object, tree and historical anchor. `declared_source` is supplied by the caller. For SKILL.md, HEADER_EQUIVALENT means the parsed fields and normalized body agree, including tracking metadata. It cannot establish byte equality or absence of local formatting edits. Other MATCH results compare bytes.
