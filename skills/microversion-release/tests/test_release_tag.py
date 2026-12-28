@@ -23,11 +23,12 @@ if pathlib.Path(module.__file__).resolve() != PATH:
 
 
 def context_cli_fixture_env():
-    # These two tests invoke only the no-Git context command. No credentials,
-    # arbitrary process values or real Git overrides are needed by that child.
-    return {key: value for key in ("PATH", "SystemRoot", "WINDIR",
+    # Keep child output independent of the host's legacy Windows code page.
+    env = {key: value for key in ("PATH", "SystemRoot", "WINDIR",
             "COMSPEC", "PATHEXT", "TEMP", "TMP", "TMPDIR", "LANG", "LC_ALL",
             "LC_CTYPE", "TZ") if (value := os.getenv(key)) is not None}
+    env.update(PYTHONUTF8="1", PYTHONIOENCODING="utf-8")
+    return env
 
 
 def fixture_git_executable():
@@ -46,6 +47,13 @@ def require_fixture_context():
 
 
 class FixtureContextTests(unittest.TestCase):
+
+    def test_context_cli_fixture_uses_utf8_without_inheriting_python_settings(self):
+        with mock.patch.object(os, "environ", {"PYTHONUTF8": "0", "PYTHONIOENCODING": "cp1251"}):
+            env = context_cli_fixture_env()
+        self.assertEqual(env["PYTHONUTF8"], "1")
+        self.assertEqual(env["PYTHONIOENCODING"], "utf-8")
+
     def test_context_cli_fixture_only_required_values(self):
         with mock.patch.object(os, "environ", {"TESSERA_PRIVATE_FIXTURE": "synthetic",
                                            "GIT_CONFIG_COUNT": "synthetic",
@@ -74,7 +82,7 @@ class FixtureContextTests(unittest.TestCase):
         })
         proc = subprocess.run([sys.executable, "-B", str(PATH), "context",
                                "--isolate-indexed-config-for-local-only"],
-                              env=env, capture_output=True, text=True, check=False, timeout=15)
+                              env=env, capture_output=True, encoding="utf-8", check=False, timeout=15)
         output = proc.stdout + proc.stderr
         self.assertEqual(proc.returncode, 0)
         self.assertFalse(any(value in output for value in (
@@ -115,7 +123,7 @@ class FixtureContextTests(unittest.TestCase):
             result = subprocess.run([sys.executable, "-B", str(PATH), "create", "0.1.0",
                                      "--repo", str(repo), "--message", "Релиз — disposable test",
                                      "--git-executable", fixture_git_executable()],
-                                    env=env, capture_output=True, text=True, check=False, timeout=20)
+                                    env=env, capture_output=True, encoding="utf-8", check=False, timeout=20)
             self.assertEqual(result.returncode, 1)
             self.assertIn("GIT_CONFIG_ISOLATION_REQUIRES_OPT_IN", result.stderr)
             self.assertEqual(fixture_git("tag", "--list").stdout.strip(), "")
@@ -145,7 +153,7 @@ class FixtureContextTests(unittest.TestCase):
             env.update({"HOME": root, "USERPROFILE": root})
             result = subprocess.run([sys.executable, "-B", str(PATH), "create", "0.1.0",
                                      "--repo", str(repo), "--message", "Релиз — disposable test"],
-                                    env=env, capture_output=True, text=True,
+                                    env=env, capture_output=True, encoding="utf-8",
                                     check=False, timeout=20)
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("--git-executable", result.stderr)
@@ -196,13 +204,13 @@ class FixtureContextTests(unittest.TestCase):
                                      "--repo", str(repo), "--message", "Релиз — disposable test",
                                      "--isolate-indexed-config-for-local-only",
                                      "--git-executable", fixture_git_executable()],
-                                    env=env, capture_output=True, text=True, check=False, timeout=20)
+                                    env=env, capture_output=True, encoding="utf-8", check=False, timeout=20)
             self.assertEqual(create.returncode, 0, "local tag creation should use the isolated Git child environment: " + create.stderr)
             self.assertIn("PASS:", create.stdout)
             verify = subprocess.run([sys.executable, "-B", str(PATH), "verify", "0.1.0", "--repo", str(repo),
                                      "--isolate-indexed-config-for-local-only",
                                      "--git-executable", fixture_git_executable()],
-                                    env=env, capture_output=True, text=True, check=False, timeout=20)
+                                    env=env, capture_output=True, encoding="utf-8", check=False, timeout=20)
             self.assertEqual(verify.returncode, 0, "local tag verification should use the isolated Git child environment")
             self.assertEqual(fixture_git("cat-file", "-t", "refs/tags/v0.1.0").stdout.strip(), "tag")
             self.assertEqual(fixture_git("remote").stdout.strip(), "")
@@ -222,7 +230,7 @@ class FixtureContextTests(unittest.TestCase):
                 env = context_cli_fixture_env()
                 env.update(overrides)
                 proc = subprocess.run([sys.executable, "-B", str(PATH), "context"],
-                                      env=env, capture_output=True, text=True, check=False, timeout=15)
+                                      env=env, capture_output=True, encoding="utf-8", check=False, timeout=15)
                 output = proc.stdout + proc.stderr
                 self.assertEqual(proc.returncode, 1)
                 self.assertFalse(any(value in output for value in (
@@ -458,7 +466,7 @@ class ReleaseTagTests(unittest.TestCase):
         env = context_cli_fixture_env()
         env["GIT_PRIVATE_FIXTURE_MARKER"] = "synthetic private value"
         proc = subprocess.run([sys.executable, "-B", str(PATH), "context"],
-                              env=env, capture_output=True, text=True, check=False, timeout=15)
+                              env=env, capture_output=True, encoding="utf-8", check=False, timeout=15)
         self.assertEqual(proc.returncode, 1)
         self.assertNotIn("PRIVATE_FIXTURE_MARKER", proc.stdout + proc.stderr)
         self.assertNotIn("synthetic private value", proc.stdout + proc.stderr)
@@ -471,7 +479,7 @@ class ReleaseTagTests(unittest.TestCase):
                     "GIT_CONFIG_VALUE_private_marker": "synthetic private marker",
                     "GIT_PAGER": "synthetic private marker"})
         proc = subprocess.run([sys.executable, "-B", str(PATH), "context"],
-                              env=env, capture_output=True, text=True, check=False, timeout=15)
+                              env=env, capture_output=True, encoding="utf-8", check=False, timeout=15)
         self.assertEqual(proc.returncode, 1)
         self.assertNotIn("private marker", proc.stdout + proc.stderr)
         self.assertNotIn("private_marker", proc.stdout + proc.stderr)
@@ -485,7 +493,7 @@ class ReleaseTagTests(unittest.TestCase):
     def test_context_cli_without_blockers_does_not_prove_readiness(self):
         env = context_cli_fixture_env()
         proc = subprocess.run([sys.executable, "-B", str(PATH), "context"],
-                              env=env, capture_output=True, text=True, check=False, timeout=15)
+                              env=env, capture_output=True, encoding="utf-8", check=False, timeout=15)
         self.assertEqual(proc.returncode, 0)
         report = json.loads(proc.stdout)
         self.assertEqual(report["context_status"], "NO_BLOCKING_CONTEXT_OBSERVED")
