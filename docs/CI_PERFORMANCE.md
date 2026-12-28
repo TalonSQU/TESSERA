@@ -48,3 +48,5 @@ PRODUCT_FAILURE, ARTIFACT_MISMATCH, INFRASTRUCTURE_DRIFT, INCOMPLETE_EVIDENCE н
 ## Четыре части истории — кандидат
 
 [PR #315, run 52297559421](https://github.com/TalonSQU/TESSERA/actions/runs/52297559421): history shards заняли 672 и 1095 с против 838 и 845 с в [baseline 52292739490](https://github.com/TalonSQU/TESSERA/actions/runs/52292739490). Перекос увеличил критический путь. Четыре независимых runner сохраняют общий лимит 5120 blobs и 128 MiB, host/Docker parity и полную сверку receipts. Реальное ускорение не подтверждено. Порог 0.2.34 выбран после приёмки 0.2.33. В [main CI 52306296805](https://github.com/TalonSQU/TESSERA/actions/runs/52306296805) части заняли 866 и 1117 с. Сравнение разных запусков не гарантирует ускорения.
+
+CI [PR #317](https://github.com/TalonSQU/TESSERA/actions/runs/52311127027) подтвердил четыре receipts, но итоговый job не получил три корня снимка после удаления веток во время запуска. Сохраните refs, содержащие корни активного снимка, до завершения его CI. При недоступном корне проверка блокируется с `HISTORY_SNAPSHOT_ROOT_UNAVAILABLE`; она не заменяет снимок текущими refs. Ускорение требует успешного повторного CI.
