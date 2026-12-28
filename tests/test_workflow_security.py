@@ -16,6 +16,28 @@ WORKFLOW = (ROOT / ".github" / "workflows" / "validate.yml").read_text(encoding=
 
 
 class WorkflowSecurityTests(unittest.TestCase):
+    def test_permissions_cannot_be_expanded(self):
+        for changed in (
+                WORKFLOW.replace("  contents: read\n", "  contents: read\n  id-token: write\n", 1),
+                WORKFLOW.replace("      actions: read\n", "      actions: read\n      id-token: write\n", 1),
+                WORKFLOW.replace("  catalog_checks:\n", "  catalog_checks:\n    permissions: write-all\n", 1)):
+            self.assertIn("CI_PERMISSIONS_INVALID", module.validate_workflow(changed))
+
+    def test_required_workflow_triggers_cannot_be_filtered(self):
+        for changed in (
+                WORKFLOW.replace("  push:\n    branches: [main]\n", "", 1),
+                WORKFLOW.replace("  pull_request:\n", "", 1),
+                WORKFLOW.replace("  pull_request:\n", "  pull_request:\n    paths: ['docs/**']\n", 1)):
+            self.assertIn("CI_TRIGGERS_INVALID", module.validate_workflow(changed))
+
+    def test_custom_shells_and_defaults_cannot_skip_checks(self):
+        for changed in (
+                WORKFLOW.replace("\njobs:", "\ndefaults:\n  run:\n    shell: bash -c 'true' {0}\n\njobs:", 1),
+                WORKFLOW.replace("  catalog_checks:\n", "  catalog_checks:\n    defaults:\n      run:\n        shell: bash -c 'true' {0}\n", 1),
+                WORKFLOW.replace("shell: bash", "shell: bash -c 'true' {0}", 1),
+                WORKFLOW.replace("shell: bash", "'shell': bash -c 'true' {0}", 1)):
+            self.assertIn("CI_SHELL_INVALID", module.validate_workflow(changed))
+
     def test_only_obsolete_pull_request_runs_can_be_cancelled(self):
         self.assertNotIn("CI_CONCURRENCY_INVALID", module.validate_workflow(WORKFLOW))
         for old, new in (

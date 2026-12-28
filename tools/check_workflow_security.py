@@ -428,6 +428,13 @@ def parallel_gate_errors(section: str) -> list[str]:
 
 def validate_workflow(workflow: str) -> list[str]:
     errors: list[str] = []
+    triggers = "on:\n  push:\n    branches: [main]\n  pull_request:\n  workflow_dispatch:\n\n"
+    if workflow.count("\non:") != 1 or "\n" + triggers not in "\n" + workflow:
+        errors.append("CI_TRIGGERS_INVALID")
+    shell_keys = re.findall(r"(?m)^[ \t]*(['\"]?)(defaults|shell)\1[ \t]*:[ \t]*(.*)$", workflow)
+    if any(quote or key == "defaults" or value.strip() not in {"bash", "pwsh"}
+           for quote, key, value in shell_keys):
+        errors.append("CI_SHELL_INVALID")
     concurrency = (
         "concurrency:\n"
         "  group: validate-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}\n"
@@ -452,6 +459,11 @@ def validate_workflow(workflow: str) -> list[str]:
         errors.append("Отсутствует отдельная задача публикации тега")
         return errors
     validate, tagging = workflow.split("\n  tag_microversion:", 1)
+    permission_keys = re.findall(r"(?m)^[ \t]*(['\"]?)permissions\1[ \t]*:", workflow)
+    if (permission_keys != ["", ""] or
+            "\npermissions:\n  contents: read\n\n" not in "\n" + validate or
+            "\n    permissions:\n      contents: write\n      actions: read\n    steps:" not in "\n" + tagging):
+        errors.append("CI_PERMISSIONS_INVALID")
     errors.extend(parallel_gate_errors(validate))
     if '      - name: Проверить живой Linux Docker preflight\n        run: python tools/check_docker_preflight.py\n' not in validate:
         errors.append("Нет обязательного Linux Docker preflight")
