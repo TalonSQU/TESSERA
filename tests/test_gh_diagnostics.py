@@ -28,6 +28,19 @@ class GhDiagnosticTests(unittest.TestCase):
                     self.assertEqual(c.gh_failure_code("CATALOG_API_FAILED", self.result(stderr)),
                                      f"CATALOG_API_FAILED_HTTP_REPORTED_{status}")
 
+    def test_nested_blob_http_status_is_redacted_and_unambiguous(self):
+        wrapper = ('failed to install skill "private": could not fetch '
+                   'skills/private/references/file.md: could not fetch blob: ')
+        for detail in ("HTTP 502: private", "unexpected HTTP 503 for GET private"):
+            with self.subTest(detail=detail):
+                expected = "502" if detail.startswith("HTTP") else "503"
+                self.assertEqual(c.gh_failure_code("INSTALL", self.result(wrapper + detail)),
+                                 "INSTALL_HTTP_REPORTED_" + expected)
+        self.assertEqual(c.gh_failure_code("INSTALL", self.result(
+            wrapper + "HTTP 502: private (HTTP 403)")), "INSTALL_UNCLASSIFIED")
+        self.assertEqual(c.gh_failure_code("INSTALL", self.result(
+            "unrelated text " + wrapper + "HTTP 502: private")), "INSTALL_UNCLASSIFIED")
+
     def test_ambiguous_malformed_or_oversized_is_unclassified(self):
         for stderr in (b"secret fixture", b"gh: (HTTP 200)", b"(HTTP 403) (HTTP 429)",
                        b"x" * 65537, None, "path HTTP 403 other"):
