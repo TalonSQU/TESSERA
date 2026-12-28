@@ -9,3 +9,5 @@
 5. Report prioritized findings with evidence, consequence, fix and recheck. Never invent sales, prices or guarantees. Real payments and publication require separate permission.
 
 For amount reconciliation use `scripts/pricing_integrity.py` with separate catalog and order snapshots. See [PRICING](PRICING.en.md) for the contract and limits. Matching amounts do not authenticate prices or authorize discounts.
+
+For recorded checkout scenarios use `scripts/checkout_assurance.py` and [CHECKOUT](CHECKOUT.en.md). Specify the exact application revision. Reuse FlowParity and project tests for the full journey. Records do not prove execution.
