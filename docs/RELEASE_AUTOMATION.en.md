@@ -29,3 +29,7 @@ First public [immutable Release v0.1.1](https://github.com/TalonSQU/TESSERA/rele
 ## Versioned CI verification (#165)
 
 The controller reads VERSION from the exact target commit through the existing trusted Git path. Profile current (0.0.76–0.1.19) retains the previous full six-job set and verifies identities through Release Core; sharded (from 0.1.20) uses shared review_current_ci and run/jobs/run. Other historical profiles remain unsupported by the publication controller; the general Release Core report retains historical profiles. Missing shards or changed observations block preparation rather than downgrading the profile. No intent, publication, tag, ruleset or authority changes. See [RELEASE_CI](RELEASE_CI.en.md).
+
+### Milestone rule self-check
+
+For TESSERA catalog version 0.2.29 at `11a98f6ce9b332a50ea6d965d9c62409b9266d90`, required_milestone returned None. Ordinary public release preparation is blocked. Historical `v0.1.99` points to `1c93b29234dafb6a69a16b52d2f85e7aea411fea` and is an ancestor of that revision. This checks the rule against the project version. No manual release or publication was performed.
