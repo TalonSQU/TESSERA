@@ -1,0 +1,235 @@
+#!/usr/bin/env python3
+"""Opt-in hosted Windows gh install to Codex app-server discovery probe.
+
+No prompts, model requests, owner profile changes or publication are performed.
+Only the hosted runner is an isolation boundary. Environment redirection alone
+does not establish that boundary on a developer machine.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import pathlib
+import re
+import stat
+import subprocess
+import sys
+import tarfile
+import tempfile
+import zipfile
+
+from catalog_index import REPO, gh_transport, resolve
+from catalog_raw import prepare
+from check_codex_discovery_pilot import (Server, fixture_environment, observed_user_scope,
+                                         synthetic_at)
+from check_official_catalog_pins import (QUALITY_CATALOG, UPDATED, encoded, quality_pin,
+                                        verify_lock, windows_fixture_env, windows_runner_temp)
+from check_official_local_install import VERSION, run_command
+from gh_stage import verify
+
+CODEX_VERSION = "0.180.0-alpha.5.1"
+CODEX_ARCHIVE_SHA256 = "11bf48eac730f1aea1b4d6f32834492ea61cd7d05c4d0be763fa844d8e573c03"
+GH_ARCHIVE_SHA256 = "13a7ffb0aee8d0a172a6749916dd6d7b6b5013d4c3b08ef0533c6be769f61425"
+MAX_ARCHIVE = 1024 * 1024 * 1024
+MAX_EXECUTABLE = 512 * 1024 * 1024
+MAX_PACKAGE = 1024 * 1024 * 1024
+RESERVED = re.compile(r"^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)", re.IGNORECASE)
+
+
+class HostedProbeError(ValueError):
+    pass
+
+
+FAILURE_CODES = frozenset({
+    "HOSTED_ARCHIVE", "HOSTED_ARCHIVE_HASH", "HOSTED_ARCHIVE_LIMIT", "HOSTED_ARCHIVE_MEMBER",
+    "HOSTED_READ_TOKEN", "HOSTED_ENV", "HOSTED_GH_VERSION", "HOSTED_CODEX_VERSION",
+    "HOSTED_CATALOG", "HOSTED_RAW", "HOSTED_GH_INSTALL", "HOSTED_LOCK", "HOSTED_TREE",
+    "HOSTED_DISCOVERY", "HOSTED_CONTROL", "HOSTED_INSTALL_CHANGED",
+})
+
+
+def require(condition, code):
+    if not condition:
+        raise HostedProbeError(code)
+
+
+def checked(code, function, *args, **kwargs):
+    try:
+        return function(*args, **kwargs)
+    except Exception:
+        raise HostedProbeError(code) from None
+
+
+def verify_archive(archive, expected_sha):
+    require(archive.is_file() and not archive.is_symlink()
+            and 0 < archive.stat().st_size <= MAX_ARCHIVE, "HOSTED_ARCHIVE")
+    digest = hashlib.sha256()
+    with archive.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    require(digest.hexdigest() == expected_sha, "HOSTED_ARCHIVE_HASH")
+
+
+def extract_codex(archive, destination, expected_sha=CODEX_ARCHIVE_SHA256):
+    """Verify and safely restore the official package layout in a new directory."""
+    verify_archive(archive, expected_sha)
+    with tarfile.open(archive, "r:gz") as tar:
+        entries, names, size = [], set(), 0
+        for count, item in enumerate(tar, 1):
+            require(count <= 10000, "HOSTED_ARCHIVE_LIMIT")
+            parts = item.name.split("/")
+            require(all(re.fullmatch(r"[A-Za-z0-9._-]+", p) and p not in (".", "..")
+                        and not p.endswith(".") and not RESERVED.match(p) for p in parts)
+                    and (item.isfile() or item.isdir()) and 0 <= item.size <= MAX_EXECUTABLE,
+                    "HOSTED_ARCHIVE_MEMBER")
+            name = "/".join(parts).casefold()
+            require(name not in names, "HOSTED_ARCHIVE_MEMBER")
+            names.add(name)
+            size += item.size
+            require(size <= MAX_PACKAGE, "HOSTED_ARCHIVE_LIMIT")
+            entries.append((item, parts))
+        require(any(item.isfile() and parts == ["bin", "codex.exe"] and item.size > 0
+                    for item, parts in entries), "HOSTED_ARCHIVE_MEMBER")
+        destination.mkdir()
+        for item, parts in entries:
+            target = destination.joinpath(*parts)
+            if item.isdir():
+                target.mkdir(parents=True, exist_ok=True)
+                continue
+            target.parent.mkdir(parents=True, exist_ok=True)
+            source = tar.extractfile(item)
+            require(source is not None, "HOSTED_ARCHIVE_MEMBER")
+            with source, target.open("xb") as output:
+                remaining = item.size
+                while remaining:
+                    chunk = source.read(min(1024 * 1024, remaining))
+                    require(bool(chunk), "HOSTED_ARCHIVE_MEMBER")
+                    output.write(chunk)
+                    remaining -= len(chunk)
+    return destination / "bin" / "codex.exe"
+
+
+def extract_gh(archive, destination, expected_sha=GH_ARCHIVE_SHA256):
+    verify_archive(archive, expected_sha)
+    with zipfile.ZipFile(archive) as zip_file:
+        entries = zip_file.infolist()
+        require(len(entries) <= 10000, "HOSTED_ARCHIVE_LIMIT")
+        matches = [entry for entry in entries if
+                   pathlib.PurePosixPath(entry.filename).parts[-2:] == ("bin", "gh.exe")]
+        require(len(matches) == 1, "HOSTED_ARCHIVE_MEMBER")
+        entry = matches[0]
+        parts = pathlib.PurePosixPath(entry.filename).parts
+        require(not entry.filename.startswith("/") and ".." not in parts
+                and "\\" not in entry.filename and ":" not in entry.filename
+                and not entry.is_dir() and not stat.S_ISLNK(entry.external_attr >> 16)
+                and 0 < entry.file_size <= MAX_EXECUTABLE, "HOSTED_ARCHIVE_MEMBER")
+        with zip_file.open(entry) as source, destination.open("xb") as output:
+            remaining = entry.file_size
+            while remaining:
+                chunk = source.read(min(1024 * 1024, remaining))
+                require(bool(chunk), "HOSTED_ARCHIVE_MEMBER")
+                output.write(chunk)
+                remaining -= len(chunk)
+    return destination
+
+
+def observe_install(executable, repo, env, skill_path, control_path):
+    skill = {UPDATED: skill_path}
+    control = {"tessera-hosted-control": control_path}
+
+    def observe(server, request_id, reload=False):
+        options = {"cwds": [str(repo)]}
+        if reload:
+            options["forceReload"] = True
+        response = server.request(request_id, "skills/list", options)
+        status = observed_user_scope(response, skill)
+        require(observed_user_scope(response, control) == "PASS", "HOSTED_CONTROL")
+        return status
+
+    results = {}
+    for fresh in (False, True):
+        server = Server(executable, repo, env)
+        try:
+            server.initialize()
+            if fresh:
+                results["fresh_process"] = observe(server, 2)
+            else:
+                results["initial"] = observe(server, 2)
+                results["force_reload"] = observe(server, 3, True)
+        finally:
+            server.close()
+    return results
+
+
+def run(archive, gh_archive, token):
+    parent = windows_runner_temp()
+    require(isinstance(token, str) and bool(token.strip()), "HOSTED_READ_TOKEN")
+    with tempfile.TemporaryDirectory(prefix="tessera-hosted-discovery-", dir=parent) as temp:
+        root = pathlib.Path(temp)
+        codex = extract_codex(archive, root / "codex-package")
+        gh = extract_gh(gh_archive, root / "gh.exe")
+        home, _, repo, codex_env = fixture_environment(root)
+        windows_fixture_env(codex_env, home)
+        config = root / "gh-config"
+        config.mkdir()
+        gh_env = dict(codex_env, GH_CONFIG_DIR=str(config), GH_TOKEN=token,
+                      GH_PROMPT_DISABLED="1", GH_NO_UPDATE_NOTIFIER="1", GH_TELEMETRY="off",
+                      GIT_TERMINAL_PROMPT="0", NO_COLOR="1")
+        require(not any(k in codex_env for k in ("GH_TOKEN", "GITHUB_TOKEN")), "HOSTED_ENV")
+        version = run_command(subprocess.run, [str(gh), "version"], cwd=home, env=gh_env)
+        require(version.returncode == 0 and bool(re.match(
+            r"^gh version " + re.escape(VERSION) + r" \(", version.stdout)), "HOSTED_GH_VERSION")
+        codex_version = run_command(subprocess.run, [str(codex), "--version"], cwd=repo, env=codex_env)
+        require(codex_version.returncode == 0 and codex_version.stdout.strip() ==
+                "codex-cli " + CODEX_VERSION, "HOSTED_CODEX_VERSION")
+        get = gh_transport(gh, env=gh_env, cwd=home)
+        resolution = checked("HOSTED_CATALOG", resolve, get, QUALITY_CATALOG,
+                             skills=(UPDATED,), operation="install")
+        row = checked("HOSTED_CATALOG", quality_pin, resolution)
+        raw = root / "raw"
+        checked("HOSTED_RAW", prepare, get, resolution, raw)
+        stage = home / ".agents" / "skills"
+        result = checked("HOSTED_GH_INSTALL", run_command, subprocess.run,
+                         [str(gh), "skill", "install", REPO, row["path"], "--pin", row["ref"],
+                          "--dir", str(stage)], cwd=home, env=gh_env)
+        require(result.returncode == 0, "HOSTED_GH_INSTALL")
+        lock = home / ".agents" / ".skill-lock.json"
+        checked("HOSTED_LOCK", verify_lock, lock, resolution)
+        before = checked("HOSTED_TREE", verify, raw, stage, encoded(resolution), require_repo_id=True)
+        lock_bytes = lock.read_bytes()
+        control = synthetic_at(pathlib.Path(codex_env["CODEX_HOME"]) / "skills", "tessera-hosted-control")
+        observations = checked("HOSTED_DISCOVERY", observe_install, codex, repo, codex_env,
+                               stage / UPDATED / "SKILL.md", control)
+        require(checked("HOSTED_TREE", verify, raw, stage, encoded(resolution),
+                        require_repo_id=True) == before
+                and lock.read_bytes() == lock_bytes, "HOSTED_INSTALL_CHANGED")
+        checked("HOSTED_LOCK", verify_lock, lock, resolution)
+        return {"status": "OBSERVED", "scope": "HOSTED_DISPOSABLE_GH_TO_CODEX_APP_SERVER",
+                "codex_version": CODEX_VERSION, "codex_archive_sha256": CODEX_ARCHIVE_SHA256,
+                "gh_version": VERSION, "gh_archive_sha256": GH_ARCHIVE_SHA256,
+                "skill": UPDATED, "skill_commit": row["commit"],
+                "skill_tree": row["tree"], "observations": observations,
+                "desktop_discovery": "NOT_VERIFIED", "owner_user_scope": "NOT_VERIFIED",
+                "activation": "NOT_VERIFIED", "production_apply": False}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--codex-archive", required=True, type=pathlib.Path)
+    parser.add_argument("--gh-archive", required=True, type=pathlib.Path)
+    args = parser.parse_args()
+    try:
+        result = run(args.codex_archive, args.gh_archive, os.environ.get("GH_TOKEN", ""))
+    except Exception as exc:
+        # Exceptions can contain private paths, server output or credentials.
+        code = str(exc) if isinstance(exc, HostedProbeError) and str(exc) in FAILURE_CODES else "HOSTED_PROBE_FAILED"
+        print(json.dumps({"status": "BLOCKED", "code": code}))
+        return 1
+    print(json.dumps(result, sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
