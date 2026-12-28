@@ -36,13 +36,27 @@ class HostedDiscoveryTests(unittest.TestCase):
                      mock.patch.object(pilot, "observe_install", return_value={"initial": ("PASS", [])}) as observe:
                     observations = pilot.probe_arm("codex", "gh", home, codex_home, repo, {}, {},
                                                    self.root / "raw", {}, row, placement=placement)
-                self.assertEqual(observations, {"initial": ("PASS", [])})
+                self.assertEqual(observations["observations"], {"initial": ("PASS", [])})
+                metrics = observations["metrics"]
+                self.assertEqual(metrics["gh_install_invocations"], 1)
+                self.assertEqual(metrics["skills_list_requests"], 1)
+                self.assertEqual(metrics["github_http_requests"], "NOT_MEASURED")
+                for key in ("install_ms", "prepare_check_ms", "discovery_ms", "final_check_ms", "total_ms"):
+                    self.assertGreaterEqual(metrics[key], 0)
+                self.assertEqual(pilot.arm_report(observations)["metrics"], metrics)
                 self.assertEqual(command.call_args.args[1][-2:], ["--dir", str(stage)])
                 self.assertEqual(command.call_args.kwargs["cwd"], home)
                 self.assertEqual([call.args[0] for call in verify_lock.call_args_list], [lock, lock])
                 self.assertEqual([call.args[1] for call in verify.call_args_list], [stage, stage])
                 control.assert_called_once_with(codex_home / "skills", "tessera-hosted-control")
                 self.assertEqual(observe.call_args.args[3], stage / pilot.UPDATED / "SKILL.md")
+
+    def test_timing_uses_monotonic_clock_and_milliseconds(self):
+        metrics = {}
+        with mock.patch.object(pilot.time, "perf_counter_ns", side_effect=[10, 2_500_010]):
+            result = pilot.timed(metrics, "phase_ms", lambda value: value + 1, 4)
+        self.assertEqual(result, 5)
+        self.assertEqual(metrics, {"phase_ms": 2})
 
     def test_explicit_arm_rejects_lock_change_during_discovery(self):
         home, codex_home, repo = (self.root / part for part in ("home", "codex", "repo"))

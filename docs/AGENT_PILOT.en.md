@@ -217,3 +217,7 @@ Stop pilot 0.0.11 NOT_RUN: no actual hook receipt; hook trust unchanged. Two ind
 ## Isolated Codex placement on Windows
 
 [Hosted run 52338448750](https://github.com/TalonSQU/TESSERA/actions/runs/52338448750) at SHA `ac13bb27e13ba1608e1c4a7237a0e24c17a88ee6` checked gh 2.106.1 and Codex CLI 0.180.0-alpha.5.1. The default placement was not observed on initial read, forceReload or fresh process. Explicit `gh skill install --dir <CODEX_HOME>/skills` produced USER/EXPECTED/ENABLED on all three reads. Both independent placements passed tree and home-lock checks before and after reading. The previous [run 52336163732](https://github.com/TalonSQU/TESSERA/actions/runs/52336163732) also found no matching name in default-placement responses. The cause of the default result remains unverified. Desktop, the owner profile and skill application remain NOT_VERIFIED. The working profile was unchanged.
+
+### Measuring both placements
+
+The next hosted pilot records install, preliminary verification, discovery and final verification time for each placement in milliseconds using a monotonic clock. Total time runs from installation start to final verification, excluding shared archive and source-tree preparation. The gh install and skills/list counts describe process and protocol calls. GitHub HTTP request counts remain NOT_MEASURED. Placements run sequentially, so network and cache effects remain possible. These data do not establish Desktop activation.
