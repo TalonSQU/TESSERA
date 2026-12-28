@@ -23,3 +23,5 @@ compatibility: Agent Skills; Python 3.10+ for optional local checks.
 Для проверки записанных сценариев оформления используй `scripts/checkout_assurance.py` и [CHECKOUT](references/CHECKOUT.md). Указывай точную ревизию приложения. Для полного маршрута переиспользуй FlowParity и реальные тесты проекта. Записи не подтверждают фактическое исполнение.
 
 Для примера маршрута с синтетическими данными используй [JOURNEY](references/JOURNEY.md). Проверяй контракт FlowParity и отдельно подтверждай выполнение в приложении.
+
+Для сравнения заявленных конверсий используй `scripts/conversion_snapshot.py` и [CONVERSION](references/CONVERSION.md). Проверяй сопоставимость когорт и не выводи причинность из разницы долей.
