@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | [English](CHANGELOG.en.md)
 
+## 0.0.8
+
+- Added revenue, refund and variable cost comparison.
+
 ## 0.0.7
 
 - Added attribute and declared image rights checks against an independent variant inventory.
