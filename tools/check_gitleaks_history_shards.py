@@ -17,7 +17,7 @@ import sys
 import tempfile
 
 from check_gitleaks_history import (capture_sharded_inventory, shard_context, history_snapshot,
-                                    SHARD_COUNT, OID, MAX_SECONDS, read_snapshot)
+                                    SHARD_COUNT, SUPPORTED_SHARD_COUNTS, OID, MAX_SECONDS, read_snapshot)
 from check_gitleaks_history_container import LIMIT, RULE, MAX_CONTAINERS, DEADLINE, batches
 from check_gitleaks_review import VERSION
 from check_nvidia_tier1 import require
@@ -49,10 +49,11 @@ def read_report(path, prefix=PREFIX):
     return json.loads(raw[len(prefix):], object_pairs_hook=unique)
 
 
-def aggregate(blobs, head, refs_sha256, reports):
-    require(isinstance(reports, list) and len(reports) == SHARD_COUNT,
+def aggregate(blobs, head, refs_sha256, reports, *, shard_count=SHARD_COUNT):
+    require(type(shard_count) is int and shard_count in SUPPORTED_SHARD_COUNTS, "HISTORY_SHARD_COUNT")
+    require(isinstance(reports, list) and len(reports) == shard_count,
             "HISTORY_SHARD_REPORT_COUNT")
-    expected = [shard_context(blobs, index, head, refs_sha256) for index in range(SHARD_COUNT)]
+    expected = [shard_context(blobs, index, head, refs_sha256, shard_count=shard_count) for index in range(shard_count)]
     seen, covered, rules = set(), set(), collections.Counter()
     totals = collections.Counter()
     elapsed, host_elapsed = [], []
@@ -66,7 +67,7 @@ def aggregate(blobs, head, refs_sha256, reports):
                 "HISTORY_SHARD_REPORT_SCHEMA")
         context = report["shard"]
         require(isinstance(context, dict) and type(context.get("index")) is int
-                and 0 <= context["index"] < SHARD_COUNT and context["index"] not in seen,
+                and 0 <= context["index"] < shard_count and context["index"] not in seen,
                 "HISTORY_SHARD_REPORT_INDEX")
         index = context["index"]
         part, witness = expected[index]
@@ -114,13 +115,13 @@ def aggregate(blobs, head, refs_sha256, reports):
         totals["batches"] += report["batches"]
         elapsed.append(report["elapsed_seconds"])
         host_elapsed.append(report["host_elapsed_seconds"])
-    require(seen == set(range(SHARD_COUNT)) and covered == set(blobs)
+    require(seen == set(range(shard_count)) and covered == set(blobs)
             and totals["distinct_blobs"] == len(blobs)
             and totals["bytes_scanned"] == sum(blobs.values()), "HISTORY_SHARD_FULL_COVERAGE")
     return {"execution": "PASS", "scope": "DISTINCT_REACHABLE_UTF8_BLOBS_SHARDED_DOCKER",
             "version": VERSION, "head": head, "snapshot_sha256": history_snapshot(blobs),
             "refs_sha256": refs_sha256,
-            "shards": SHARD_COUNT, **dict(totals), "findings": sum(rules.values()),
+            "shards": shard_count, **dict(totals), "findings": sum(rules.values()),
             "verdict": "FINDINGS" if rules else "NO_FINDINGS",
             "by_rule": [{"rule": name, "count": count} for name, count in sorted(rules.items())],
             "host_parity": "PASS", "frame_digest": "PASS", "blob_identity": "PASS",
@@ -164,9 +165,10 @@ def compare_baseline(result, host, isolated):
             "measurement_scope": "SCANNER_SECONDS_EXCLUDES_JOB_SETUP_QUEUE_AND_TRANSFER"}
 
 
-def accept(repo, paths, expected_head, *, baseline_host=None, baseline_container=None, snapshot=None):
+def accept(repo, paths, expected_head, *, baseline_host=None, baseline_container=None, snapshot=None, shard_count=SHARD_COUNT):
     require(isinstance(expected_head, str) and OID.fullmatch(expected_head)
-            and len(paths) == SHARD_COUNT, "HISTORY_SHARD_INPUT")
+            and type(shard_count) is int and shard_count in SUPPORTED_SHARD_COUNTS
+            and len(paths) == shard_count, "HISTORY_SHARD_INPUT")
     require((baseline_host is None) == (baseline_container is None),
             "HISTORY_PILOT_BASELINE_INPUT")
     repo = repo.resolve(strict=True)
@@ -178,7 +180,8 @@ def accept(repo, paths, expected_head, *, baseline_host=None, baseline_container
             require(head == expected_head, "HISTORY_SHARD_HEAD")
             return blobs, refs_sha256
         before, refs_sha256 = observe()
-        result = aggregate(before, expected_head, refs_sha256, [read_report(path) for path in paths])
+        result = aggregate(before, expected_head, refs_sha256, [read_report(path) for path in paths],
+                           shard_count=shard_count)
         if baseline_host is not None:
             result.update(compare_baseline(
                 result, read_report(baseline_host, b"GITLEAKS_HISTORY_EXECUTION_PASS: "),
@@ -192,6 +195,7 @@ def main():
     parser.add_argument("--repo", type=pathlib.Path, required=True)
     parser.add_argument("--expected-head", required=True)
     parser.add_argument("--report", type=pathlib.Path, action="append", required=True)
+    parser.add_argument("--shard-count", type=int, choices=SUPPORTED_SHARD_COUNTS, default=SHARD_COUNT)
     parser.add_argument("--baseline-host", type=pathlib.Path)
     parser.add_argument("--baseline-container", type=pathlib.Path)
     parser.add_argument("--ref-snapshot", type=pathlib.Path)
@@ -200,7 +204,7 @@ def main():
         snapshot = read_snapshot(args.ref_snapshot) if args.ref_snapshot else None
         result = accept(args.repo, args.report, args.expected_head,
                         baseline_host=args.baseline_host, baseline_container=args.baseline_container,
-                        snapshot=snapshot)
+                        snapshot=snapshot, shard_count=args.shard_count)
     except (OSError, ValueError, TypeError, KeyError, RuntimeError, subprocess.SubprocessError) as exc:
         code = str(exc) if isinstance(exc, InstallCheckError) else ""
         if not re.fullmatch(r"[A-Z][A-Z0-9_]{0,100}", code):

@@ -50,6 +50,14 @@ def fixtures(profile="current"):
 
 
 class CIEvidenceTests(unittest.TestCase):
+    def test_legacy_non_strict_ignores_unrelated_new_job_names(self):
+        run, jobs = fixtures("current")
+        jobs["jobs"].append({**jobs["jobs"][0], "name": "history_shard_2"})
+        jobs["total_count"] += 1
+        result = release_ci.validate_ci_evidence(run, jobs, repository=REPO,
+            run_id=RUN_ID, commit_sha=SHA, job_profile="current")
+        self.assertEqual(result["ci_status"], "PASS")
+
     def test_nvidia_parallel_requires_eleven_successful_jobs(self):
         self.assertEqual(release_ci.catalog_job_profile("0.2.32"), "nvidia_parallel")
         self.assertEqual(len(release_ci.JOB_PROFILES["nvidia_parallel"]), 11)
@@ -105,7 +113,7 @@ class CIEvidenceTests(unittest.TestCase):
                 ("0.1.19", "current"), ("0.1.20", "sharded"), ("0.1.48", "sharded"),
                 ("0.2.5", "sharded"), ("0.2.6", "sharded_snapshot"),
                 ("0.2.30", "sharded_snapshot"), ("0.2.31", "sharded_snapshot"), ("0.2.32", "nvidia_parallel"),
-                ("1.0.0", "nvidia_parallel")):
+                ("0.2.33", "nvidia_parallel"), ("0.2.34", "four_shard_parallel"), ("1.0.0", "four_shard_parallel")):
             self.assertEqual(release_ci.catalog_job_profile(version), profile)
 
     def test_invalid_catalog_version(self):

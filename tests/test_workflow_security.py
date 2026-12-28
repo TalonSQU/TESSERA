@@ -120,7 +120,7 @@ class WorkflowSecurityTests(unittest.TestCase):
 
     def test_history_shards_and_exact_aggregate_are_mandatory(self):
         for old, new in (
-                ("needs: [history_ref_snapshot, history_shard_0, history_shard_1]", "needs: [history_shard_0]"),
+                ("needs: [history_ref_snapshot, history_shard_0, history_shard_1, history_shard_2, history_shard_3]", "needs: [history_shard_0]"),
                 ("--shard-index 1", "--shard-index 0"),
                 ('assert report["shard"]["head"] == os.environ["GITHUB_SHA"]', "assert True"),
                 ("SHARD_1: ${{ needs.history_shard_1.outputs.receipt }}", "SHARD_1: ${{ needs.history_shard_0.outputs.receipt }}"),
@@ -136,7 +136,7 @@ class WorkflowSecurityTests(unittest.TestCase):
                 self.assertIn("PARALLEL_HISTORY_SCOPE_INVALID", module.validate_workflow(changed))
 
     def test_history_shard_cannot_skip_or_continue_after_error(self):
-        for key in ("history_ref_snapshot", "history_shard_0", "history_shard_1", "history_checks"):
+        for key in ("history_ref_snapshot", "history_shard_0", "history_shard_1", "history_shard_2", "history_shard_3", "history_checks"):
             for flag in ("if: false", "continue-on-error: true"):
                 with self.subTest(key=key, flag=flag):
                     changed = WORKFLOW.replace("  " + key + ":\n", "  " + key + ":\n    " + flag + "\n")

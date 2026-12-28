@@ -44,3 +44,9 @@ Practical case: tinvest-devkit PR #56, run 49606920545, attempt 1 — 4 producer
 ## SkillSpector and NVIDIA parallel candidate
 
 In [CI 52292739490](https://github.com/TalonSQU/TESSERA/actions/runs/52292739490) for main `f84cafc`, catalog_checks took 1341 s. Step timestamps show 481 s for integrated NVIDIA Tier 1, 183 s for standalone SkillSpector on the host and 195 s for Docker parity. History shards took 838 and 845 s. The candidate moves the SkillSpector pair into required skillspector_checks and integrated Tier 1 into separate required integrated_nvidia_checks. Host and Docker stay on the same runner with the existing checks and pinned dependencies. Exact CI must measure speed and runner minutes. The profile is selected from the checked commit's VERSION.
+
+## Four history shards — candidate
+
+[PR #315, run 52297559421](https://github.com/TalonSQU/TESSERA/actions/runs/52297559421): history shards took 672 and 1095 s versus 838 and 845 s in [baseline 52292739490](https://github.com/TalonSQU/TESSERA/actions/runs/52292739490). Imbalance lengthened the critical path. Four independent runners retain the global 5120-blob and 128 MiB limits, host/Docker parity and full receipt reconciliation. Live speedup remains unverified. The 0.2.34 boundary follows acceptance of 0.2.33. In [main CI 52306296805](https://github.com/TalonSQU/TESSERA/actions/runs/52306296805), the shards took 866 and 1117 s. Different runs do not guarantee a speedup.
+
+[PR #317 CI](https://github.com/TalonSQU/TESSERA/actions/runs/52311127027) produced four passing receipts, but the final job lost three snapshot roots after branches were deleted during the run. Preserve refs containing active snapshot roots until their CI completes. An unavailable root blocks verification with `HISTORY_SNAPSHOT_ROOT_UNAVAILABLE`; the check never substitutes current refs. A successful rerun is required to assess performance.

@@ -112,8 +112,19 @@ def capture_frozen(repo, env, snapshot, *, git, require, oid, max_objects, max_b
     require(len(worktrees) <= MAX_REF_BYTES and
             sum(row.startswith(b"worktree ") for row in worktrees.split(b"\0")) == 1,
             "HISTORY_REF_WORKTREE_SCOPE")
+    # A ref may disappear between independent CI checkouts. Never silently
+    # drop its frozen root or substitute the current refs for the snapshot.
+    root_input = ("\n".join(roots) + "\n").encode("ascii")
+    checked = git(repo, env, "cat-file", "--batch-check=%(objectname) %(objecttype)",
+                  data=root_input).decode("ascii").splitlines()
+    require(len(checked) == len(roots), "HISTORY_SNAPSHOT_ROOT_FORMAT")
+    for root, row in zip(roots, checked):
+        fields = row.split()
+        require(len(fields) == 2 and fields[0] == root, "HISTORY_SNAPSHOT_ROOT_FORMAT")
+        require(fields[1] != "missing", "HISTORY_SNAPSHOT_ROOT_UNAVAILABLE")
+        require(fields[1] in {"blob", "tree", "commit", "tag"}, "HISTORY_SNAPSHOT_ROOT_FORMAT")
     raw = git(repo, env, "rev-list", "--objects", "--no-object-names", "--stdin",
-              data=("\n".join(roots) + "\n").encode("ascii"))
+              data=root_input)
     ids = raw.decode("ascii").splitlines()
     require(0 < len(ids) <= max_objects and len(set(ids)) == len(ids)
             and all(len(x) == len(head) and oid.fullmatch(x) for x in ids)
