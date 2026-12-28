@@ -55,6 +55,7 @@ class ReleaseGateTests(unittest.TestCase):
         data["intent"].update(mode="existing-tag", commit="a" * 40,
                               tag_object="b" * 40, ci_run_id=42)
         data["report"]["is_historical_commit"] = True
+        data["report"]["preflight_status"] = "NOT_CHECKED_HISTORICAL"
         self.assertEqual(gate.evaluate(data)["status"], "PREPARE_PLAN_RECORDED")
         data["intent"]["ci_run_id"] = 43
         self.assertEqual(gate.evaluate(data)["status"], "BLOCKED")
@@ -79,7 +80,7 @@ class ReleaseGateTests(unittest.TestCase):
         data = fixture()
         data["expected"]["version"] = "1.2.3"
         data["report"].update(requested_version="1.2.3", requested_tag="v1.2.3",
-                              is_historical_commit=True)
+                              is_historical_commit=True, preflight_status="NOT_CHECKED_HISTORICAL")
         data["intent"] = {"schema_version": 3, "mode": "manual-existing-tag", "version": "1.2.3",
                           "prepare": True, "commit": "a" * 40, "tag_object": "b" * 40, "ci_run_id": 42}
         data["milestone"] = {}
@@ -88,6 +89,15 @@ class ReleaseGateTests(unittest.TestCase):
         self.assertTrue(result["manual_request_recorded"])
         self.assertFalse(result["publication_authorized"])
         data["intent"]["schema_version"] = 2
+        self.assertEqual(gate.evaluate(data)["status"], "BLOCKED")
+
+    def test_preflight_must_match_report_history(self):
+        data = fixture()
+        data["report"]["preflight_status"] = "NOT_CHECKED_HISTORICAL"
+        self.assertEqual(gate.evaluate(data)["status"], "BLOCKED")
+        data["intent"].update(mode="existing-tag", commit="a" * 40,
+                              tag_object="b" * 40, ci_run_id=42)
+        data["report"].update(is_historical_commit=True, preflight_status="PASS")
         self.assertEqual(gate.evaluate(data)["status"], "BLOCKED")
 
     def test_cli_rejects_duplicate_keys(self):

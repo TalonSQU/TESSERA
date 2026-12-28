@@ -84,7 +84,8 @@ def evaluate(data):
     require(report.get("ci_status") == "PASS" and type(report.get("ci_run_id")) is int
             and report.get("ci_run_id") == run and report.get("ci_repository") == repo
             and report.get("ci_observed_commit_sha") == commit, "CI_EVIDENCE")
-    require(report.get("preflight_status") == "PASS" and report.get("problems") == []
+    preflight = "NOT_CHECKED_HISTORICAL" if historical is True else "PASS"
+    require(report.get("preflight_status") == preflight and report.get("problems") == []
             and report.get("stage") == "CI_AND_REMOTE_TAG_VERIFIED"
             and report.get("evidence_status") == "PASS", "REPORT_INCOMPLETE")
     return {**result(problems), "manual_request_recorded": manual and not problems}
