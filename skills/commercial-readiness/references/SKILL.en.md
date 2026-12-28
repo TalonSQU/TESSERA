@@ -2,6 +2,10 @@
 
 [Русский — оригинал](../SKILL.md) | [English](SKILL.en.md)
 
+## Purpose
+
+Evaluate commercial readiness, marketing content pipeline evidence, sales funnel analytics, revenue optimization scenarios and business process automation plans. Use declared inputs and permissions. Do not execute actions or publish.
+
 1. Define the store, market, currency, sales channel and authorized sources. Establish the snapshot and expected checks independently of the results.
 2. Gather evidence for availability, product attributes, current prices, delivery, returns, contacts and order handoff. Mark unknowns separately.
 3. For supplied JSON run `python scripts/check_readiness.py --input <snapshot.json>`. See [CHECK](CHECK.en.md). The check assesses declared evidence only.
