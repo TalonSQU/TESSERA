@@ -8,7 +8,7 @@ from test_current_ci import expected, observation, job_payload, make, REPO, HEAD
 
 def verify(e, run, jobs, after=None, *, version):
     profile=c.catalog_job_profile(version)
-    responses=[run,jobs]+([copy.deepcopy(run) if after is None else after] if profile=='sharded' else [])
+    responses=[run,jobs]+([copy.deepcopy(run) if after is None else after] if profile in c.STRICT_PROFILES else [])
     transport=Mock(side_effect=responses)
     result=c.verify_github_ci(e['repository'],e['run_id'],e['commit_sha'],request_json=transport,job_profile=profile)
     return result,transport
@@ -16,8 +16,22 @@ def verify(e, run, jobs, after=None, *, version):
 
 class VersionedTests(unittest.TestCase):
     def test_exact_boundary_and_later(self):
-        for v,p in [('0.0.67','legacy'),('0.0.68','parallel'),('0.0.71','parallel'),('0.0.72','source'),('0.0.75','source'),('0.0.76','current'),('0.1.1','current'),('0.1.19','current'),('0.1.20','sharded'),('0.1.48','sharded'),('0.1.100','sharded'),('0.2.0','sharded'),('0.2.30','sharded'),('0.2.31','scanner_parallel'),('1.0.0','scanner_parallel')]:
+        for v,p in [('0.0.67','legacy'),('0.0.68','parallel'),('0.0.71','parallel'),('0.0.72','source'),('0.0.75','source'),('0.0.76','current'),('0.1.1','current'),('0.1.19','current'),('0.1.20','sharded'),('0.1.48','sharded'),('0.1.100','sharded'),('0.2.0','sharded'),('0.2.5','sharded'),('0.2.6','sharded_snapshot'),('0.2.30','sharded_snapshot'),('0.2.31','scanner_parallel'),('1.0.0','scanner_parallel')]:
             self.assertEqual(c.catalog_job_profile(v),p)
+
+    def test_snapshot_profile_requires_snapshot_and_rejects_scanner(self):
+        e=expected(event='push')
+        r=observation(e)
+        names=list(c.SHARDED_JOBS)+['history_ref_snapshot']
+        jobs=job_payload(e,names,range(1,len(names)+1))
+        result,t=verify(e,r,jobs,version='0.2.6')
+        self.assertEqual(result['ci_status'],'PASS')
+        self.assertEqual(t.call_count,3)
+        jobs['jobs'].pop(); jobs['total_count']-=1
+        self.assertEqual(verify(e,r,jobs,version='0.2.6')[0]['ci_status'],'BLOCKED')
+        names.append('skillspector_checks')
+        jobs=job_payload(e,names,range(1,len(names)+1))
+        self.assertEqual(verify(e,r,jobs,version='0.2.6')[0]['ci_status'],'BLOCKED')
     def test_actual_boundary_six(self):
         e=expected(event='push',sha='14f8e4009b188c5e93996ed79da23246e295fdda',run=48876208392)
         r=observation(e)

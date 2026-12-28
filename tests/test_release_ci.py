@@ -87,7 +87,8 @@ class CIEvidenceTests(unittest.TestCase):
                 ("0.0.71", "parallel"), ("0.0.72", "source"), ("0.0.75", "source"),
                 ("0.0.76", "current"), ("0.0.107", "current"), ("0.1.0", "current"),
                 ("0.1.19", "current"), ("0.1.20", "sharded"), ("0.1.48", "sharded"),
-                ("0.2.30", "sharded"), ("0.2.31", "scanner_parallel"),
+                ("0.2.5", "sharded"), ("0.2.6", "sharded_snapshot"),
+                ("0.2.30", "sharded_snapshot"), ("0.2.31", "scanner_parallel"),
                 ("1.0.0", "scanner_parallel")):
             self.assertEqual(release_ci.catalog_job_profile(version), profile)
 

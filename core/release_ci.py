@@ -27,8 +27,9 @@ JOB_PROFILES = {
     "current": REQUIRED_JOBS + PARALLEL_JOBS + (SOURCE_JOB, WINDOWS_JOB),
 }
 JOB_PROFILES["sharded"] = JOB_PROFILES["current"] + ("history_shard_0", "history_shard_1")
-JOB_PROFILES["scanner_parallel"] = JOB_PROFILES["sharded"] + ("history_ref_snapshot", "skillspector_checks")
-STRICT_PROFILES = frozenset({"sharded", "scanner_parallel"})
+JOB_PROFILES["sharded_snapshot"] = JOB_PROFILES["sharded"] + ("history_ref_snapshot",)
+JOB_PROFILES["scanner_parallel"] = JOB_PROFILES["sharded_snapshot"] + ("skillspector_checks",)
+STRICT_PROFILES = frozenset({"sharded", "sharded_snapshot", "scanner_parallel"})
 # Candidate boundary. Align with the first integrated VERSION before acceptance.
 SCANNER_PROFILE_FROM = (0, 2, 31)
 TESSERA_REPOSITORY = "TalonSQU/TESSERA"
@@ -49,6 +50,8 @@ def catalog_job_profile(version: str) -> str:
         raise CIEvidenceError("CI_CATALOG_VERSION_INVALID")
     if (major, minor, patch) >= SCANNER_PROFILE_FROM:
         return "scanner_parallel"
+    if (major, minor, patch) >= (0, 2, 6):
+        return "sharded_snapshot"
     if (major, minor, patch) >= (0, 1, 20):
         return "sharded"
     if (major, minor) != (0, 0) or patch >= 76:
@@ -278,7 +281,11 @@ def review_current_ci(expect, before, jobs_data, after, *, job_profile="sharded"
 
     def result(state, code, observed=0):
         return {"status": state, "reason": code, "observed_jobs": observed,
-                "expected_jobs": len(required_jobs), "policy": "SHARDED_EXPLICIT" if job_profile == "sharded" else "SCANNER_PARALLEL_EXPLICIT",
+                "expected_jobs": len(required_jobs), "policy": {
+                    "sharded": "SHARDED_EXPLICIT",
+                    "sharded_snapshot": "SHARDED_SNAPSHOT_EXPLICIT",
+                    "scanner_parallel": "SCANNER_PARALLEL_EXPLICIT",
+                }[job_profile],
                 "write_authorized": False, "merge_authorized": False,
                 "tag_verified": False, "release_readiness": "NOT_VERIFIED",
                 "snapshot_atomicity": "NOT_VERIFIED", "snapshot_freshness": "NOT_VERIFIED",

@@ -19,7 +19,7 @@ class ScannerParallelTests(unittest.TestCase):
         self.assertEqual(set(ci.JOB_PROFILES["scanner_parallel"]), names)
 
     def test_version_boundary(self):
-        self.assertEqual(ci.catalog_job_profile("0.2.30"), "sharded")
+        self.assertEqual(ci.catalog_job_profile("0.2.30"), "sharded_snapshot")
         self.assertEqual(ci.catalog_job_profile("0.2.31"), "scanner_parallel")
         self.assertEqual(ci.catalog_job_profile("0.3.0"), "scanner_parallel")
 
