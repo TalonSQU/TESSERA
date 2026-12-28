@@ -16,6 +16,17 @@ spec.loader.exec_module(gate)
 
 
 class MilestoneTests(unittest.TestCase):
+    def test_portable_gate_agrees_with_core_boundaries(self):
+        for value in ("0.0.0", "0.2.28", "0.2.99", "0.2.100", "0.3.0", "1.0.0", "0.100.0"):
+            with self.subTest(version=value):
+                milestone = required_milestone(value)
+                data = {"schema_version": 1,
+                        "expected": {"repository": "example/project", "version": value,
+                                     "commit": "a" * 40, "tag_object": "b" * 40, "ci_run_id": 42},
+                        "intent": {"schema_version": 2, "mode": "current", "version": value, "prepare": True},
+                        "report": {}, "milestone": {}}
+                self.assertEqual("RELEASE_BEFORE_99" in gate.evaluate(data)["problems"], milestone is None)
+
     def test_version_boundaries(self):
         for version, expected in (("0.2.28", None), ("0.2.99", "v0.2.99"),
                                   ("0.2.100", "v0.2.99"), ("0.3.0", "v0.2.99"),
