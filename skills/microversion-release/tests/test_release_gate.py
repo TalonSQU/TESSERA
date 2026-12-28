@@ -91,6 +91,21 @@ class ReleaseGateTests(unittest.TestCase):
         data["intent"]["schema_version"] = 2
         self.assertEqual(gate.evaluate(data)["status"], "BLOCKED")
 
+    def test_manual_versions_follow_catalog_minor_boundaries(self):
+        for version, accepted in (("0.0.1", True), ("1.99.100", True),
+                                  ("1.100.0", False), ("1.01.0", False), ("01.1.0", False)):
+            with self.subTest(version=version):
+                data = fixture()
+                data["expected"]["version"] = version
+                data["intent"] = {"schema_version": 3, "mode": "manual-existing-tag",
+                                  "version": version, "prepare": True, "commit": "a" * 40,
+                                  "tag_object": "b" * 40, "ci_run_id": 42}
+                data["milestone"] = {}
+                data["report"].update(requested_version=version, requested_tag="v" + version,
+                                      is_historical_commit=True, preflight_status="NOT_CHECKED_HISTORICAL")
+                result = gate.evaluate(data)
+                self.assertEqual(result["status"] == "PREPARE_PLAN_RECORDED", accepted)
+
     def test_preflight_must_match_report_history(self):
         data = fixture()
         data["report"]["preflight_status"] = "NOT_CHECKED_HISTORICAL"

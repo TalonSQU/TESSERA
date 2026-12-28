@@ -52,7 +52,8 @@ class MilestoneTests(unittest.TestCase):
                   "prepare": True, "commit": "a" * 40, "tag_object": "b" * 40, "ci_run_id": 42}
         self.assertEqual(release.parse_intent(intent), intent)
         for change in ({"schema_version": 2}, {"mode": "current"}, {"ci_run_id": True},
-                       {"publish": True}, {"tag_object": "main"}):
+                       {"publish": True}, {"tag_object": "main"}, {"version": "0.100.0"},
+                       {"version": "0.01.0"}):
             with self.subTest(change=change), self.assertRaises(release.Blocked):
                 release.parse_intent({**intent, **change})
 
