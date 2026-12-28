@@ -60,3 +60,7 @@ Capture paths are relative to the evidence directory. Links and paths outside
 it are rejected. Use lowercase SHA-256. Exit 0 confirms supplied file integrity
 and coverage, 1 means INVALID and 2 means NOT_VERIFIED. The tool does not
 capture screens or assess their content or authenticity.
+
+Add `--strict-png` to validate the bounded Asset Pack PNG profile. It accepts RGB8/RGBA8 without interlacing or ancillary chunks, up to 4 MiB and 4,194,304 pixels per file. Other valid PNGs may be rejected. Row and CRC checks do not establish provenance, the declared viewport or visual quality.
+
+[PNG specification](https://www.w3.org/TR/png-3/) · W3C.
