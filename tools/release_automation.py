@@ -23,7 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from build_catalog_package import package_bytes
 from verify_catalog_package import verify
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from core.release_ci import CIEvidenceError, catalog_job_profile, review_current_ci, validate_ci_evidence
+from core.release_ci import CIEvidenceError, STRICT_PROFILES, catalog_job_profile, review_current_ci, validate_ci_evidence
 from core.release_milestone import required_milestone
 
 REPO = "TalonSQU/TESSERA"
@@ -168,9 +168,9 @@ def successful_ci(run_id, sha):
         profile = catalog_job_profile(git_text("show", sha + ":VERSION"))
     except CIEvidenceError:
         raise Blocked("CI_PROFILE_UNSUPPORTED") from None
-    require(profile in {"current", "sharded", "sharded_snapshot"}, "CI_PROFILE_UNSUPPORTED")
+    require(profile in {"current", *STRICT_PROFILES}, "CI_PROFILE_UNSUPPORTED")
     jobs = repo_api(route + "/jobs?filter=latest&per_page=100")
-    if profile in {"sharded", "sharded_snapshot"}:
+    if profile in STRICT_PROFILES:
         after = repo_api(route)
         expected = {"repository": REPO, "repository_id": REPO_ID, "run_id": run_id,
                     "commit_sha": sha, "branch": "main", "event": "push",
