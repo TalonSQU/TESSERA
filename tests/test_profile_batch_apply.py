@@ -1,5 +1,6 @@
 """Batch application, resume and preflight failures in disposable roots."""
 import os
+import multiprocessing as mp
 import pathlib
 import shutil
 import sys
@@ -9,12 +10,59 @@ from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "tools"))
 import profile_batch_apply as a
+import profile_advance as forward
 import profile_transaction as transaction
 import profile_lock as lock
 from profile_journal import append, scan
 from profile_move import move_verified
 from profile_transaction_fixture import fingerprint
 from catalog_index import CatalogError, REPO
+
+TIMEOUT = 30
+
+
+def _interrupt_after_forward_lock_move(files, locks, plan, before, after, ready, hold):
+    original = lock.move
+
+    def move(source, destination, expected):
+        original(source, destination, expected)
+        if source == locks[0] and destination == locks[2]:
+            ready.set()
+            hold.wait(TIMEOUT * 2)
+            raise RuntimeError("fixture worker was not terminated")
+
+    with mock.patch.object(lock, "move", side_effect=move):
+        transaction.apply(files, locks, plan, before, after)
+
+
+def _interrupt_after_first_forward_swap(files, locks, plan, before, after, ready, hold):
+    original = forward.move_verified
+
+    def move(source, destination, name, expected):
+        original(source, destination, name, expected)
+        if source == files[1] and destination == files[0] and name == "alpha":
+            ready.set()
+            hold.wait(TIMEOUT * 2)
+            raise RuntimeError("fixture worker was not terminated")
+
+    with mock.patch.object(forward, "move_verified", side_effect=move):
+        transaction.apply(files, locks, plan, before, after)
+
+
+def _observe_forward_in_fresh_process(files, locks, plan, before, after, sender):
+    try:
+        sender.send(transaction.observe_forward_recovery(files, locks, plan, before, after))
+    finally:
+        sender.close()
+
+
+def _stop_fixture_process(child):
+    if child.is_alive():
+        child.kill()
+        child.join(TIMEOUT)
+    if child.is_alive():
+        raise RuntimeError("fixture child did not exit")
+    child.close()
 
 
 @unittest.skipUnless(os.name == "nt" or sys.platform == "linux", "unsupported platform")
@@ -62,6 +110,130 @@ class BatchApplyTests(unittest.TestCase):
 
     def execute(self):
         return a.execute(self.profile, self.stage, self.backup, self.log, self.plan)
+
+    def transaction_inputs(self):
+        files = (self.profile, self.stage, self.backup, self.log)
+        locks = tuple(self.profile.parent / name for name in
+                      ("current-lock", "staged-lock", "backup-lock", "lock-journal"))
+        for path in locks:
+            path.mkdir()
+        self.assertEqual(len({p.stat().st_dev for p in (*files, *locks)}), 1)
+
+        def entry(pin):
+            return {"source": REPO, "sourceType": "github",
+                    "sourceUrl": "https://github.com/" + REPO + ".git",
+                    "skillPath": "skills/" + pin["id"] + "/SKILL.md",
+                    "skillFolderHash": pin["tree"], "pinnedRef": pin["ref"],
+                    "installedAt": "fixture", "updatedAt": "fixture"}
+
+        pins = {p["id"]: p for p in self.pins}
+        old_alpha = {**pins["alpha"], "tree": "e" * 40, "ref": "refs/tags/alpha/v0.0.1"}
+        before = lock.encoded({"version": 3, "skills": {
+            "alpha": entry(old_alpha), "gamma": entry(pins["gamma"])}})
+        after = lock.encoded({"version": 3, "skills": {n: entry(p) for n, p in pins.items()}})
+        (locks[0] / lock.NAME).write_bytes(before)
+        return files, locks, before, after
+
+    def test_forward_lock_move_process_kill_and_explicit_resume(self):
+        files, locks, before, after = self.transaction_inputs()
+        ctx = mp.get_context("spawn")
+        ready, hold = ctx.Event(), ctx.Event()
+        child = ctx.Process(target=_interrupt_after_forward_lock_move,
+                            args=(files, locks, self.plan, before, after, ready, hold))
+        child.start()
+        try:
+            self.assertTrue(ready.wait(TIMEOUT) and child.is_alive())
+            child.kill()
+            child.join(TIMEOUT)
+            self.assertFalse(child.is_alive())
+            self.assertNotEqual(child.exitcode, 0)
+        finally:
+            _stop_fixture_process(child)
+
+        self.assertIsNone(lock.observed(locks[0]))
+        self.assertEqual(lock.observed(locks[1]), after)
+        self.assertEqual(lock.observed(locks[2]), before)
+        def snapshot_files():
+            return {p: (p.read_bytes(), p.stat().st_ino) for root in files
+                    for p in root.rglob("*") if p.is_file()}
+        saved = snapshot_files()
+        receiver, sender = ctx.Pipe(duplex=False)
+        observer = ctx.Process(target=_observe_forward_in_fresh_process,
+                               args=(files, locks, self.plan, before, after, sender))
+        observer.start()
+        sender.close()
+        try:
+            self.assertTrue(receiver.poll(TIMEOUT))
+            observed = receiver.recv()
+            observer.join(TIMEOUT)
+            self.assertEqual(observer.exitcode, 0)
+        finally:
+            receiver.close()
+            _stop_fixture_process(observer)
+        self.assertEqual(observed["lock_phase"], "MOVED")
+        self.assertFalse(observed["apply_authorized"])
+        self.assertFalse(observed["snapshot_atomic"])
+        self.assertEqual(snapshot_files(), saved)
+        with mock.patch.object(a, "advance", wraps=a.advance) as advance:
+            result = transaction.apply(files, locks, self.plan, before, after)
+        advance.assert_not_called()
+        self.assertEqual(result["lockfile"], "LOCK_APPLIED")
+        self.assertEqual(lock.observed(locks[0]), after)
+        self.assertIsNone(lock.observed(locks[1]))
+        self.assertEqual(lock.observed(locks[2]), before)
+        self.assertEqual(snapshot_files(), saved)
+        self.assertEqual((self.profile / "other" / "marker").read_bytes(), b"untouched")
+
+    def test_forward_file_swap_process_kill_and_explicit_resume(self):
+        files, locks, before, after = self.transaction_inputs()
+        ctx = mp.get_context("spawn")
+        ready, hold = ctx.Event(), ctx.Event()
+        child = ctx.Process(target=_interrupt_after_first_forward_swap,
+                            args=(files, locks, self.plan, before, after, ready, hold))
+        child.start()
+        try:
+            self.assertTrue(ready.wait(TIMEOUT) and child.is_alive())
+            child.kill()
+            child.join(TIMEOUT)
+            self.assertFalse(child.is_alive())
+            self.assertNotEqual(child.exitcode, 0)
+        finally:
+            _stop_fixture_process(child)
+
+        self.assertEqual(lock.observed(locks[0]), before)
+        self.assertEqual(lock.observed(locks[1]), after)
+        self.assertEqual(scan(self.log / "alpha" / "forward")[-1]["phase"], "OLD_MOVED")
+        self.assertEqual((self.profile / "alpha" / "VERSION").read_bytes(), b"0.0.2\n")
+        self.assertEqual((self.backup / "alpha" / "VERSION").read_bytes(), b"0.0.1\n")
+        self.assertFalse((self.profile / "beta").exists())
+        saved = [(p, p.stat().st_ino) for p in (self.profile / "alpha", self.backup / "alpha")]
+        receiver, sender = ctx.Pipe(duplex=False)
+        observer = ctx.Process(target=_observe_forward_in_fresh_process,
+                               args=(files, locks, self.plan, before, after, sender))
+        observer.start()
+        sender.close()
+        try:
+            self.assertTrue(receiver.poll(TIMEOUT))
+            observed = receiver.recv()
+            observer.join(TIMEOUT)
+            self.assertEqual(observer.exitcode, 0)
+        finally:
+            receiver.close()
+            _stop_fixture_process(observer)
+        self.assertEqual(observed["lock_phase"], "PREPARED")
+        self.assertEqual(observed["pending"], ["alpha", "beta"])
+        self.assertEqual([(r["journal_phase"], r["state"]) for r in observed["observations"]],
+                         [("OLD_MOVED", "NEW_PRESENT_OLD_RETAINED"), ("ABSENT", "NOT_STARTED")])
+        self.assertFalse(observed["apply_authorized"])
+        self.assertFalse(observed["snapshot_atomic"])
+        with mock.patch.object(forward, "move_verified", wraps=forward.move_verified) as move:
+            result = transaction.apply(files, locks, self.plan, before, after)
+        self.assertEqual([call.args[2] for call in move.call_args_list], ["beta"])
+        self.assertEqual(result["lockfile"], "LOCK_APPLIED")
+        self.assertEqual(lock.observed(locks[0]), after)
+        self.assertEqual(lock.observed(locks[2]), before)
+        self.assertEqual([(p, p.stat().st_ino) for p, _ in saved], saved)
+        self.assertEqual((self.profile / "other" / "marker").read_bytes(), b"untouched")
 
     def check_initial(self):
         self.assertFalse((self.log / a.RECEIPT).exists())

@@ -105,7 +105,8 @@ def inspect_one(profile, row, entries, budget, watched, absent):
         installed_version = regular(path / "VERSION", path, 64, budget, watched).decode("utf-8").strip()
         version(installed_version)
         values, tracking, _ = parse_header(regular(path / "SKILL.md", path, MAX_FILE, budget, watched))
-        require(values["name"] == name and isinstance(tracking, dict), "UPDATE_HEADER")
+        require(values["name"] == name, "UPDATE_HEADER")
+        require(isinstance(tracking, dict), "UPDATE_UNTRACKED_METADATA")
         require(TRACKING <= set(tracking) <= TRACKING | {"github-pinned", "github-repo-id"},
                 "UPDATE_TRACKING_FIELDS")
         source = SOURCES.get(tracking["github-repo"])
