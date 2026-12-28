@@ -43,7 +43,7 @@ class FileDiagnosticsTests(unittest.TestCase):
                                   "commit": "b" * 40}}
 
     def diagnose(self):
-        with mock.patch.object(diag, "observe_candidate", return_value=self.observed), \
+        with mock.patch.object(diag, "observe_historical_pin", return_value=self.observed), \
              mock.patch.object(diag, "verify_repository", return_value=diag.REPO_ID):
             return diag.diagnose(None, self.installed, self.raw, skill="alpha",
                 skill_version="0.0.1", anchor_version="0.1.0", recorded_tree=self.tree,
@@ -122,7 +122,7 @@ class FileDiagnosticsTests(unittest.TestCase):
 
     def test_untracked_candidate_compares_exact_bytes_without_provenance(self):
         (self.installed / "SKILL.md").write_bytes((self.raw / "SKILL.md").read_bytes())
-        with mock.patch.object(diag, "observe_historical_pin", return_value=self.observed), \
+        with mock.patch.object(diag, "observe_candidate", return_value=self.observed), \
              mock.patch.object(diag, "verify_repository", return_value=diag.REPO_ID):
             report = diag.diagnose(None, self.installed, self.raw, skill="alpha",
                 skill_version="0.0.1", anchor_version="0.1.0", recorded_tree=self.tree,
