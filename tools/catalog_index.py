@@ -134,7 +134,13 @@ def gh_failure_code(base, result):
         stderr = stderr.decode("ascii", errors="replace")
     if isinstance(stderr, str) and len(stderr) <= 65536:
         matches = re.findall(r"\(HTTP ([45][0-9]{2})\)|(?m:^\s*(?:gh: )?HTTP ([45][0-9]{2}):)", stderr)
-        codes = {first or second for first, second in matches}
+        # The pinned gh blob reader can wrap the REST client error inside
+        # the installer line. Go also reports unexpected HTTP status directly.
+        nested = re.findall(
+            r'(?m)^\s*(?:gh: )?failed to install skill "[^"\r\n]{1,256}": '
+            r'could not fetch [^:\r\n]{1,512}: could not fetch blob: '
+            r'(?:HTTP ([45][0-9]{2}):|unexpected HTTP ([45][0-9]{2})(?: |$))', stderr)
+        codes = {first or second for first, second in matches + nested}
         if len(codes) == 1:
             return base + "_HTTP_REPORTED_" + codes.pop()
         if not codes:
