@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.2.30
+
+- Added cohort net sales and contribution calculations.
+
 ## 0.2.29
 
 - Added catalog variant attribute and image rights checks.

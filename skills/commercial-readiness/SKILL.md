@@ -29,3 +29,5 @@ compatibility: Agent Skills; Python 3.10+ for optional local checks.
 Для конкурентных наблюдений, локального поиска и коммерческого текста используй [CLAIMS](references/CLAIMS.md) и существующую карту Deep Research.
 
 Для обогащения каталога сверяй атрибуты и права на изображения по независимому перечню вариантов через `scripts/catalog_enrichment.py`. См. [CATALOG](references/CATALOG.md).
+
+Для сравнения выручки и вклада по заявленным когортам используй `scripts/revenue_snapshot.py` и [REVENUE](references/REVENUE.md). Проверяй возвраты, затраты и сопоставимость отдельно.
