@@ -40,6 +40,13 @@ def fixture():
 
 
 class PipelineTests(unittest.TestCase):
+    def test_cli_example_is_portable_valid_json(self):
+        run = subprocess.run([sys.executable, "-B", check.__file__, "--example"], capture_output=True)
+        self.assertEqual((run.returncode, run.stderr), (0, b""))
+        self.assertEqual(hashlib.sha256(run.stdout).hexdigest(),
+                         "57b1683a03f5e425c8a2dda8450957072f3545459af494c683d44700402e7acf")
+        self.assertEqual(check.evaluate(json.loads(run.stdout))["status"], "COMPLETE_RECORDED")
+
     def test_cli_rejects_replacement_during_open(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "input.json"

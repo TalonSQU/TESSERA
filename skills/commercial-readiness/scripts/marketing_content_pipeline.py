@@ -10,6 +10,71 @@ import re
 import stat
 import sys
 
+EXAMPLE_JSON = """{
+  "schema_version": 1,
+  "as_of": "2026-12-28T11:00:00Z",
+  "expected": [
+    {
+      "id": "card",
+      "claims": [
+        "price"
+      ]
+    }
+  ],
+  "reviewers": [
+    "reviewer"
+  ],
+  "approvers": [
+    "owner"
+  ],
+  "publishers": [
+    "publisher"
+  ],
+  "events": [
+    {
+      "item": "card",
+      "stage": "PREPARE",
+      "at": "2026-12-28T10:00:00Z",
+      "actor": "writer",
+      "content_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    {
+      "item": "card",
+      "stage": "VERIFY",
+      "at": "2026-12-28T10:01:00Z",
+      "actor": "reviewer",
+      "content_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "evidence": [
+        {
+          "claim": "price",
+          "source": "catalog",
+          "source_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "verdict": "VERIFIED"
+        }
+      ],
+      "prepare_sha256": "0cb05df4f87c6b42dfc4e39731cb7cf1ef0e0e325e214ee42be74cedbcf85311"
+    },
+    {
+      "item": "card",
+      "stage": "APPROVE",
+      "at": "2026-12-28T10:02:00Z",
+      "actor": "owner",
+      "content_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "decision": "APPROVED",
+      "verification_sha256": "c84c6ea8b65e49ea3bd4e4744a5fc3fd373ab6ee63fb73065137c67b464906de"
+    },
+    {
+      "item": "card",
+      "stage": "PUBLISH",
+      "at": "2026-12-28T10:03:00Z",
+      "actor": "publisher",
+      "content_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "approval_sha256": "374f9e624cddd833d8ab4beebe50c822e55327613640ad0a9850647ca36687a8"
+    }
+  ]
+}
+"""
+
 LIMIT = 65536
 ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,63}\Z")
 HASH = re.compile(r"[a-f0-9]{64}\Z")
@@ -241,8 +306,13 @@ def read_input(path):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--input", type=Path, required=True)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--input", type=Path)
+    mode.add_argument("--example", action="store_true", help="Write the synthetic example as UTF-8 JSON")
     args = parser.parse_args()
+    if args.example:
+        sys.stdout.buffer.write(EXAMPLE_JSON.encode("utf-8"))
+        return 0
     try:
         raw = read_input(args.input)
         result = evaluate(json.loads(raw.decode("utf-8"), object_pairs_hook=unique))

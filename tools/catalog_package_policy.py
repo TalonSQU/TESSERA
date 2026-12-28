@@ -37,7 +37,6 @@ def update_files(version):
 
 
 BASE_FILES = frozenset({"LICENSE", "README.md", "README.en.md", "VERSION"})
-COMMERCIAL_EXAMPLE = "skills/commercial-readiness/examples/marketing_pipeline.json"
 SKILL_FILE = re.compile(
     r"skills/([a-z0-9]+(?:-[a-z0-9]+)*)/"
     r"(?:SKILL\.md|README\.md|README\.en\.md|LICENSE\.txt|VERSION|"
@@ -54,7 +53,6 @@ def allowed_member(name: str, version: str) -> bool:
     bundle = re.fullmatch(
         r"skills/design-direction/assets/ui-workbench/(?:catalog\.json|components/[a-z0-9-]+\.tsx)", name)
     return (name in BASE_FILES or name in update_files(version) or bool(SKILL_FILE.fullmatch(name))
-            or (name == COMMERCIAL_EXAMPLE and tuple(map(int, version.split("."))) >= (0, 2, 32))
             or bool(bundle and tuple(map(int, version.split("."))) >= (0, 1, 85)))
 
 

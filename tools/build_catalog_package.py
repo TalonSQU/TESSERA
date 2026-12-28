@@ -17,8 +17,7 @@ import tempfile
 import zipfile
 
 from catalog_index import CatalogError
-from catalog_package_policy import (COMMERCIAL_EXAMPLE, update_files, requires_update_files,
-                                    check_update_catalog)
+from catalog_package_policy import update_files, requires_update_files, check_update_catalog
 
 VERSION = re.compile(r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\Z")
 SHA = re.compile(r"(?:[0-9a-f]{40}|[0-9a-f]{64})\Z")
@@ -116,12 +115,6 @@ def included_paths(root: pathlib.Path) -> list[pathlib.Path]:
                                              f.relative_to(bundle).as_posix())):
                         raise PackageError("PACKAGE_RUNTIME_FILE_INVALID")
                     result.append(f.relative_to(root))
-        if child.name == "commercial-readiness":
-            example = root / COMMERCIAL_EXAMPLE
-            if example.exists() or example.is_symlink():
-                if example.parent.is_symlink() or example.is_symlink() or not example.is_file():
-                    raise PackageError("PACKAGE_RUNTIME_FILE_INVALID")
-                result.append(example.relative_to(root))
     if not count:
         raise PackageError("PACKAGE_NO_SKILLS")
     return sorted(result, key=lambda p: p.as_posix())
