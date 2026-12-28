@@ -25,3 +25,5 @@ compatibility: Agent Skills; Python 3.10+ for optional local checks.
 Для примера маршрута с синтетическими данными используй [JOURNEY](references/JOURNEY.md). Проверяй контракт FlowParity и отдельно подтверждай выполнение в приложении.
 
 Для сравнения заявленных конверсий используй `scripts/conversion_snapshot.py` и [CONVERSION](references/CONVERSION.md). Проверяй сопоставимость когорт и не выводи причинность из разницы долей.
+
+Для конкурентных наблюдений, локального поиска и коммерческого текста используй [CLAIMS](references/CLAIMS.md) и существующую карту Deep Research.

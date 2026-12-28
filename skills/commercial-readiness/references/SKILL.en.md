@@ -15,3 +15,5 @@ For recorded checkout scenarios use `scripts/checkout_assurance.py` and [CHECKOU
 For a synthetic journey example see [JOURNEY](JOURNEY.en.md). Validate the FlowParity contract and separately confirm execution in the application.
 
 For declared conversion comparisons use `scripts/conversion_snapshot.py` and [CONVERSION](CONVERSION.en.md). Check cohort comparability and do not infer causality from rate differences.
+
+For competitor observations, local search and commercial copy use [CLAIMS](CLAIMS.en.md) and the existing Deep Research citation map.

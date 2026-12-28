@@ -35,7 +35,7 @@ for details and limitations.
 | --- | --- | --- |
 | [Capability Discovery](skills/capability-discovery/README.en.md) | External capability research, gap matrix and adoption evidence plan | 0.0.1 — candidate; actual external experiment unverified |
 | [Customer Value Assessment](skills/customer-value-assessment/README.en.md) | Cash flow, TCO, ROI and evidence-based pilot | 0.0.1 — candidate; actual customer acceptance pending |
-| [Commercial Readiness](skills/commercial-readiness/README.en.md) | Check declared store readiness evidence | 0.0.5 — candidate |
+| [Commercial Readiness](skills/commercial-readiness/README.en.md) | Check declared store readiness evidence | 0.0.6 — candidate |
 | [Deep Research](skills/deep-research/README.en.md) | Source research, claim mapping and conflicting evidence | 0.0.2 — candidate; actual research and native acceptance pending |
 | [Design Direction](skills/design-direction/README.en.md) | Project-specific design, visual polish, color contract, PNG archive and local UI catalog and interactive figures | 0.0.12 — candidate; native and production unverified |
 | [FlowParity](skills/flow-parity/README.en.md) | Functional parity, user journeys, evidence-linked acceptance | 0.0.1 — accepted into catalog; native discovery unverified |
