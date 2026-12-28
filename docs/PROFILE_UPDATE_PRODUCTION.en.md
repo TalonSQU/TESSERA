@@ -301,3 +301,5 @@ The tool rechecks refs and file identities and reports classifications only for 
 The report binds results to the observed ref, commit, tag object, tree and historical anchor. `declared_source` is supplied by the caller. For SKILL.md, HEADER_EQUIVALENT means the parsed fields and normalized body agree, including tracking metadata. It cannot establish byte equality or absence of local formatting edits. Other MATCH results compare bytes.
 
 When the name matches and tracking metadata is absent, inventory returns UPDATE_UNTRACKED_METADATA and BLOCKED. This does not establish skill provenance. Such a copy needs a separately authorized migration path that preserves local edits.
+
+For a copy without tracking metadata, use `--untracked` with an independently selected historical tag candidate. All files, including SKILL.md, are compared byte for byte with that candidate. A match does not establish installation provenance. This mode cannot be combined with `--floating-ref`; the decision remains BLOCKED.

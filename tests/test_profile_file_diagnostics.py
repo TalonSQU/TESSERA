@@ -119,3 +119,21 @@ class FileDiagnosticsTests(unittest.TestCase):
         path = self.installed / "SKILL.md"
         path.write_bytes(path.read_bytes().replace(b"---\nBody", b"---\n\nBody"))
         self.assertEqual(self.diagnose()["files"]["SKILL.md"], "HEADER_EQUIVALENT")
+
+    def test_untracked_candidate_compares_exact_bytes_without_provenance(self):
+        (self.installed / "SKILL.md").write_bytes((self.raw / "SKILL.md").read_bytes())
+        with mock.patch.object(diag, "observe_historical_pin", return_value=self.observed), \
+             mock.patch.object(diag, "verify_repository", return_value=diag.REPO_ID):
+            report = diag.diagnose(None, self.installed, self.raw, skill="alpha",
+                skill_version="0.0.1", anchor_version="0.1.0", recorded_tree=self.tree,
+                source=diag.REPO, untracked=True)
+        self.assertEqual(report["files"]["SKILL.md"], "MATCH")
+        self.assertEqual(report["comparison_mode"], "UNTRACKED_RAW_BYTES")
+        self.assertEqual(report["installed_provenance"], "NOT_VERIFIED")
+        self.assertFalse(report["apply_authorized"])
+
+    def test_untracked_cannot_claim_floating_metadata(self):
+        with self.assertRaisesRegex(ValueError, "DIAGNOSTIC_MODE"):
+            diag.diagnose(None, self.installed, self.raw, skill="alpha",
+                skill_version="0.0.1", anchor_version="0.1.0", recorded_tree=self.tree,
+                source=diag.REPO, untracked=True, observed_ref="main")

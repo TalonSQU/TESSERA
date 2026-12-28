@@ -19,9 +19,11 @@ from skill_tree import snapshot_raw
 
 
 def diagnose(get, installed, raw, *, skill, skill_version, anchor_version, recorded_tree,
-             source, observed_ref=None):
+             source, observed_ref=None, untracked=False):
     """Report only confirmed public paths; no lock, ownership or apply proof."""
     require(source in (REPO, LEGACY_REPO), "DIAGNOSTIC_SOURCE")
+    require(type(untracked) is bool and (not untracked or observed_ref is None),
+            "DIAGNOSTIC_MODE")
     roots = [ordinary_root(p) for p in (installed, raw)]
     disjoint(roots)
     root_ids = [identity(metadata(p)) for p in roots]
@@ -53,7 +55,7 @@ def diagnose(get, installed, raw, *, skill, skill_version, anchor_version, recor
         else:
             recheck_ancestors(installed, installed / name, local_rows)
             data = read_file(installed / name, info, budget)
-            if name == "SKILL.md":
+            if name == "SKILL.md" and not untracked:
                 try:
                     _compare_known_header(captured[name], data, row, source=source,
                                           pinned=observed_ref is None)
@@ -82,6 +84,8 @@ def diagnose(get, installed, raw, *, skill, skill_version, anchor_version, recor
             "historical_anchor": before["historical_anchor"],
             "observed_main_commit": before.get("observed_main_commit"),
             "declared_source": source, "raw_sha256": raw_digest,
+            "comparison_mode": "UNTRACKED_RAW_BYTES" if untracked else "TRACKED_HEADER",
+            "installed_provenance": "NOT_VERIFIED",
             "files": files, "unexpected_entries": unexpected,
             "decision": "BLOCKED", "apply_authorized": False,
             "lockfile": "NOT_VERIFIED", "exclusive_access": "NOT_VERIFIED",
@@ -104,12 +108,14 @@ def main():
     parser.add_argument("--recorded-tree", required=True)
     parser.add_argument("--source", choices=(REPO, LEGACY_REPO), required=True)
     parser.add_argument("--floating-ref", choices=("main", "refs/heads/main"))
+    parser.add_argument("--untracked", action="store_true",
+                        help="Compare candidate raw bytes without claiming installed provenance")
     args = parser.parse_args()
     try:
         report = diagnose(gh_transport(args.gh), args.installed_skill, args.raw_skill,
                           skill=args.skill, skill_version=args.skill_version,
                           anchor_version=args.anchor_version, recorded_tree=args.recorded_tree,
-                          source=args.source, observed_ref=args.floating_ref)
+                          source=args.source, observed_ref=args.floating_ref, untracked=args.untracked)
     except (OSError, ValueError, TypeError, KeyError, RecursionError, subprocess.SubprocessError):
         print("BLOCKED: DIAGNOSTIC_INPUT_OR_OBSERVATION", file=sys.stderr)
         return 2
