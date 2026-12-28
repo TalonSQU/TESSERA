@@ -164,3 +164,20 @@ A synthetic Git marketplace with a local `file:` source and SHA `01198fe16df0c95
 On Windows with Codex CLI 0.166.0, a separate app-server discovered a synthetic repository skill at its exact path. After a second skill was added, `skills/list` with `forceReload` returned both, as did a fresh process. Reproduce with `python -B tools/check_codex_discovery_pilot.py --codex <absolute-native-codex>` and a trusted native executable. The probe uses a temporary repository and CODEX_HOME without copying auth. It checks a separate process API without OS-level isolation. User scope, Desktop, skill selection and use, exclusivity, and production hot-swap remain NOT_VERIFIED. No production changes are authorized. #159, #280.
 
 The optional --tessera-self-test also copied the public repository-workflow SKILL.md into the disposable repository. Windows CLI 0.166.0 discovered its exact repo path on initial load, reload and a fresh process. The Windows checkout file SHA-256 was 606355d2967a8fa20d88b404616570bcdeb9cfbc0235a553ed1366257cb783c6; source skill version 0.0.13 is present at 95533060f001a47f71f1b363e66e5ab30c281709. A same-name entry in another scope was also observed. Selection, execution and Desktop behavior remain unverified. Linux unit tests cover the copy and collision handling; native Linux app-server discovery was not run.
+
+### Full catalog discovery check
+
+Add `--catalog-self-test` to the app-server probe command to copy all catalog SKILL.md files into a temporary repository and check their exact paths on initial load, forced reload and a fresh process. The report includes the skill count, aggregate SHA-256 and same-name entries in other scopes. The command leaves the production profile unchanged.
+
+On Windows with Codex CLI 0.166.0, revision `11a98f6ce9b332a50ea6d965d9c62409b9266d90` yielded 15 of 15 skills in all three checks. The Windows checkout aggregate SHA-256 was `ad8284aabaa62ff5f0cf838763cdad32319838b82658eebf702bf4c42dcb90c8`. Same-name entries in other scopes were present. Skill selection and use, exclusivity and Desktop remain NOT_VERIFIED.
+### Automatic-use attempt
+
+Two short Windows Codex CLI 0.166.0 sessions used a synthetic repository and a copy of repository-workflow. The branch inspection prompt did not name the skill. Sessions completed, but command launch returned exit code -1 with “registered Core launch requires an installed app”. Reading SKILL.md and applying the skill were not confirmed. AUTO_USE remains NOT_VERIFIED. Repeat with working native command launch and capture the exact skill path read. The working profile was unchanged.
+
+After the fix, the first and fresh processes call skills/list without forceReload, followed by a forced reload. The repeated Windows CLI 0.166.0 pilot used CATALOG.json and skills from 7aca1376128fad868542451622b137a3c0785b2b and found 15/15 in all three checks. Tool changes are recorded in ec8b4dad61a625ca0da60fc1507ba8cc3b57d3cd. Aggregate SHA-256 was 966b12cbce997c220e991a7712bfd3459b1482387e537f0b7ce49a18832509d9. One CLI run returned PROBE_RUNTIME for an unknown reason; subsequent direct and CLI runs passed.
+
+### Bounded process diagnostics
+
+Windows intermittently failed to remove the temporary directory after the app-server exited. The probe retries cleanup on PermissionError with bounded delays and returns PROBE_CLEANUP if attempts are exhausted. Process launch and pipe writes have separate codes without system paths. The native catalog check passed 15/15 on initial load, forced reload and a fresh process after the fix. These observations do not establish Desktop skill selection.
+
+[Codex upstream tests](https://github.com/openai/codex/blob/main/codex-rs/app-server/tests/suite/v2/skills_list.rs) describe the app-server boundary. The [Work catalog report](https://github.com/openai/codex/issues/67832) is a user observation and does not replace client verification.

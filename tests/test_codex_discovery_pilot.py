@@ -1,6 +1,9 @@
 """Offline contract checks for the disposable Codex discovery probe."""
 import pathlib
+import hashlib
+import json
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -49,6 +52,145 @@ class DiscoveryProbeTests(unittest.TestCase):
     def test_probe_rejects_relative_executable(self):
         with self.assertRaisesRegex(pilot.ProbeError, "PROBE_EXECUTABLE"):
             pilot.probe(pathlib.Path("codex"))
+
+    def test_self_source_rejects_hardlink(self):
+        source = self.root / "source"
+        folder = source / "skills" / "repository-workflow"
+        folder.mkdir(parents=True)
+        outside = self.root / "outside.md"
+        outside.write_bytes(b"---\nname: repository-workflow\ndescription: Fixture\n---\n")
+        try:
+            os.link(outside, folder / "SKILL.md")
+        except OSError:
+            self.skipTest("Hardlinks unavailable")
+        with mock.patch.object(pilot, "ROOT", source), self.assertRaises(pilot.ProbeError):
+            pilot.tessera_skill(self.root)
+
+    def test_close_cleans_process_when_stdin_close_fails(self):
+        server = pilot.Server.__new__(pilot.Server)
+        server.process = mock.Mock()
+        server.process.stdin.close.side_effect = BrokenPipeError()
+        server.process.wait.side_effect = [subprocess.TimeoutExpired("fixture", 8), 0]
+        server.thread = mock.Mock()
+        server.thread.is_alive.return_value = False
+        server.close()
+        server.process.kill.assert_called_once()
+        self.assertEqual(server.process.wait.call_count, 2)
+        server.process.stdout.close.assert_called_once()
+
+    def test_native_launch_failure_is_classified_without_os_details(self):
+        with mock.patch.object(pilot.subprocess, "Popen", side_effect=OSError("private detail")):
+            with self.assertRaisesRegex(pilot.ProbeError, "^PROBE_PROCESS_START$"):
+                pilot.Server("codex", self.root, {})
+
+    def test_broken_request_pipe_is_classified_without_os_details(self):
+        server = pilot.Server.__new__(pilot.Server)
+        server.process = mock.Mock()
+        server.process.stdin.write.side_effect = BrokenPipeError("private detail")
+        with self.assertRaisesRegex(pilot.ProbeError, "^PROBE_PIPE_WRITE$"):
+            server.send({"method": "initialized"})
+
+    def test_temporary_cleanup_retries_only_permission_errors(self):
+        temporary = mock.Mock()
+        temporary.name = str(self.root)
+        temporary.cleanup.side_effect = [PermissionError(), None]
+        with mock.patch.object(pilot.tempfile, "TemporaryDirectory", return_value=temporary), \
+             mock.patch.object(pilot.time, "sleep") as sleep:
+            with pilot.disposable_directory() as folder:
+                self.assertEqual(folder, self.root)
+        self.assertEqual(temporary.cleanup.call_count, 2)
+        sleep.assert_called_once()
+
+    def test_persistent_cleanup_failure_is_bounded(self):
+        temporary = mock.Mock()
+        temporary.name = str(self.root)
+        temporary.cleanup.side_effect = PermissionError()
+        with mock.patch.object(pilot.tempfile, "TemporaryDirectory", return_value=temporary), \
+             mock.patch.object(pilot.time, "sleep"):
+            with self.assertRaisesRegex(pilot.ProbeError, "^PROBE_CLEANUP$"):
+                with pilot.disposable_directory():
+                    pass
+        self.assertEqual(temporary.cleanup.call_count, len(pilot.CLEANUP_DELAYS) + 1)
+
+    def test_first_and_fresh_discovery_do_not_force_reload(self):
+        calls = []
+
+        class FakeServer:
+            def __init__(self, *args):
+                pass
+
+            def initialize(self):
+                pass
+
+            def request(self, number, method, params):
+                calls.append((method, dict(params)))
+                return {}
+
+            def close(self):
+                pass
+
+        executable = self.root / "codex.exe"
+        executable.touch()
+        with mock.patch.object(pilot, "Server", FakeServer), \
+             mock.patch.object(pilot, "observed", return_value=False), \
+             mock.patch.object(pilot.shutil, "which", return_value="git"), \
+             mock.patch.object(pilot.subprocess, "run"):
+            pilot.probe(executable)
+        self.assertEqual([method for method, _ in calls], ["skills/list"] * 3)
+        self.assertFalse(calls[0][1].get("forceReload", False))
+        self.assertTrue(calls[1][1]["forceReload"])
+        self.assertFalse(calls[2][1].get("forceReload", False))
+
+    def test_catalog_copy_uses_exact_validated_sources(self):
+        source = self.root / "source"
+        target = self.root / "target"
+        source.mkdir()
+        target.mkdir()
+        rows = []
+        for name in ("alpha", "beta"):
+            folder = source / "skills" / name
+            folder.mkdir(parents=True)
+            (folder / "SKILL.md").write_text(f"---\nname: {name}\ndescription: Fixture\n---\n",
+                                             encoding="utf-8")
+            rows.append({"id": name, "path": f"skills/{name}", "version": "0.0.1",
+                         "ref": f"refs/tags/{name}/v0.0.1"})
+        (source / "CATALOG.json").write_text(json.dumps(
+            {"schema_version": 1, "repository": "TalonSQU/TESSERA", "skills": rows}), encoding="utf-8")
+        paths, digest = pilot.catalog_skills(target, source)
+        self.assertEqual(list(paths), ["alpha", "beta"])
+        expected = hashlib.sha256()
+        for name, path in paths.items():
+            raw = (source / "skills" / name / "SKILL.md").read_bytes()
+            self.assertEqual(path.read_bytes(), raw)
+            expected.update(name.encode() + b"\0" + hashlib.sha256(raw).digest())
+        self.assertEqual(digest, expected.hexdigest())
+
+    def test_catalog_copy_rejects_mismatched_frontmatter(self):
+        source = self.root / "source"
+        folder = source / "skills" / "alpha"
+        folder.mkdir(parents=True)
+        (folder / "SKILL.md").write_text("---\nname: other\n---\n", encoding="utf-8")
+        (source / "CATALOG.json").write_text(json.dumps({"schema_version": 1,
+            "repository": "TalonSQU/TESSERA", "skills": [{"id": "alpha", "path": "skills/alpha",
+            "version": "0.0.1", "ref": "refs/tags/alpha/v0.0.1"}]}), encoding="utf-8")
+        with self.assertRaises(pilot.ProbeError):
+            pilot.catalog_skills(self.root, source)
+
+    @unittest.skipUnless(os.name == "nt", "Windows junction policy")
+    def test_catalog_copy_rejects_junction_source(self):
+        source, outside = self.root / "source", self.root / "outside"
+        source.mkdir()
+        outside.mkdir()
+        junction = source / "skills"
+        result = subprocess.run(["cmd", "/d", "/c", "mklink", "/J", str(junction), str(outside)],
+                                capture_output=True)
+        if result.returncode:
+            self.skipTest("Junction creation unavailable")
+        try:
+            with self.assertRaisesRegex(ValueError, "PROFILE_LINK_OR_IDENTITY"):
+                pilot.catalog_skills(self.root, source)
+        finally:
+            junction.rmdir()
 
     @unittest.skipUnless(os.name == "nt", "Windows executable policy")
     def test_windows_rejects_command_wrappers(self):

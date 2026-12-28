@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hashlib
 import json
 import os
@@ -14,6 +15,9 @@ import sys
 import tempfile
 import threading
 import time
+from catalog_index import MAX_INDEX, parse_index
+from profile_plan import metadata, ordinary_root, read_file
+import stat
 
 
 class ProbeError(ValueError):
@@ -21,14 +25,68 @@ class ProbeError(ValueError):
 
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+CLEANUP_DELAYS = (0.1, 0.2, 0.4, 0.8, 1.6, 3.2)
+
+
+@contextlib.contextmanager
+def disposable_directory():
+    temporary = tempfile.TemporaryDirectory(prefix="tessera-discovery-")
+    try:
+        yield pathlib.Path(temporary.name)
+    finally:
+        # Windows can retain a short-lived handle after the app-server exits.
+        for delay in (*CLEANUP_DELAYS, None):
+            try:
+                temporary.cleanup()
+                break
+            except PermissionError:
+                if delay is None:
+                    raise ProbeError("PROBE_CLEANUP") from None
+                time.sleep(delay)
+
+
+def catalog_skills(repo, source_root=ROOT):
+    """Copy only catalog-listed public entry points into a disposable repo."""
+    ordinary_root(source_root)
+    catalog = source_root / "CATALOG.json"
+    skills = source_root / "skills"
+    ordinary_root(skills)
+    catalog_info = metadata(catalog)
+    require(stat.S_ISREG(catalog_info.st_mode) and catalog_info.st_nlink == 1
+            and catalog_info.st_size <= MAX_INDEX, "PROBE_SELF_SOURCE")
+    rows = parse_index(read_file(catalog, catalog_info))
+    sources = {}
+    for row in rows:
+        name = row["id"]
+        folder = skills / name
+        path = folder / "SKILL.md"
+        ordinary_root(folder)
+        info = metadata(path)
+        require(stat.S_ISREG(info.st_mode) and info.st_nlink == 1
+                and info.st_size <= 128 * 1024, "PROBE_SELF_SOURCE")
+        raw = read_file(path, info)
+        require(len(raw) <= 128 * 1024 and raw.splitlines()[:2]
+                == [b"---", ("name: " + name).encode("ascii")], "PROBE_SELF_SOURCE")
+        sources[name] = raw
+    expected, digest = {}, hashlib.sha256()
+    for name, raw in sources.items():
+        folder = repo / ".agents" / "skills" / name
+        folder.mkdir(parents=True)
+        path = folder / "SKILL.md"
+        path.write_bytes(raw)
+        expected[name] = path
+        digest.update(name.encode("ascii") + b"\0" + hashlib.sha256(raw).digest())
+    return expected, digest.hexdigest()
 
 
 def tessera_skill(repo):
     """Copy the repository's public workflow instructions into the disposable repo."""
+    ordinary_root(ROOT / "skills" / "repository-workflow")
     source = ROOT / "skills" / "repository-workflow" / "SKILL.md"
-    require(source.is_file() and not source.is_symlink(), "PROBE_SELF_SOURCE")
-    with source.open("rb") as stream:
-        raw = stream.read(128 * 1024 + 1)
+    info = metadata(source)
+    require(stat.S_ISREG(info.st_mode) and info.st_nlink == 1
+            and info.st_size <= 128 * 1024, "PROBE_SELF_SOURCE")
+    raw = read_file(source, info)
     require(len(raw) <= 128 * 1024 and raw.splitlines()[:2] ==
             [b"---", b"name: repository-workflow"], "PROBE_SELF_SOURCE")
     folder = repo / ".agents" / "skills" / "repository-workflow"
@@ -80,10 +138,13 @@ def observed(response, expected):
 class Server:
     def __init__(self, executable, cwd, env):
         self.messages = queue.Queue(maxsize=256)
-        self.process = subprocess.Popen(
-            [str(executable), "app-server", "--stdio"], cwd=cwd, env=env,
-            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-            text=True, encoding="utf-8")
+        try:
+            self.process = subprocess.Popen(
+                [str(executable), "app-server", "--stdio"], cwd=cwd, env=env,
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                text=True, encoding="utf-8")
+        except OSError:
+            raise ProbeError("PROBE_PROCESS_START") from None
         self.thread = threading.Thread(target=self.read, daemon=True)
         self.thread.start()
 
@@ -102,10 +163,17 @@ class Server:
                 self.messages.put_nowait(None)
             except queue.Full:
                 pass
+            try:
+                self.process.stdout.close()
+            except OSError:
+                pass
 
     def send(self, message):
-        self.process.stdin.write(json.dumps(message) + "\n")
-        self.process.stdin.flush()
+        try:
+            self.process.stdin.write(json.dumps(message) + "\n")
+            self.process.stdin.flush()
+        except (OSError, ValueError):
+            raise ProbeError("PROBE_PIPE_WRITE") from None
 
     def request(self, number, method, params):
         self.send({"id": number, "method": method, "params": params})
@@ -127,24 +195,31 @@ class Server:
         self.send({"method": "initialized"})
 
     def close(self):
-        self.process.stdin.close()
         try:
-            self.process.wait(timeout=8)
-        except subprocess.TimeoutExpired:
-            self.process.kill()
-            self.process.wait(timeout=8)
-        self.thread.join(timeout=2)
-        self.process.stdout.close()
+            try:
+                self.process.stdin.close()
+            except OSError:
+                pass
+            try:
+                self.process.wait(timeout=8)
+            except subprocess.TimeoutExpired:
+                self.process.kill()
+                self.process.wait(timeout=8)
+        finally:
+            self.thread.join(timeout=2)
+            # Closing a pipe held by a blocked reader can itself block.
+            if not self.thread.is_alive():
+                self.process.stdout.close()
 
 
-def probe(executable, *, self_test=False):
+def probe(executable, *, self_test=False, catalog_self_test=False):
+    require(not (self_test and catalog_self_test), "PROBE_MODE")
     executable = pathlib.Path(executable)
     require(executable.is_absolute() and executable.is_file()
             and (os.name != "nt" or executable.suffix.lower() == ".exe"), "PROBE_EXECUTABLE")
     git = shutil.which("git")
     require(git is not None, "PROBE_GIT")
-    with tempfile.TemporaryDirectory(prefix="tessera-discovery-") as tmp:
-        root = pathlib.Path(tmp)
+    with disposable_directory() as root:
         home, codex, repo = (root / name for name in ("home", "codex", "repo"))
         for path in (home, codex, repo):
             path.mkdir()
@@ -158,28 +233,36 @@ def probe(executable, *, self_test=False):
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30)
         first = {"tessera-probe-first": synthetic_skill(repo, "tessera-probe-first")}
         source_digest = None
+        catalog_digest, catalog_count = None, 0
         if self_test:
             path, source_digest = tessera_skill(repo)
             first["repository-workflow"] = path
+        if catalog_self_test:
+            paths, catalog_digest = catalog_skills(repo)
+            catalog_count = len(paths)
+            first.update(paths)
         server = Server(executable, repo, env)
         try:
             server.initialize()
-            options = {"cwds": [str(repo)], "forceReload": True}
-            collision = observed(server.request(2, "skills/list", options), first)
+            initial_options = {"cwds": [str(repo)]}
+            reload_options = {**initial_options, "forceReload": True}
+            collision = observed(server.request(2, "skills/list", initial_options), first)
             second = {**first, "tessera-probe-second": synthetic_skill(repo, "tessera-probe-second")}
-            collision |= observed(server.request(3, "skills/list", options), second)
+            collision |= observed(server.request(3, "skills/list", reload_options), second)
         finally:
             server.close()
         server = Server(executable, repo, env)
         try:
             server.initialize()
-            collision |= observed(server.request(2, "skills/list", options), second)
+            collision |= observed(server.request(2, "skills/list", initial_options), second)
         finally:
             server.close()
     return {"status": "PASS", "scope": "DISPOSABLE_REPO_APP_SERVER",
             "initial": "PASS", "force_reload": "PASS", "fresh_process": "PASS",
             "tessera_self_test": "PASS" if self_test else "NOT_RUN",
             "source_skill_sha256": source_digest,
+            "catalog_self_test": "PASS" if catalog_self_test else "NOT_RUN",
+            "catalog_count": catalog_count, "catalog_skill_digest": catalog_digest,
             "same_name_other_scope": collision,
             "user_scope": "NOT_VERIFIED", "desktop_discovery": "NOT_VERIFIED",
             "exclusive_access": "NOT_VERIFIED", "production_apply": False}
@@ -189,11 +272,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--codex", required=True, type=pathlib.Path,
                         help="Absolute path to the trusted native Codex CLI executable")
-    parser.add_argument("--tessera-self-test", action="store_true",
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--tessera-self-test", action="store_true",
                         help="Also discover the repository-workflow source in the disposable repo")
+    mode.add_argument("--catalog-self-test", action="store_true",
+                      help="Discover all catalog entry points in the disposable repo")
     args = parser.parse_args()
     try:
-        print(json.dumps(probe(args.codex, self_test=args.tessera_self_test), sort_keys=True))
+        print(json.dumps(probe(args.codex, self_test=args.tessera_self_test,
+                               catalog_self_test=args.catalog_self_test), sort_keys=True))
     except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError) as exc:
         code = str(exc) if isinstance(exc, ProbeError) else "PROBE_RUNTIME"
         print("BLOCKED: " + code, file=sys.stderr)
