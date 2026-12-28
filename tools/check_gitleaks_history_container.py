@@ -17,7 +17,7 @@ import time
 
 from check_gitleaks_container import binary_ok, run_records, LIMIT
 from check_gitleaks_history import (checked_blob_batch, history_batches,
-                                    history_snapshot, scoped_inventory, SHARD_COUNT,
+                                    history_snapshot, scoped_inventory, SHARD_COUNT, SUPPORTED_SHARD_COUNTS,
                                     MAX_BLOBS, MAX_TOTAL, MAX_FILE, MAX_SECONDS, read_snapshot)
 from check_gitleaks_review import VERSION, synthetic_marker
 from check_nvidia_tier1 import require
@@ -189,7 +189,7 @@ def progress(batches_done, seen, total, started, workers):
     }, sort_keys=True), file=sys.stderr, flush=True)
 
 
-def accept(repo, cli, host_path, *, shard_index=None, snapshot=None):
+def accept(repo, cli, host_path, *, shard_index=None, snapshot=None, shard_count=SHARD_COUNT):
     require(sys.platform == "linux" and os.getuid() != 0, "HISTORY_CONTAINER_RUNNER_SCOPE")
     repo, cli = repo.resolve(strict=True), cli.resolve(strict=True)
     binary_ok(cli)
@@ -197,7 +197,7 @@ def accept(repo, cli, host_path, *, shard_index=None, snapshot=None):
     with tempfile.TemporaryDirectory(prefix="tessera-history-host-") as folder:
         env = fixture_env(pathlib.Path(folder))
         env.update({"GIT_NO_LAZY_FETCH": "1", "CI": "true"})
-        blobs, context = scoped_inventory(repo, env, shard_index, snapshot)
+        blobs, context = scoped_inventory(repo, env, shard_index, snapshot, shard_count=shard_count)
         host = read_host(host_path, blobs, context)
         if context is not None:
             seconds = host.get("elapsed_seconds")
@@ -229,7 +229,7 @@ def accept(repo, cli, host_path, *, shard_index=None, snapshot=None):
             progress(batch_count, len(seen), len(blobs), started, workers)
         require(time.monotonic() - started < DEADLINE and seen == set(blobs)
                 and total == sum(blobs.values())
-                and scoped_inventory(repo, env, shard_index, snapshot) == (blobs, context),
+                and scoped_inventory(repo, env, shard_index, snapshot, shard_count=shard_count) == (blobs, context),
                 "HISTORY_CONTAINER_COVERAGE")
         actual = {"distinct_blobs": len(seen), "empty": empty, "scanned_nonempty": len(seen) - empty,
                   "bytes_scanned": total, "findings": sum(counts.values()),
@@ -253,13 +253,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for arg in ("repo", "cli", "host-report"):
         parser.add_argument("--" + arg, type=pathlib.Path, required=True)
-    parser.add_argument("--shard-index", type=int, choices=range(SHARD_COUNT))
+    parser.add_argument("--shard-count", type=int, choices=SUPPORTED_SHARD_COUNTS, default=SHARD_COUNT)
+    parser.add_argument("--shard-index", type=int)
     parser.add_argument("--ref-snapshot", type=pathlib.Path)
     args = parser.parse_args()
     try:
         snapshot = read_snapshot(args.ref_snapshot) if args.ref_snapshot else None
         report = accept(args.repo, args.cli, args.host_report, shard_index=args.shard_index,
-                        snapshot=snapshot)
+                        snapshot=snapshot, shard_count=args.shard_count)
     except (OSError, ValueError, TypeError, KeyError, RuntimeError, subprocess.SubprocessError) as exc:
         code = str(exc) if isinstance(exc, InstallCheckError) else ""
         if not re.fullmatch(r"[A-Z][A-Z0-9_]{0,100}", code):

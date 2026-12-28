@@ -20,8 +20,8 @@ class HistoryShardTests(unittest.TestCase):
         self.head = "f" * 40
         self.refs = "c" * 64
 
-    def receipt(self, index):
-        part, context = h.shard_context(self.blobs, index, self.head, self.refs)
+    def receipt(self, index, shard_count=2):
+        part, context = h.shard_context(self.blobs, index, self.head, self.refs, shard_count=shard_count)
         empty = sum(v == 0 for v in part.values())
         return {"execution": "PASS", "scope": "HISTORY_SHARD_DOCKER_ONLY",
                 "shard": context, "by_rule": [{"rule": "synthetic-rule", "count": index + 1}],
@@ -88,6 +88,30 @@ class HistoryShardTests(unittest.TestCase):
         self.assertEqual({**p, **q}, self.blobs)
         self.assertEqual(abs(len(p) - len(q)), 1)
         self.assertEqual(p, h.partition(dict(reversed(list(self.blobs.items()))), 0))
+
+    def test_four_shards_cover_full_inventory_and_reject_mixed_receipts(self):
+        parts = [h.partition(self.blobs, i, shard_count=4) for i in range(4)]
+        self.assertEqual(sum(map(len, parts)), len(self.blobs))
+        self.assertEqual({k: v for part in parts for k, v in part.items()}, self.blobs)
+        receipts = [self.receipt(i, 4) for i in range(4)]
+        result = a.aggregate(self.blobs, self.head, self.refs, receipts, shard_count=4)
+        self.assertEqual((result["shards"], result["distinct_blobs"]), (4, len(self.blobs)))
+        for bad in (receipts[:-1], [*receipts[:3], receipts[0]],
+                    [*receipts[:3], self.receipt(1, 2)]):
+            with self.assertRaises(h.InstallCheckError):
+                a.aggregate(self.blobs, self.head, self.refs, bad, shard_count=4)
+        with self.assertRaises(h.InstallCheckError):
+            a.aggregate(self.blobs, self.head, self.refs, receipts)
+
+    def test_four_shards_do_not_raise_global_limits(self):
+        full = {f"{i:040x}": 1 for i in range(h.SHARDED_MAX_BLOBS)}
+        self.assertEqual([len(h.partition(full, i, shard_count=4)) for i in range(4)],
+                         [h.SHARDED_MAX_BLOBS // 4] * 4)
+        with self.assertRaises(h.InstallCheckError):
+            h.partition({**full, "f" * 40: 1}, 0, shard_count=4)
+        for count in (True, 0, 3, 5):
+            with self.assertRaises(h.InstallCheckError):
+                h.partition(self.blobs, 0, shard_count=count)
 
     def test_partition_capacity_and_unchanged_default_limit(self):
         blobs = {f"{i:040x}": 1 for i in range(h.SHARDED_MAX_BLOBS)}
