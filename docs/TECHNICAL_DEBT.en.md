@@ -251,3 +251,7 @@ Canonical record in this register (RU, EN translation), not a parallel task list
 | PA-005 | Matching class name/shape and source hash do not establish actual type and execution. | Independent roles, type identity, wire descriptions and negative controls for reused observations/stale bytecode. | #160/#183; RSP01/RSP02 candidate, actual SDK and loaded-code provenance NOT_VERIFIED. |
 
 Next #126/PC05 gap: per-command side-effect attribution — before/after snapshots, run ID, isolated execution, observation after nonzero exit/interruption. Deltas with concurrent writers do not prove producer identity. Do not present the hypothesis as implemented. Growth budgets and safe revalidation remain in PC05/PC03 respectively.
+
+## #302 — network helper working directory
+
+On one Windows host the helper was fixed to pass the current PowerShell filesystem directory to child Git processes through WorkingDirectory. Repository root and subdirectory returned 0, and a directory outside Git returned 128 as expected. Fetch and fast-forward succeeded on TESSERA 0.2.19. Other hosts remain NOT_VERIFIED. The global helper is outside the project.
