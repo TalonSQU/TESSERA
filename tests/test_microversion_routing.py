@@ -9,6 +9,15 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class FirstVersionRoutingTests(unittest.TestCase):
+    def test_release_gate_uses_no_ambiguous_code_path(self):
+        for path in ("skills/microversion-release/SKILL.md",
+                     "skills/microversion-release/references/SKILL.en.md"):
+            with self.subTest(path=path):
+                text = (ROOT / path).read_text(encoding="utf-8")
+                self.assertNotIn("`X.X.99`", text)
+                self.assertIn("99", text)
+                self.assertIn("RELEASE_GATE", text)
+
     def test_router_routes_initial_assignment_and_extraction(self):
         for path, terms in (
             ("tools/integrations/codex/tessera/SKILL.md",

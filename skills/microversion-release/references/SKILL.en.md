@@ -4,7 +4,7 @@
 
 The canonical Russian SKILL.md is the only loadable entry point. This translation intentionally has no YAML skill frontmatter.
 
-For public release planning use [RELEASE_GATE](RELEASE_GATE.en.md). Ordinary releases require the `X.X.99` tag. An explicit manual owner request binds the exact tag and retains all publication checks.
+For public release planning use [RELEASE_GATE](RELEASE_GATE.en.md). Ordinary releases require a tag with patch number 99. An explicit manual owner request binds the exact tag and retains all publication checks.
 
 ## Purpose and prerequisites
 

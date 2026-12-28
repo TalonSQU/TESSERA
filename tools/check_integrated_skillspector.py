@@ -22,6 +22,8 @@ DEADLINE = 140
 FAILURE_CODES = frozenset("""
 INTEGRATED_SP_ARGUMENTS INTEGRATED_SP_ROOT INTEGRATED_SP_MOUNT INTEGRATED_SP_CREATE
 INTEGRATED_SP_TIMEOUT INTEGRATED_SP_CLEANUP INTEGRATED_SP_REPORT INTEGRATED_SP_COVERAGE
+INTEGRATED_SP_COVERAGE_CAVEATS INTEGRATED_SP_COVERAGE_PARTIAL INTEGRATED_SP_COVERAGE_FILES
+INTEGRATED_SP_COVERAGE_PERCENT
 INTEGRATED_SP_RUNNER INTEGRATED_SP_MUTATED INTEGRATED_SP_VERSION INTEGRATED_SP_PACKAGES
 INTEGRATED_OUTPUT_LIMIT INTEGRATED_PATH_REDIRECTED INTEGRATED_FILE_LIMIT INTEGRATED_FILE_CHANGED
 SP_STATIC_PROVENANCE_INVALID
@@ -74,6 +76,16 @@ def failure_codes(root):
         return sorted(codes)
     except (OSError, RuntimeError, ValueError, UnicodeError):
         return ["INVALID_RECEIPT"]
+
+
+def consume_control_failure(root):
+    """Remove only the validated rejection receipt from the negative control."""
+    folder = exact(root / "sp-failures")
+    paths = list(itertools.islice(folder.iterdir(), 2))
+    require(len(paths) == 1 and failure_codes(root) == ["INTEGRATED_SP_ROOT"],
+            "INTEGRATED_SP_REPORT")
+    paths[0].unlink()
+    require(not any(folder.iterdir()), "INTEGRATED_SP_REPORT")
 
 
 def contract(args, root):
@@ -141,8 +153,11 @@ def checked_report(rc, raw, expected):
     require(0 < len(raw) < MAX_OUTPUT, "INTEGRATED_SP_REPORT")
     data = json.loads(raw)
     report = summary(data, rc, expected)
-    require(report["analysis_status"] == "complete" and report["missing_files"] == 0
-            and report["coverage_percent"] == 100, "INTEGRATED_SP_COVERAGE")
+    status = report["analysis_status"]
+    require(status == "complete", "INTEGRATED_SP_COVERAGE_CAVEATS" if status == "complete_with_caveats"
+            else "INTEGRATED_SP_COVERAGE_PARTIAL")
+    require(report["missing_files"] == 0, "INTEGRATED_SP_COVERAGE_FILES")
+    require(report["coverage_percent"] == 100, "INTEGRATED_SP_COVERAGE_PERCENT")
     # Preserve upstream schema for NVIDIA's own validation. This raw payload is
     # private process-to-process data, not a log or published report.
     return report
