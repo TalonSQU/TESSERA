@@ -18,6 +18,7 @@ import stat
 import subprocess
 import sys
 import tarfile
+import time
 import zipfile
 
 from catalog_index import REPO, gh_transport, resolve
@@ -221,31 +222,52 @@ def observe_install(executable, repo, env, skill_path, control_path):
     return results
 
 
+def timed(metrics, name, function, *args, **kwargs):
+    """Measure elapsed wall time without recording arguments or raw output."""
+    start = time.perf_counter_ns()
+    result = function(*args, **kwargs)
+    metrics[name] = (time.perf_counter_ns() - start) // 1_000_000
+    return result
+
+
 def probe_arm(codex, gh, home, codex_home, repo, codex_env, gh_env, raw, resolution, row, *, placement):
     """Install and verify one placement in its own disposable home."""
     require(placement in ("DEFAULT", "CODEX_HOME"), "HOSTED_ENV")
+    start = time.perf_counter_ns()
+    metrics = {}
     stage = home / ".agents" / "skills" if placement == "DEFAULT" else codex_home / "skills"
-    result = checked("HOSTED_GH_INSTALL", run_command, subprocess.run,
-                     [str(gh), "skill", "install", REPO, row["path"], "--pin", row["ref"],
-                      "--dir", str(stage)], cwd=home, env=gh_env)
+    result = timed(metrics, "install_ms", checked, "HOSTED_GH_INSTALL", run_command, subprocess.run,
+                   [str(gh), "skill", "install", REPO, row["path"], "--pin", row["ref"],
+                    "--dir", str(stage)], cwd=home, env=gh_env)
     require(result.returncode == 0, "HOSTED_GH_INSTALL")
     # gh v2.106.1 records the lock under os.UserHomeDir() even with --dir.
     lock = home / ".agents" / ".skill-lock.json"
+    verify_start = time.perf_counter_ns()
     checked("HOSTED_LOCK", verify_lock, lock, resolution)
     before = checked("HOSTED_TREE", verify, raw, stage, encoded(resolution), require_repo_id=True)
     lock_bytes = checked("HOSTED_LOCK", lock.read_bytes)
     control = checked("HOSTED_CONTROL", synthetic_at, codex_home / "skills", "tessera-hosted-control")
-    observations = checked("HOSTED_DISCOVERY", observe_install, codex, repo, codex_env,
-                           stage / UPDATED / "SKILL.md", control)
+    metrics["prepare_check_ms"] = (time.perf_counter_ns() - verify_start) // 1_000_000
+    observations = timed(metrics, "discovery_ms", checked, "HOSTED_DISCOVERY", observe_install,
+                         codex, repo, codex_env, stage / UPDATED / "SKILL.md", control)
+    verify_start = time.perf_counter_ns()
     require(checked("HOSTED_TREE", verify, raw, stage, encoded(resolution), require_repo_id=True) == before
             and checked("HOSTED_LOCK", lock.read_bytes) == lock_bytes, "HOSTED_INSTALL_CHANGED")
     checked("HOSTED_LOCK", verify_lock, lock, resolution)
-    return observations
+    metrics["final_check_ms"] = (time.perf_counter_ns() - verify_start) // 1_000_000
+    metrics["total_ms"] = (time.perf_counter_ns() - start) // 1_000_000
+    # These are process/protocol counts, not GitHub HTTP request counts.
+    metrics["gh_install_invocations"] = 1
+    metrics["skills_list_requests"] = len(observations)
+    metrics["github_http_requests"] = "NOT_MEASURED"
+    return {"observations": observations, "metrics": metrics}
 
 
-def arm_report(observations):
+def arm_report(arm):
+    observations = arm["observations"]
     return {"observations": {phase: result[0] for phase, result in observations.items()},
-            "discovery_evidence": {phase: result[1] for phase, result in observations.items()}}
+            "discovery_evidence": {phase: result[1] for phase, result in observations.items()},
+            "metrics": arm["metrics"]}
 
 
 def run(archive, gh_archive, token):

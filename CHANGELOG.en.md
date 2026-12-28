@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.2.47
+
+- Added timing for both placements in the hosted Codex pilot.
+
 ## 0.2.46
 
 - Added recognition of nested HTTP status reports when gh fetches a blob.
