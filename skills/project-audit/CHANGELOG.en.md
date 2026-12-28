@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.20
+
+- Clarified the purpose for bilingual search.
+
 ## 0.0.19
 
 - Clarified the English purpose for bilingual search.

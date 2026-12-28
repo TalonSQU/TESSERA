@@ -6,4 +6,4 @@ Skill for evidence-linked functional parity and acceptance of authorized journey
 
 Invoke `$flow-parity` with a specific journey, permitted sources and criterion. Optional CLI requires only Python 3.10+. Use `scripts/flow_parity.py --help` from the skill directory. JSON gate checks records, does not authorize release or prove actual UX. Evidence Core remains the source of proof status. Automatic discovery and execution in actual Codex Desktop are unverified. Private data stays local.
 
-TESSERA-scoped version: 0.0.1 (first independent pin after catalog acceptance; not identical to upstream v0.0.1). Do not install an unverified candidate.
+TESSERA-scoped version: 0.0.2 (first independent pin after catalog acceptance; not identical to upstream v0.0.1). Do not install an unverified candidate.

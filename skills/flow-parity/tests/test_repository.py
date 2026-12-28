@@ -32,7 +32,7 @@ class RepositoryTests(unittest.TestCase):
         for name in ('README', 'CHANGELOG'):
             self.assertTrue((ROOT / (name + '.md')).is_file())
             self.assertTrue((ROOT / (name + '.en.md')).is_file())
-        self.assertEqual((ROOT / 'VERSION').read_text().strip(), '0.0.1')
+        self.assertEqual((ROOT / 'VERSION').read_text().strip(), '0.0.2')
         # Normalize checkout line endings, but verify the entire original MIT text.
         license_text = (ROOT / 'LICENSE.txt').read_text(encoding='utf-8')
         self.assertEqual(hashlib.sha256(license_text.encode('utf-8')).hexdigest(),

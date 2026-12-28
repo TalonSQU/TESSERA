@@ -13,6 +13,20 @@ import catalog_index as catalog
 
 
 class CatalogSearchTests(unittest.TestCase):
+    def test_purpose_descriptions_cover_natural_task_wording(self):
+        cases = {
+            "Review an existing service against its documented acceptance criteria": "project-audit",
+            "Remove obsolete build outputs and temporary caches safely": "project-cleanup",
+            "Compare user journeys between the old and migrated application": "flow-parity",
+            "Найди устаревшие сборки и временные кеши проекта": "project-cleanup",
+            "Разреши конфликт слияния веток перед проверкой PR": "repository-workflow",
+            "Разработай визуальную концепцию интерфейса приложения": "design-direction",
+        }
+        for query, expected in cases.items():
+            with self.subTest(query=query):
+                matches = catalog.search_catalog(ROOT, query, 3)["matches"]
+                self.assertIn(expected, [row["id"] for row in matches])
+
     def test_exact_id_and_pin(self):
         result = catalog.search_catalog(ROOT, "project-audit", 3)
         self.assertEqual(result["matches"][0]["id"], "project-audit")

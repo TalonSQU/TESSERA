@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.2
+
+- Clarified the purpose for bilingual search.
+
 ## 0.0.1 — Initial migration into TESSERA
 
 - Retained original FlowParity workflow, CLI, tests and MIT license. Russian original and English translations, independent pin; [provenance](references/PROVENANCE.en.md).

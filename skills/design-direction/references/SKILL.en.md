@@ -2,6 +2,10 @@
 
 [Русский — оригинал](../SKILL.md) | **English — translation**
 
+## Purpose
+
+Develop visual design direction and style for an application interface. Review composition, typography and color against the product purpose and user flows.
+
 Do not impose a common visual style on different products. Preserve project rules, permissions and current architecture; open only relevant references.
 
 1. Identify the authorized project, exact snapshot, purpose, audience, priority flows, platform, existing stack, applicable visual surfaces and approved identity. Use Project Audit; never send private data outside the authorized scope. Preserve the baseline and agree on permitted changes to an approved design.

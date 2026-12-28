@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.2.44
+
+- Clarified bilingual skill purposes for search.
+
 ## 0.2.43
 
 - Added safe catalog blob download failure diagnostics.
