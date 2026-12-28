@@ -16,12 +16,14 @@ class ScannerParallelTests(unittest.TestCase):
         for key, block in zip(blocks[1::2], blocks[2::2], strict=True):
             display = re.search(r"(?m)^    name: (.+)$", block)
             names.add(display.group(1) if display else key)
-        self.assertEqual(set(ci.JOB_PROFILES["scanner_parallel"]), names)
+        self.assertEqual(set(ci.JOB_PROFILES["nvidia_parallel"]), names)
 
     def test_version_boundary(self):
         self.assertEqual(ci.catalog_job_profile("0.2.31"), "sharded_snapshot")
-        self.assertEqual(ci.catalog_job_profile("0.2.32"), "scanner_parallel")
-        self.assertEqual(ci.catalog_job_profile("0.3.0"), "scanner_parallel")
+        self.assertEqual(ci.catalog_job_profile("0.2.32"), "nvidia_parallel")
+        self.assertEqual(ci.catalog_job_profile("0.3.0"), "nvidia_parallel")
+        self.assertEqual(len(ci.JOB_PROFILES["scanner_parallel"]), 10)
+        self.assertEqual(len(ci.JOB_PROFILES["nvidia_parallel"]), 11)
 
     def test_new_profile_requires_scanner_and_exact_identity(self):
         for event in ("push", "pull_request"):
@@ -49,23 +51,37 @@ class ScannerParallelTests(unittest.TestCase):
         jobs = job_payload(e, names, range(1, len(names) + 1))
         self.assertEqual(ci.review_current_ci(e, run, jobs, run)["status"], "BLOCKED")
 
+    def test_nvidia_profile_requires_nvidia_and_historical_scanner_rejects_it(self):
+        e = expected(event="push")
+        run = observation(e)
+        names = ci.JOB_PROFILES["nvidia_parallel"]
+        jobs = job_payload(e, names, range(1, len(names) + 1))
+        def review(profile):
+            return ci.review_current_ci(e, run, jobs, run, job_profile=profile)["status"]
+        self.assertEqual(review("nvidia_parallel"), "CI_EVIDENCE_MATCH")
+        self.assertEqual(review("scanner_parallel"), "BLOCKED")
+        jobs["jobs"] = [j for j in jobs["jobs"] if j["name"] != "integrated_nvidia_checks"]
+        jobs["total_count"] -= 1
+        self.assertEqual(review("nvidia_parallel"), "BLOCKED")
+        self.assertEqual(review("scanner_parallel"), "CI_EVIDENCE_MATCH")
+
     def test_new_profile_transport_and_controller(self):
         from unittest.mock import Mock, patch
         from tools import release_automation as release
         e = expected(event="push")
         run = observation(e)
-        names = ci.JOB_PROFILES["scanner_parallel"]
+        names = ci.JOB_PROFILES["nvidia_parallel"]
         jobs = job_payload(e, names, range(1, len(names) + 1))
         transport = Mock(side_effect=[run, jobs, copy.deepcopy(run)])
         report = ci.verify_github_ci(e["repository"], e["run_id"], e["commit_sha"],
-                                     request_json=transport, job_profile="scanner_parallel")
+                                     request_json=transport, job_profile="nvidia_parallel")
         self.assertEqual(report["ci_status"], "PASS")
         self.assertEqual(transport.call_count, 3)
         with patch.object(release, "git_text", return_value="0.2.32"), \
              patch.object(release, "repo_api", side_effect=[run, jobs, copy.deepcopy(run)]) as api:
             self.assertEqual(release.successful_ci(e["run_id"], e["commit_sha"]), run)
             self.assertEqual(api.call_count, 3)
-        jobs["jobs"] = [j for j in jobs["jobs"] if j["name"] != "skillspector_checks"]
+        jobs["jobs"] = [j for j in jobs["jobs"] if j["name"] != "integrated_nvidia_checks"]
         jobs["total_count"] -= 1
         with patch.object(release, "git_text", return_value="0.2.32"), \
              patch.object(release, "repo_api", side_effect=[run, jobs, copy.deepcopy(run)]):
@@ -86,7 +102,7 @@ class ScannerParallelTests(unittest.TestCase):
         import sys
         e = expected(event="push")
         run = observation(e)
-        names = ci.JOB_PROFILES["scanner_parallel"]
+        names = ci.JOB_PROFILES["nvidia_parallel"]
         jobs = job_payload(e, names, range(1, len(names) + 1))
         raw = json.dumps(dict(expect=e, before=run, jobs=jobs, after=run)).encode()
         command = [sys.executable, "-B", str(Path(ci.__file__)), "review-current"]
@@ -94,7 +110,7 @@ class ScannerParallelTests(unittest.TestCase):
         result = subprocess.run(command + ["--catalog-version", "0.2.32"],
                                 input=raw, capture_output=True)
         self.assertEqual(result.returncode, 0)
-        self.assertEqual(json.loads(result.stdout)["policy"], "SCANNER_PARALLEL_EXPLICIT")
+        self.assertEqual(json.loads(result.stdout)["policy"], "NVIDIA_PARALLEL_EXPLICIT")
         self.assertEqual(subprocess.run(command + ["--catalog-version", "0.1.1"],
                                         input=raw, capture_output=True).returncode, 2)
 
