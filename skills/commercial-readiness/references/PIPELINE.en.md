@@ -2,7 +2,13 @@
 
 [Русский — оригинал](PIPELINE.md)
 
-From the skill directory generate the synthetic example with `python -B scripts/marketing_content_pipeline.py --example > marketing_pipeline.json`. Then run `python -B scripts/marketing_content_pipeline.py --input marketing_pipeline.json`.
+From the skill directory create the synthetic example with the command below. It writes UTF-8 without shell transcoding and refuses to overwrite an existing file.
+
+```text
+python -B -c "import subprocess,sys; data=subprocess.check_output([sys.executable,'-B','scripts/marketing_content_pipeline.py','--example']); f=open('marketing_pipeline.json','xb'); f.write(data); f.close()"
+```
+
+Then run `python -B scripts/marketing_content_pipeline.py --input marketing_pipeline.json`.
 
 Provide an independent list of items and expected claims, plus allowed reviewers, approvers and publishers. Record PREPARE, VERIFY, APPROVE and PUBLISH in UTC order for each item. Every event binds the same content SHA-256. VERIFY records claims, source IDs, source hashes and verdicts. Its prepare_sha256 field binds the full PREPARE record in the same way, including actor and time. The verification_sha256 field in APPROVE binds the full VERIFY record using SHA-256 of canonical JSON, including its actor and time. PUBLISH binds the full APPROVE record in the same way. Canonical JSON sorts keys and uses separators without spaces, preserving array order. Role lists may overlap and do not establish separation of duties. Check that separately when required.
 

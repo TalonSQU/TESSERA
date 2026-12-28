@@ -2,7 +2,13 @@
 
 [English](PIPELINE.en.md)
 
-Из каталога навыка получи синтетический пример командой `python -B scripts/marketing_content_pipeline.py --example > marketing_pipeline.json`. Затем выполни `python -B scripts/marketing_content_pipeline.py --input marketing_pipeline.json`.
+Из каталога навыка создай синтетический пример командой ниже. Она записывает UTF-8 без перекодирования оболочкой и откажется перезаписывать существующий файл.
+
+```text
+python -B -c "import subprocess,sys; data=subprocess.check_output([sys.executable,'-B','scripts/marketing_content_pipeline.py','--example']); f=open('marketing_pipeline.json','xb'); f.write(data); f.close()"
+```
+
+Затем выполни `python -B scripts/marketing_content_pipeline.py --input marketing_pipeline.json`.
 
 Задай независимый перечень материалов и ожидаемых утверждений, списки допустимых проверяющих, утверждающих и публикующих. Для каждого материала запиши PREPARE, VERIFY, APPROVE, PUBLISH в порядке времени UTC. Все события связываются с одним SHA-256 содержимого. VERIFY содержит утверждения, идентификаторы источников, их SHA-256 и вердикты. Поле prepare_sha256 связывает полную запись PREPARE тем же способом, включая автора и время. Поле verification_sha256 в APPROVE связывает полную запись VERIFY через SHA-256 канонического JSON, включая автора и время. PUBLISH связывает полную запись APPROVE тем же способом. Канонический JSON использует сортировку ключей и разделители без пробелов, сохраняя порядок массивов. Пересечение списков ролей допустимо и не подтверждает разделение обязанностей. При необходимости проверяй его отдельно.
 

@@ -8,6 +8,7 @@ import unittest
 from unittest import mock
 import os
 import io
+import shutil
 from contextlib import redirect_stdout, redirect_stderr
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
@@ -40,6 +41,31 @@ def fixture():
 
 
 class PipelineTests(unittest.TestCase):
+    def test_documented_example_command_is_portable_and_never_overwrites(self):
+        skill = Path(check.__file__).resolve().parents[1]
+        commands = []
+        for name in ("PIPELINE.md", "PIPELINE.en.md"):
+            lines = (skill / "references" / name).read_text(encoding="utf-8").splitlines()
+            command = next((line for line in lines if line.startswith('python -B -c "')), None)
+            self.assertIsNotNone(command, "portable example command missing")
+            commands.append(command.removeprefix('python -B -c "').removesuffix('"'))
+        self.assertEqual(commands[0], commands[1])
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "scripts").mkdir()
+            shutil.copyfile(check.__file__, root / "scripts" / "marketing_content_pipeline.py")
+            command = [sys.executable, "-B", "-c", commands[0]]
+            self.assertEqual(subprocess.run(command, cwd=root, capture_output=True).returncode, 0)
+            example = root / "marketing_pipeline.json"
+            original = example.read_bytes()
+            self.assertEqual(check.evaluate(json.loads(original))['status'], 'COMPLETE_RECORDED')
+            self.assertNotEqual(subprocess.run(command, cwd=root, capture_output=True).returncode, 0)
+            self.assertEqual(example.read_bytes(), original)
+            run = subprocess.run([sys.executable, "-B", str(root / "scripts" /
+                                 "marketing_content_pipeline.py"), "--input", str(example)],
+                                 cwd=root, capture_output=True)
+            self.assertEqual(run.returncode, 0, run.stderr)
+
     def test_cli_example_is_portable_valid_json(self):
         run = subprocess.run([sys.executable, "-B", check.__file__, "--example"], capture_output=True)
         self.assertEqual((run.returncode, run.stderr), (0, b""))
