@@ -53,11 +53,13 @@ def install_failure_context(fixture, row, result):
     require(fixture in INSTALL_FIXTURES and result.returncode != 0, "CATALOG_INSTALL_CONTEXT")
     failure = gh_failure_code("CATALOG_LIVE_INSTALL", result)
     kind = "NOT_REPORTED"
+    blob_error = None
     stderr = result.stderr
     if isinstance(stderr, bytes) and len(stderr) <= 65536:
         stderr = stderr.decode("ascii", errors="replace")
     if failure.endswith("_PHASE_REPORTED_BLOB"):
         kind = "UNCLASSIFIED"
+        blob_error = "UNCLASSIFIED"
         if isinstance(stderr, str) and len(stderr) <= 65536:
             paths = re.findall(r"could not fetch ([^:\r\n]{1,512}): could not fetch blob:", stderr)
             kinds = set()
@@ -72,8 +74,33 @@ def install_failure_context(fixture, row, result):
                     kinds.add("OTHER")
             if len(kinds) == 1:
                 kind = kinds.pop()
-    return {"fixture": fixture, "skill": row.get("id") if row.get("id") in NAMES else "OTHER",
-            "failure": failure, "blob_kind": kind}
+            reports = re.findall(r"could not fetch [^:\r\n]{1,512}: ([^\r\n]{1,4096})(?:\r?\n|$)", stderr)
+            if len(reports) == 1:
+                report = reports[0]
+                if report.startswith(("could not decode blob content:", "unexpected blob encoding:",
+                                      "could not fetch blob: could not decode blob content:",
+                                      "could not fetch blob: unexpected blob encoding:")):
+                    blob_error = "DECODE_REPORTED"
+                elif (report.startswith("could not fetch blob:")
+                      and "could not decode blob content:" not in report
+                      and "unexpected blob encoding:" not in report and re.search(
+                        r"\b(?:dial tcp|lookup .{1,256}:|TLS handshake timeout|x509:|"
+                        r"connection reset|connection refused|context deadline exceeded)", report)):
+                    blob_error = "TRANSPORT_REPORTED"
+    elif failure.endswith("_UNCLASSIFIED") and isinstance(stderr, str) and len(stderr) <= 65536:
+        # FetchBlob returns encoding/decoding errors directly, without its
+        # REST-error wrapper. Require the exact installer wrapper on one line.
+        lines = stderr.splitlines()
+        if len(lines) == 1 and re.fullmatch(
+                r'(?:gh: )?failed to install skill "[^"\r\n]{1,256}": '
+                r'could not fetch [^:\r\n]{1,512}: '
+                r'(?:could not decode blob content:|unexpected blob encoding:) .{1,4096}', lines[0]):
+            blob_error = "DECODE_REPORTED"
+    context = {"fixture": fixture, "skill": row.get("id") if row.get("id") in NAMES else "OTHER",
+               "failure": failure, "blob_kind": kind}
+    if blob_error is not None:
+        context["blob_error"] = blob_error
+    return context
 
 
 def encoded(resolution):

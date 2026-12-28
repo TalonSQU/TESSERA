@@ -22,12 +22,55 @@ class CatalogLockTests(unittest.TestCase):
         context = install_failure_context("CURRENT_CATALOG", {"id": "project-audit"}, result)
         self.assertEqual(context, {"fixture": "CURRENT_CATALOG", "skill": "project-audit",
                                    "failure": "CATALOG_LIVE_INSTALL_PHASE_REPORTED_BLOB",
-                                   "blob_kind": "REFERENCE"})
+                                   "blob_kind": "REFERENCE", "blob_error": "UNCLASSIFIED"})
         self.assertNotIn("private", json.dumps(context))
         result.stderr = "x" * 65537
         context = install_failure_context("CURRENT_CATALOG", {"id": "private"}, result)
         self.assertEqual(context["skill"], "OTHER")
         self.assertEqual(context["blob_kind"], "NOT_REPORTED")
+
+    def test_blob_error_reports_only_unambiguous_bounded_categories(self):
+        cases = (
+            ('could not fetch blob: Get "https://private": dial tcp 10.0.0.1: connection reset', "TRANSPORT_REPORTED"),
+            ('could not fetch blob: could not decode blob content: illegal base64 data', "DECODE_REPORTED"),
+            ('could not fetch blob: unexpected blob encoding: private', "DECODE_REPORTED"),
+            ('could not fetch blob: unknown private detail', "UNCLASSIFIED"),
+            ('could not fetch blob: dial tcp: could not decode blob content: private', "UNCLASSIFIED"),
+            ('could not fetch blob: dial tcp: context deadline exceeded\n'
+             'could not fetch skills/private/SKILL.md: could not decode blob content: private', "UNCLASSIFIED"),
+        )
+        for suffix, expected in cases:
+            with self.subTest(expected=expected):
+                result = subprocess.CompletedProcess([], 1, stderr=(
+                    'failed to install skill "project-audit": could not fetch skills/private/SKILL.md: ' + suffix))
+                context = install_failure_context("CURRENT_CATALOG", {"id": "project-audit"}, result)
+                self.assertEqual(context["blob_error"], expected)
+                self.assertNotIn("private", json.dumps(context))
+                self.assertNotIn("10.0.0.1", json.dumps(context))
+
+    def test_direct_decode_requires_exact_unambiguous_wrapper(self):
+        wrapper = 'failed to install skill "project-audit": could not fetch skills/private/SKILL.md: '
+        for marker in ('could not decode blob content: private', 'unexpected blob encoding: private'):
+            result = subprocess.CompletedProcess([], 1, stderr=wrapper + marker)
+            context = install_failure_context("CURRENT_CATALOG", {"id": "project-audit"}, result)
+            self.assertEqual(context["failure"], "CATALOG_LIVE_INSTALL_UNCLASSIFIED")
+            self.assertEqual(context["blob_error"], "DECODE_REPORTED")
+            self.assertNotIn("private", json.dumps(context))
+            for ambiguous in (marker, wrapper + marker + chr(10) + wrapper + marker,
+                              'arbitrary text ' + wrapper + marker, wrapper + 'unknown private'):
+                result.stderr = ambiguous
+                context = install_failure_context("CURRENT_CATALOG", {"id": "project-audit"}, result)
+                self.assertNotIn("blob_error", context)
+                self.assertNotIn("private", json.dumps(context))
+
+    def test_reported_http_status_takes_priority_over_transport_markers(self):
+        result = subprocess.CompletedProcess([], 1, stderr=(
+            'failed to install skill "project-audit": could not fetch skills/private/SKILL.md: '
+            'could not fetch blob: dial tcp (HTTP 403)'))
+        context = install_failure_context("CURRENT_CATALOG", {"id": "project-audit"}, result)
+        self.assertEqual(context["failure"], "CATALOG_LIVE_INSTALL_HTTP_REPORTED_403")
+        self.assertNotIn("blob_error", context)
+        self.assertNotIn("private", json.dumps(context))
 
     def test_exact_lock_and_wrong_pin(self):
         row = {"id": "alpha", "path": "skills/alpha", "tree": "a" * 40,
