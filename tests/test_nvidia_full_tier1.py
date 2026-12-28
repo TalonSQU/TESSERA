@@ -1,6 +1,8 @@
 """Offline report and redaction-adapter contract regression tests."""
 import copy
+import contextlib
 import hashlib
+import os
 from unittest import mock
 import json
 import subprocess
@@ -12,9 +14,34 @@ import unittest
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import check_nvidia_full_tier1 as f
+import check_skillspector_container as sp
 
 
 class FullTier1Tests(unittest.TestCase):
+    def test_snapshot_omits_generated_python_cache_without_changing_source(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder).resolve()
+            source, dest = root / "skills", root / "snapshot"
+            skill = source / "fixture"
+            cache = skill / "scripts" / "__pycache__"
+            cache.mkdir(parents=True)
+            (skill / "SKILL.md").write_text("fixture", encoding="utf-8")
+            (cache / "module.pyc").write_bytes(b"generated")
+            def portable_digest(path, limit):
+                self.assertFalse(path.is_symlink())
+                data = path.read_bytes()
+                self.assertLessEqual(len(data), limit)
+                return len(data), hashlib.sha256(data).hexdigest()
+
+            # The production inventory uses Linux no-follow file descriptors.
+            adapter = (mock.patch.object(sp, "file_digest", side_effect=portable_digest)
+                       if os.name == "nt" else contextlib.nullcontext())
+            with adapter:
+                f.snapshot_skills(source, dest)
+            self.assertTrue((cache / "module.pyc").is_file())
+            self.assertEqual((dest / "fixture" / "SKILL.md").read_text(encoding="utf-8"), "fixture")
+            self.assertFalse((dest / "fixture" / "scripts" / "__pycache__").exists())
+
     def report(self):
         report = {"version": f.VERSION, "workflow": {"tier": 1, "stages": {"llm": {
             "status": "skipped", "reason": "LLM checks disabled by --no-llm."}}},
