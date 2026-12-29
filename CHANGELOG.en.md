@@ -6,6 +6,8 @@ This file tracks changes to the **shared catalog**. Individual skills may mainta
 
 ## 0.2.49
 
+- Reduced repeated immutable Git object requests during catalog checks.
+
 - Rejected unknown critical PNG chunks before processing.
 
 ## 0.2.48

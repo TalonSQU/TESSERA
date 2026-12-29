@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import copy
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -46,6 +47,36 @@ QUALITY_SKILL_TAG = "9b13ebae325118d9380a01c9686159fc995f1b2e"
 QUALITY_SKILL_TREE = "ace52b82525bf0541ed7aa5e3efd19fc61873aeb"
 INSTALL_FIXTURES = frozenset({"CURRENT_CATALOG", "PREVIOUS_SKILL", "COLLISION",
                               "RELEASE_CATALOG", "QUALITY_PILOT"})
+
+
+class ImmutableGitObservations:
+    """Share only SHA-addressed Git responses within one trusted fixture context.
+
+    Mutable refs always go to the transport. Consumers still validate the
+    objects and recheck refs independently. This is not a second API witness.
+    """
+
+    def __init__(self):
+        self.objects = {}
+        self.bytes = 0
+        self.hits = 0
+
+    def wrap(self, get):
+        def fetch(path):
+            match = re.fullmatch(r"git/(?:tags|commits|trees|blobs)/([a-f0-9]{40})", path)
+            if match is None:
+                return get(path)
+            if path in self.objects:
+                self.hits += 1
+                return copy.deepcopy(self.objects[path])
+            obj = get(path)
+            require(isinstance(obj, dict) and obj.get("sha") == match[1], "CATALOG_OBJECT_ID")
+            size = len(json.dumps(obj, ensure_ascii=True).encode("ascii"))
+            if len(self.objects) < 128 and self.bytes + size <= 16 * 1024 * 1024:
+                self.objects[path] = copy.deepcopy(obj)
+                self.bytes += size
+            return obj
+        return fetch
 
 
 def install_failure_context(fixture, row, result):
@@ -286,7 +317,8 @@ def accept(repo, cli, token, *, windows_ci=False, observe_quota=False):
                 r"^gh version " + re.escape(VERSION) + r" \(", ver.stdout)),
                 "CATALOG_LIVE_GH_VERSION")
             observe_core_quota(cli, new_home, env, "CATALOG_PINS")
-        new = resolve(gh_transport(cli, env=env, cwd=new_home), CURRENT,
+        observations = ImmutableGitObservations()
+        new = resolve(observations.wrap(gh_transport(cli, env=env, cwd=new_home)), CURRENT,
                       all_skills=True, operation="update")
         old = resolve(gh_transport(cli, env=old_env, cwd=old_home), PREVIOUS,
                       skills=(UPDATED,), operation="update")
@@ -296,8 +328,10 @@ def accept(repo, cli, token, *, windows_ci=False, observe_quota=False):
         export_raw(repo, env, raw, new)
         export_raw(repo, old_env, old_raw, old)
         # One selected real pin via GitHub GET only; compare with independent Git bytes.
-        selected = resolve(gh_transport(cli, env=env, cwd=new_home), CURRENT,
+        hits_before = observations.hits
+        selected = resolve(observations.wrap(gh_transport(cli, env=env, cwd=new_home)), CURRENT,
                            skills=("repository-workflow",), operation="update")
+        selected_calls = selected["api_calls"] - (observations.hits - hits_before)
         api_raw = temp / "api-raw"
         api_proof = prepare_raw(gh_transport(cli, env=env, cwd=new_home), selected, api_raw)
         require(tree_fingerprint(api_raw / "repository-workflow") ==
@@ -613,7 +647,7 @@ def accept(repo, cli, token, *, windows_ci=False, observe_quota=False):
             "release_pins": release["skills"], "release_fresh_install": "PASS",
             "release_duplicate_all": "PASS", "release_current_tree": "PASS" if same_trees else "NOT_APPLICABLE",
             "resolver_api_calls": new["api_calls"] + old["api_calls"],
-            "raw_api_resolver_calls": selected["api_calls"],
+            "raw_api_resolver_calls": selected_calls,
             "raw_api_download_calls": api_proof["download_api_calls"],
             "raw_api_git_parity": "PASS", "raw_api_gh_parity": "PASS",
             "coordinated_apply_resume_rollback": "DISPOSABLE_PASS",
