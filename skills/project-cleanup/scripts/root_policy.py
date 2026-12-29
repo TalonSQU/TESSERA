@@ -7,6 +7,45 @@ CLASSES = frozenset({"REQUIRED_ROOT", "JUSTIFIED_ROOT", "MOVE_CANDIDATE",
                      "REPRODUCIBLE", "PRIVATE", "UNKNOWN"})
 
 
+def _output_path(value):
+    if not isinstance(value, str):
+        return False
+    reserved = {"con", "prn", "aux", "nul"} | {
+        f"{prefix}{n}" for prefix in ("com", "lpt") for n in range(1, 10)}
+    return all(_component(part) and not part.endswith((".", " "))
+               and not any(c in '<>"|?*' for c in part)
+               and part.split(".")[0].casefold() not in reserved
+               for part in value.split("/"))
+
+
+def review_outputs(outputs, allowed):
+    """Compare supplied producer outputs to exact project policy paths."""
+    if not isinstance(outputs, list) or not isinstance(allowed, dict):
+        raise ValueError("INVALID_OUTPUT_INPUT")
+    owners = {}
+    for producer, paths in allowed.items():
+        if (not isinstance(producer, str) or not producer.strip()
+                or not isinstance(paths, list) or not all(_output_path(p) for p in paths)):
+            raise ValueError("INVALID_OUTPUT_POLICY")
+        for path in paths:
+            owners.setdefault(path.casefold(), set()).add(producer)
+    seen = {}
+    for row in outputs:
+        if (not isinstance(row, dict) or not isinstance(row.get("producer"), str)
+                or not row["producer"].strip() or not _output_path(row.get("path"))):
+            raise ValueError("INVALID_OUTPUT")
+        key = row["path"].casefold()
+        seen[key] = seen.get(key, 0) + 1
+    rows = []
+    for row in outputs:
+        producer, path = row["producer"], row["path"]
+        match = (path in allowed.get(producer, []) and seen[path.casefold()] == 1
+                 and len(owners.get(path.casefold(), set())) == 1)
+        rows.append({"producer": producer, "path": path, "decision": "MATCH" if match else "REVIEW"})
+    return {"outputs": rows, "mutation_authorized": False,
+            "filesystem_verification": "NOT_VERIFIED"}
+
+
 def _component(value):
     return (isinstance(value, str) and bool(value.strip())
             and value not in (".", "..") and not any(
