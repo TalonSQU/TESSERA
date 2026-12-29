@@ -2,6 +2,7 @@
 
 ## 0.2.72
 
+- Serialized Linux and Windows live gh installation checks after 403 failures (#165).
 - Added bounded HTTP 403/429 diagnostics to installation checks (#165).
 
 ## 0.2.71

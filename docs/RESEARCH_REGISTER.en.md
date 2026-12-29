@@ -313,3 +313,5 @@ On Windows Claude Code 2.1.260 validated 15/15 catalog entry points at c651c672 
 ## 2026-12-30 — HTTP 403 diagnostics for installation checks
 
 Two gh calls reported 403 in [CI 52630471481](https://github.com/TalonSQU/TESSERA/actions/runs/52630471481). The failed jobs passed on the second attempt. The cause remains unknown. Observed primary quota headroom does not rule out secondary limits or access denial. [GitHub documentation](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api) describes waiting according to response headers and bounded backoff for confirmed limits. The gh text can only identify an explicitly reported reason. Do not treat it as response headers or automatically authorize retries.
+
+PR CI 52638934485 reported `PRIMARY_LIMIT_REPORTED` on Linux and a tree lookup failure on Windows during overlapping live installs. A separate core quota observation showed headroom, so the limiting scope remains unknown. Windows live checks now follow Linux checks to reduce concurrency. All checks remain required. The effect on failure frequency and elapsed time needs measurement.

@@ -857,6 +857,9 @@ jobs:
         run: python tools/check_gitleaks_paths_container.py --repo . --cli "$RUNNER_TEMP/gitleaks-8.30.1" --host-report "$RUNNER_TEMP/gitleaks-path-host.jsonl"
 
   windows_skill_checks:
+    # Avoid concurrent live gh skill installs with catalog_checks.
+    needs: [catalog_checks]
+    if: ${{ !cancelled() }}
     runs-on: windows-latest
     timeout-minutes: 15
     env:
