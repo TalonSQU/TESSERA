@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.18
+
+- Added filesystem refusal diagnostics (#126).
+
 ## 0.0.17
 
 - Added cache equivalence checks and producer run markers (#126).
