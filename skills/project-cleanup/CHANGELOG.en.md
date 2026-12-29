@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.11
+
+- Added per-category logical byte and file count comparisons for comparable workloads (#126).
+
 ## 0.0.10
 
 - Added read-only comparison of supplied root entries with project policy and evidence (#126).
