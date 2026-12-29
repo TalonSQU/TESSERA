@@ -83,6 +83,10 @@ def source_png(raw):
         kind, payload = raw[offset + 4:offset + 8], raw[offset + 8:end - 4]
         if zlib.crc32(raw[offset + 4:end - 4]) != struct.unpack_from('>I', raw, end - 4)[0]:
             raise ValueError('PNG_CRC')
+        # Unknown critical chunks may change image interpretation. Pillow can
+        # ignore them, so reject them before decoding or stripping metadata.
+        if 65 <= kind[0] <= 90 and kind not in (b'IHDR', b'PLTE', b'IDAT', b'IEND'):
+            raise ValueError('PNG_CRITICAL_CHUNK')
         if count == 1 and kind != b'IHDR':
             raise ValueError('PNG_HEADER')
         if kind == b'IHDR':
