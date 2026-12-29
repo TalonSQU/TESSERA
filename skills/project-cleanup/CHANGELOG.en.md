@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.10
+
+- Added read-only comparison of supplied root entries with project policy and evidence (#126).
+
 ## 0.0.9
 
 - Clarified the purpose for bilingual search.
