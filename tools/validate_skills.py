@@ -10,6 +10,8 @@ import sys
 NAME = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 META_NAME = re.compile(r"^name:\s*(\S+)\s*$", re.MULTILINE)
 META_DESCRIPTION = re.compile(r"^description:\s*(\S.*|[>|]-?)\s*$", re.MULTILINE)
+META_LICENSE = re.compile(r"^license:[ \t]*([A-Za-z0-9][A-Za-z0-9.+-]*)[ \t]*$", re.MULTILINE)
+META_COMPATIBILITY = re.compile(r"^compatibility:[ \t]*([^ \t\r\n>|][^\r\n]*)$", re.MULTILINE)
 
 
 def validate(root: pathlib.Path) -> list[str]:
@@ -55,6 +57,13 @@ def validate(root: pathlib.Path) -> list[str]:
             errors.append(f"{folder.name}: name должен совпадать с именем каталога")
         if not description:
             errors.append(f"{folder.name}: нет description в frontmatter")
+        if len(re.findall(r"^license:", header, re.MULTILINE)) != 1 or not META_LICENSE.search(header):
+            errors.append(f"{folder.name}: license должен содержать один SPDX-идентификатор")
+        if len(re.findall(r"^compatibility:", header, re.MULTILINE)) != 1 or not META_COMPATIBILITY.search(header):
+            errors.append(f"{folder.name}: compatibility должен быть указан одной строкой")
+        license_file = folder / "LICENSE.txt"
+        if not license_file.is_file() or license_file.is_symlink():
+            errors.append(f"{folder.name}: отсутствует обычный LICENSE.txt")
         if not (folder / "README.md").is_file():
             errors.append(f"{folder.name}: отсутствует README.md")
     if not found:
