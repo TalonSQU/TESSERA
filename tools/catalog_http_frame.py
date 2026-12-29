@@ -36,7 +36,7 @@ def split_response(raw, max_body):
                 or any(c < 32 and c != 9 or c == 127 for c in value)):
             raise ValueError("HTTP_FRAME_INVALID")
         if name.lower() in (b"x-ratelimit-remaining", b"x-ratelimit-reset", b"retry-after",
-                            b"x-ratelimit-resource"):
+                            b"x-ratelimit-resource", b"x-ratelimit-limit", b"x-ratelimit-used"):
             headers.append((name.decode("ascii"), value.strip().decode("ascii", errors="replace")))
     body = raw[match.end():]
     if len(body) > max_body:

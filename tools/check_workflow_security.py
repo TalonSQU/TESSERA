@@ -320,7 +320,7 @@ INTEGRATED_GROUP = r"""
         shell: bash
         run: |
           set -euo pipefail
-          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 60 --output "$RUNNER_TEMP/semgrep-requirements.txt" "https://raw.githubusercontent.com/NVIDIA/SkillEvaluator/5625c2534bf266f810aea489ffbe69da0bb2645e/ci/requirements/semgrep.txt"
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --retry 3 --retry-max-time 90 --connect-timeout 10 --max-time 60 --output "$RUNNER_TEMP/semgrep-requirements.txt" "https://raw.githubusercontent.com/NVIDIA/SkillEvaluator/5625c2534bf266f810aea489ffbe69da0bb2645e/ci/requirements/semgrep.txt"
           test "$(git hash-object "$RUNNER_TEMP/semgrep-requirements.txt")" = "11859086088d6720e5f4f303de0740a4830b065b"
           python -m venv "$RUNNER_TEMP/semgrep"
           "$RUNNER_TEMP/semgrep/bin/python" -m pip --isolated install --disable-pip-version-check --no-cache-dir --only-binary=:all: --require-hashes -r "$RUNNER_TEMP/semgrep-requirements.txt"
@@ -466,13 +466,33 @@ PARALLEL_GATE = PARALLEL_GATE.replace(
 ) + '\n          test "$WINDOWS_UNIT_RESULT" = success'
 
 
+
+# Derive two exact contracts from the pinned original scanner setup.
+def nvidia_shard_group(index):
+    group = INTEGRATED_GROUP.replace("  integrated_nvidia_checks:",
+                                     f"  integrated_nvidia_shard_{index}:", 1)
+    return re.sub(r"(?m)^(        run: python tools/check_nvidia_full_tier1.py[^\n]+)$",
+                  rf"\1 --shard-index {index}", group)
+
+
+NVIDIA_SHARDED_GATE = PARALLEL_GATE.replace(
+    "integrated_nvidia_checks, history_checks",
+    "integrated_nvidia_shard_0, integrated_nvidia_shard_1, history_checks"
+).replace(
+    "          NVIDIA_RESULT: ${{ needs.integrated_nvidia_checks.result }}\n",
+    "          NVIDIA_0_RESULT: ${{ needs.integrated_nvidia_shard_0.result }}\n"
+    "          NVIDIA_1_RESULT: ${{ needs.integrated_nvidia_shard_1.result }}\n"
+).replace('          test "$NVIDIA_RESULT" = success',
+          '          test "$NVIDIA_0_RESULT" = success\n          test "$NVIDIA_1_RESULT" = success')
+
+
 def parallel_gate_errors(section: str) -> list[str]:
     errors: list[str] = []
     jobs = section.split("\njobs:\n", 1)
     if len(jobs) != 2:
         return ["PARALLEL_JOB_LAYOUT_INVALID"]
     parts = re.split(r"(?m)^  ([a-z][a-z0-9_]*):\n", jobs[1])
-    expected = ["catalog_checks", "skillspector_checks", "integrated_nvidia_checks", "history_ref_snapshot", "history_shard_0", "history_shard_1", "history_shard_2", "history_shard_3",
+    expected = ["catalog_checks", "skillspector_checks", "integrated_nvidia_shard_0", "integrated_nvidia_shard_1", "history_ref_snapshot", "history_shard_0", "history_shard_1", "history_shard_2", "history_shard_3",
                 "history_checks", "source_secret_checks", "windows_skill_checks", "windows_unit_checks", "validate"]
     if parts[0].strip() or parts[1::2] != expected:
         return ["PARALLEL_JOB_LAYOUT_INVALID"]
@@ -480,7 +500,8 @@ def parallel_gate_errors(section: str) -> list[str]:
     catalog, source = groups["catalog_checks"], groups["source_secret_checks"]
     if ("  skillspector_checks:\n" + groups["skillspector_checks"]).strip() != SCANNER_GROUP.strip():
         errors.append("PARALLEL_SCANNER_SCOPE_INVALID")
-    if ("  integrated_nvidia_checks:\n" + groups["integrated_nvidia_checks"]).strip() != INTEGRATED_GROUP.strip():
+    if any(("  integrated_nvidia_shard_" + str(i) + ":\n" + groups["integrated_nvidia_shard_" + str(i)]).strip()
+           != nvidia_shard_group(i).strip() for i in range(2)):
         errors.append("PARALLEL_NVIDIA_SCOPE_INVALID")
     if any("\n" + step not in "\n" + catalog for step in CATALOG_SECURITY_STEPS):
         errors.append("PARALLEL_CATALOG_COMMAND_INVALID")
@@ -492,7 +513,7 @@ def parallel_gate_errors(section: str) -> list[str]:
         errors.append("PARALLEL_WINDOWS_SCOPE_INVALID")
     if ("  windows_unit_checks:\n" + groups["windows_unit_checks"]).strip() != WINDOWS_UNIT_GROUP.strip():
         errors.append("PARALLEL_WINDOWS_SCOPE_INVALID")
-    if ("  validate:\n" + groups["validate"]).strip() != PARALLEL_GATE.strip():
+    if ("  validate:\n" + groups["validate"]).strip() != NVIDIA_SHARDED_GATE.strip():
         errors.append("PARALLEL_REQUIRED_GATE_INVALID")
     for group in (catalog, *shards, source):
         if (CHECKED_SHA_STEP not in group or DOCKER_STEP not in group
@@ -528,7 +549,7 @@ def parallel_gate_errors(section: str) -> list[str]:
         errors.append("PARALLEL_SOURCE_SCOPE_INVALID")
     if any(name in catalog for name in ("tools/check_skillspector_review.py", "tools/check_skillspector_container.py")):
         errors.append("PARALLEL_SCANNER_SCOPE_INVALID")
-    if ("tools/run_skill_tests.py" not in catalog or "tools/check_nvidia_full_tier1.py" not in groups["integrated_nvidia_checks"]
+    if ("tools/run_skill_tests.py" not in catalog or any("tools/check_nvidia_full_tier1.py" not in groups["integrated_nvidia_shard_" + str(i)] for i in range(2))
             or "run: python tools/check_release_inventory.py --repo ." not in catalog):
         errors.append("PARALLEL_CATALOG_SCOPE_INVALID")
     return errors

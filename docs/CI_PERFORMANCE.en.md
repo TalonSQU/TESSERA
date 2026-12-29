@@ -60,3 +60,17 @@ In [CI 52292739490](https://github.com/TalonSQU/TESSERA/actions/runs/52292739490
 [PR #315, run 52297559421](https://github.com/TalonSQU/TESSERA/actions/runs/52297559421): history shards took 672 and 1095 s versus 838 and 845 s in [baseline 52292739490](https://github.com/TalonSQU/TESSERA/actions/runs/52292739490). Imbalance lengthened the critical path. Four independent runners retain the global 5120-blob and 128 MiB limits, host/Docker parity and full receipt reconciliation. Live speedup remains unverified. The 0.2.34 boundary follows acceptance of 0.2.33. In [main CI 52306296805](https://github.com/TalonSQU/TESSERA/actions/runs/52306296805), the shards took 866 and 1117 s. Different runs do not guarantee a speedup.
 
 [PR #317 CI](https://github.com/TalonSQU/TESSERA/actions/runs/52311127027) produced four passing receipts, but the final job lost three snapshot roots after branches were deleted during the run. Preserve refs containing active snapshot roots until their CI completes. An unavailable root blocks verification with `HISTORY_SNAPSHOT_ROOT_UNAVAILABLE`; the check never substitutes current refs. A successful rerun is required to assess performance.
+## NVIDIA Tier 1 split candidate
+
+In [CI 52339261508](https://github.com/TalonSQU/TESSERA/actions/runs/52339261508),
+integrated_nvidia_checks took 675 s, including 621 s for the integrated call.
+In [CI 52336593353](https://github.com/TalonSQU/TESSERA/actions/runs/52336593353),
+the corresponding times were 668 and 611 s. The wrapper processed 15 skills
+sequentially. In the first run catalog_checks took 509 s, the longest history
+shard 567 s, and skillspector_checks 554 s. In the second run the longest history
+shard took 571 s. These times limit the potential improvement.
+
+The candidate divides the sorted skill list into two disjoint parts. Each part
+runs the existing checks and controls in a separate job. The required validate
+gate checks both results. CI must measure elapsed time and runner minutes. The
+provisional 0.2.51 profile boundary must match the integration version.
