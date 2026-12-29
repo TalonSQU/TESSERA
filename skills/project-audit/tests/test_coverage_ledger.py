@@ -3,11 +3,13 @@ import json
 import pathlib
 import subprocess
 import sys
+import tempfile
 import unittest
 
 SCRIPT = pathlib.Path(__file__).resolve().parents[1] / "scripts" / "coverage_ledger.py"
 sys.path.insert(0, str(SCRIPT.parent))
 import coverage_ledger as p
+import inventory
 
 
 def rebind(data):
@@ -68,6 +70,25 @@ class LedgerTests(unittest.TestCase):
         result = p.reconcile(rebind(data))
         self.assertIsNone(result["scoped_denominator"])
         self.assertEqual(result["observed_files"], 5)
+
+    def test_nested_git_inventory_reconciles(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = pathlib.Path(temporary)
+            (root / "main.py").write_text("pass", encoding="utf-8")
+            nested = root / "nested"
+            nested.mkdir()
+            (nested / ".git").write_text("gitdir: elsewhere", encoding="utf-8")
+            (nested / "private.py").write_text("secret", encoding="utf-8")
+            snapshot = inventory.inventory(root, exclude_nested_git=True)
+            data = rebind({"schema_version": 1, "inventory": snapshot, "reviews": []})
+            result = p.reconcile(data)
+            self.assertEqual(result["excluded_subtrees"], 1)
+            self.assertEqual(result["scoped_denominator"], 1)
+            self.assertEqual(result["missing_declarations"], 1)
+            self.assertNotIn("private.py", json.dumps(result))
+            snapshot["excluded_subtrees"] = 0
+            with self.assertRaisesRegex(p.LedgerError, "INVENTORY_COUNTER_MISMATCH"):
+                p.reconcile(data)
 
     def test_snapshot_and_counters(self):
         for mutation in ("witness", "bytes", "count", "status", "zero"):
