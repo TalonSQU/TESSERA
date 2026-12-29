@@ -2,6 +2,7 @@
 
 ## 0.2.70
 
+- Distinguished Gitleaks history budget failures without changing limits (#165).
 - Added a read-only preservation check for Codex pilot sources (#280).
 
 ## 0.2.69

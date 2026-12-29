@@ -13,6 +13,13 @@ B = "b" * 40
 
 
 class HistoryTests(unittest.TestCase):
+    def test_limit_reasons_distinguish_size_and_total(self):
+        with self.assertRaisesRegex(h.InstallCheckError, "HISTORY_BLOB_SIZE_LIMIT"):
+            h.blob_metadata(f"{A} blob {h.MAX_FILE + 1}\n".encode(), {A})
+        with mock.patch.object(h, "MAX_TOTAL", 4):
+            with self.assertRaisesRegex(h.InstallCheckError, "HISTORY_TOTAL_BYTES_LIMIT"):
+                h.blob_metadata(f"{A} blob 5\n".encode(), {A})
+
     def test_blob_and_commit(self):
         self.assertEqual(h.blob_metadata(f"{A} blob 5\n{B} commit 10\n".encode(), {A, B}), {A: 5})
 

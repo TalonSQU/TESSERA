@@ -58,8 +58,9 @@ def blob_metadata(raw, expected, *, max_blobs=MAX_BLOBS):
         if kind == "blob":
             size = int(length)
             total += size
-            require(size <= MAX_FILE and total <= MAX_TOTAL and len(result) < max_blobs,
-                    "HISTORY_LIMIT_EXCEEDED")
+            require(size <= MAX_FILE, "HISTORY_BLOB_SIZE_LIMIT")
+            require(total <= MAX_TOTAL, "HISTORY_TOTAL_BYTES_LIMIT")
+            require(len(result) < max_blobs, "HISTORY_BLOB_COUNT_LIMIT")
             result[oid] = size
     require(seen == expected and result, "HISTORY_OBJECT_COVERAGE_MISMATCH")
     return result
