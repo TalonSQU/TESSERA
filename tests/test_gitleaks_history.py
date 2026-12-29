@@ -20,6 +20,17 @@ class HistoryTests(unittest.TestCase):
             with self.assertRaisesRegex(h.InstallCheckError, "HISTORY_TOTAL_BYTES_LIMIT"):
                 h.blob_metadata(f"{A} blob 5\n".encode(), {A})
 
+    def test_total_budget_boundary_without_allocating_blob_contents(self):
+        count, remainder = divmod(h.MAX_TOTAL, h.MAX_FILE)
+        sizes = [h.MAX_FILE] * count + ([remainder] if remainder else [])
+        ids = [f"{i + 1:040x}" for i in range(len(sizes) + 1)]
+        rows = [f"{oid} blob {size}\n" for oid, size in zip(ids, sizes)]
+        self.assertEqual(sum(h.blob_metadata("".join(rows).encode(), set(ids[:-1]),
+                                             max_blobs=h.SHARDED_MAX_BLOBS).values()), h.MAX_TOTAL)
+        rows.append(f"{ids[-1]} blob 1\n")
+        with self.assertRaisesRegex(h.InstallCheckError, "HISTORY_TOTAL_BYTES_LIMIT"):
+            h.blob_metadata("".join(rows).encode(), set(ids), max_blobs=h.SHARDED_MAX_BLOBS)
+
     def test_blob_and_commit(self):
         self.assertEqual(h.blob_metadata(f"{A} blob 5\n{B} commit 10\n".encode(), {A, B}), {A: 5})
 

@@ -2,6 +2,7 @@
 
 ## 0.2.70
 
+- Raised the bounded Gitleaks history budget to 160 MiB after the 128 MiB limit was exceeded; scan coverage and time limits remain unchanged (#165).
 - Distinguished Gitleaks history budget failures without changing limits (#165).
 - Added a read-only preservation check for Codex pilot sources (#280).
 
