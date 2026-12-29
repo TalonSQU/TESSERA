@@ -275,3 +275,7 @@ ADAPT: использовать проектную политику каждог
 
 
 Дополнение к #126 от 29.12.2026. [Go workspaces](https://go.dev/ref/mod#workspaces) могут объединять несколько модулей, поэтому проверяй go.work и вложенные go.mod. [Windows call](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/call), [start](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/start) и [VS Code tasks](https://code.visualstudio.com/docs/debugtest/tasks) задают разные способы вызова и рабочие каталоги. Для похожих запускателей сравни аргументы, cwd, режимы, ярлыки и внешних потребителей. Эквивалентность требует проверки запуска. Решение ADAPT, автоматическое объединение не разрешено.
+
+### 29.12.2026 — #140 Skills over MCP
+
+[Спецификация](https://modelcontextprotocol.io/extensions/skills/overview) требует привязки URI к исходному серверу, проверки размера и SHA-256, frontmatter и полного манифеста до активации. Чтение ресурса не активирует навык. ADAPT: локальная сверка предоставленных байтов; аутентификация, согласие и реальный клиент остаются отдельными проверками.

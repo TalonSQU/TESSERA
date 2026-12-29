@@ -64,3 +64,7 @@ A Git commit, an annotated tag, a GitHub Release, and a build artifact are diffe
 ## Portability
 
 Working directories are defined in a user's environment. Do not hardcode personal absolute paths into public instructions, configuration, or executable scripts.
+
+# Supplied MCP resource verification
+
+`tools/skill_manifest_check.py:verify` compares one supplied resource's bytes with a retained manifest and origin label. This offline check performs no connection or activation. The host must bind the label to the authenticated connection and verify frontmatter, the complete manifest, consent and permissions. Dynamic resources and actual clients remain unverified. A changed manifest requires renewed approval.

@@ -275,3 +275,7 @@ ADAPT: use project-specific policy with evidence and consumers for each entry. C
 
 
 Additional #126 research, 2026-12-29. [Go workspaces](https://go.dev/ref/mod#workspaces) can combine modules, so check go.work and nested go.mod files. [Windows call](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/call), [start](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/start) and [VS Code tasks](https://code.visualstudio.com/docs/debugtest/tasks) have different invocation and working directory semantics. Compare launcher arguments, cwd, modes, shortcuts and external consumers. Equivalence requires launch checks. ADAPT the analysis; automatic consolidation is unauthorized.
+
+### 2026-12-29 — #140 Skills over MCP
+
+The [specification](https://modelcontextprotocol.io/extensions/skills/overview) requires binding URIs to the originating server, size and SHA-256 checks, frontmatter and full manifest verification before activation. Reading a resource does not activate a skill. ADAPT: compare supplied bytes locally; authentication, consent and actual client use remain separate checks.
