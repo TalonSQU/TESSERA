@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.13
+
+- Added read-only retention and recovery confirmation review (#126).
+
 ## 0.0.12
 
 - Added read-only checks for exact producer output paths and collisions (#126).
