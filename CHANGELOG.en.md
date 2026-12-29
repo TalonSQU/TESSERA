@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.2.67
+
+- Added native Claude Code skill entry-point validation (#140).
+
 ## 0.2.66
 
 - Added a bounded Project Audit report renderer and documented policy research (#160, #140).
