@@ -303,3 +303,9 @@ On read, compare size and digest to the held entry and compare frontmatter with 
 [OASIS XACML 3.0, Appendix C](https://docs.oasis-open.org/xacml/3.0/xacml-3.0-core-spec-en.html) describes several decision-combining algorithms. C.2 gives denial priority and handles indeterminate results separately. This provides a reference for testing conflicts and invalid inputs.
 
 TESSERA uses a bounded offline contract that intersects allow lists with host capabilities and removes deny entries. It does not implement XACML or establish client enforcement. The host remains responsible for verifying actual permissions. Extensions need separate negative tests for unknown and indeterminate decisions.
+
+### 2026-12-29 — #140 second-client validation
+
+[Claude Code Skills](https://code.claude.com/docs/en/skills) documents frontmatter validation through `claude plugin validate` on a skills directory. Automatic selection depends on description and context. Validation does not establish selection or execution.
+
+On Windows Claude Code 2.1.260 validated 15/15 catalog entry points at c651c672 and rejected 15/15 malformed copies. Codex CLI 0.166.0 discovered the same 15 files in a separate repository. The digest and limits are in [Agent Skills Standard](AGENT_SKILLS_STANDARD.en.md). Actual application of a selected skill needs a separately authorized client pilot.
