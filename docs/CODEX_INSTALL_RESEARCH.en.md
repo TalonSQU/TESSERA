@@ -197,3 +197,7 @@ The manually dispatched `codex-gh-discovery-pilot.yml` workflow targets a dispos
 ### Pilot source preservation check
 
 `build_codex_plugin_pilot.py --check-existing` compares an existing **pilot source directory** with the verified ZIP and receipt. It only reads files and returns 0 for a match, 2 for differences, or 1 for invalid input. Changed, missing, extra and invalid entries prevent a match. Local file contents are excluded from the report. This is a read-time snapshot without atomicity guarantees. It does not check the Codex cache or authorize another `plugin add`. Cache, interruption and production-profile acceptance remain separate under #159/#280.
+
+### Linux CLI catalog discovery, 30 December 2026
+
+In the cloud Linux environment, Codex CLI 0.172.0-alpha.2 checked the catalog from `03624c9ce9d7961e45c5139e06f03e14ebe848a5` using `check_codex_discovery_pilot.py --catalog-self-test` with temporary HOME, CODEX_HOME and repository directories. All 15 skills were discovered on initial load, forceReload and a fresh process. The aggregate skill SHA-256 was `f967dc1433640a439e1740f0d148d610d1bfdf0a07c75cc383fa2fc891db5ed8` and the CLI SHA-256 was `b8c20a7af7f4608bd02dea61981fa42de10e49101ae19bfa9bff1ed6bc400ec0`. No same-name entries in other scopes were observed in this temporary profile. OS-level isolation, Desktop, skill selection and execution, and the working profile remain NOT_VERIFIED. No model requests or working-profile changes were made.
