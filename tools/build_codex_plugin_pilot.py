@@ -78,12 +78,19 @@ def prepare(*, archive: pathlib.Path, version: str, source_commit: str,
     return files, receipt
 
 
+def redirected(info: os.stat_result) -> bool:
+    return stat.S_ISLNK(info.st_mode) or bool(
+        getattr(info, "st_file_attributes", 0) & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400))
+
+
 def compare_existing(output: pathlib.Path, files: dict[str, bytes],
                      receipt: dict[str, object]) -> dict[str, object]:
     """Read-only comparison of a generated pilot source directory, never a cache update."""
-    output = pathlib.Path(output)
-    if output.is_symlink() or getattr(output, "is_junction", lambda: False)() or not output.is_dir():
-        raise ValueError("PILOT_OUTPUT_INVALID")
+    output = pathlib.Path(os.path.abspath(output))
+    for ancestor in reversed((output, *output.parents)):
+        info = ancestor.lstat()
+        if redirected(info) or not stat.S_ISDIR(info.st_mode):
+            raise ValueError("PILOT_OUTPUT_INVALID")
     expected = {**files, "PILOT-RECEIPT.json": json_bytes(receipt)}
     directories = {""}
     for name in expected:
@@ -103,7 +110,7 @@ def compare_existing(output: pathlib.Path, files: dict[str, bytes],
                     raise ValueError("PILOT_SCAN_LIMIT")
                 name = prefix + entry.name
                 path = pathlib.Path(entry.path)
-                if entry.is_symlink() or getattr(path, "is_junction", lambda: False)():
+                if redirected(entry.stat(follow_symlinks=False)):
                     invalid += 1
                 elif entry.is_dir(follow_symlinks=False):
                     if name in directories:

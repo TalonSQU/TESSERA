@@ -91,6 +91,18 @@ class PilotTests(unittest.TestCase):
         self.assertEqual(result["invalid"], 1)
         self.assertEqual(result["result"], "DIFFERENT")
 
+    def test_existing_comparison_rejects_redirected_ancestor(self):
+        self.build()
+        alias = self.root / "alias"
+        try:
+            alias.symlink_to(self.output, target_is_directory=True)
+        except OSError:
+            self.skipTest("symlinks unavailable")
+        files, receipt = pilot.prepare(archive=self.archive, version="0.0.14",
+                                       source_commit=self.sha, archive_sha256=self.digest)
+        with self.assertRaisesRegex(ValueError, "PILOT_OUTPUT_INVALID"):
+            pilot.compare_existing(alias / "plugins", files, receipt)
+
     def test_check_existing_cli_returns_difference_without_writing(self):
         self.build()
         (self.output / "extra.txt").write_bytes(b"keep")
