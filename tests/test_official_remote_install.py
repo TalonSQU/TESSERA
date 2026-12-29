@@ -39,6 +39,15 @@ class RemoteInstallTests(unittest.TestCase):
     def verify(self):
         remote.verify_install(self.target, FILES, TREE, remote.REF)
 
+    def test_lookup_reason_is_bounded_and_redacted(self):
+        prefix = 'failed to install skill "microversion-release": could not resolve version: tag "refs/tags/v0.0.22" not found in TalonSQU/TESSERA: '
+        for message, expected in (("GET private: 403 forbidden", "HTTP_403"),
+                                  ("context deadline exceeded", "TIMEOUT"),
+                                  ("unrecognized private text", "UNCLASSIFIED")):
+            result = subprocess.CompletedProcess([], 1, stderr=prefix + message)
+            self.assertEqual(remote.reported_lookup_reason(result), expected)
+        self.assertEqual(remote.reported_lookup_reason(subprocess.CompletedProcess([], 1, stderr="x" * 65537)), "UNCLASSIFIED")
+
     def test_exact_install(self):
         self.verify()
 
