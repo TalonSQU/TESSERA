@@ -20,4 +20,12 @@ Commands, actual results, skips, environment and snapshot; historical reports se
 ## R6. Plan
 Task, priority, dependencies, acceptance criterion, access, independent work. Do not invent features. An audit is not a completed fix. Identify release-blocking criteria separately.
 
-If authorized to save separate reports, use Markdown and JSON/JSONL. Automated generation and strict schema are not implemented yet.
+If authorized to save separate reports, use Markdown and JSON/JSONL. The bounded renderer is described below.
+
+## Bounded renderer
+
+`python scripts/audit_report.py --format json|markdown` reads up to 2 MiB of JSON from stdin and writes to stdout. Input contains schema_version=1, register following [Evidence Core](EVIDENCE_CORE.en.md), links following [Requirement Trace](REQUIREMENT_TRACE.en.md), coverage as [Coverage Ledger](COVERAGE_LEDGER.en.md) input or null, findings and tasks. The script does not read the target project or save reports.
+
+A finding has id, priority (P0/P1/P2), status (CONFIRMED/HYPOTHESIS/REFUTED), criterion, description and acceptance. CONFIRMED requires FAIL_RECORDED for the criterion. A task has id, finding, depends_on and acceptance. Unknown references, duplicates and cycles block processing. Exit 2 means BLOCKED. Independently assess sources and check quality. Remove secrets and personal data from finding and task text before supplying it.
+
+JSON retains Evidence Core states and coverage summaries. Markdown explicitly shows an unknown denominator. REPORT_PREPARED confirms input processing only. Actual check execution and audit completeness remain unverified.
