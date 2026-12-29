@@ -283,3 +283,11 @@ The [specification](https://modelcontextprotocol.io/extensions/skills/overview) 
 ### 2026-12-29 — #126 Hyper-V dependencies
 
 [Get-VMHardDiskDrive](https://learn.microsoft.com/en-us/powershell/module/hyper-v/get-vmharddiskdrive) supports VM and checkpoint attachments, [Get-VMSnapshot](https://learn.microsoft.com/en-us/powershell/module/hyper-v/get-vmsnapshot) reports checkpoints, and [Get-VHD](https://learn.microsoft.com/en-us/powershell/module/hyper-v/get-vhd) reports disk metadata on an accessible host. [Microsoft guidance](https://learn.microsoft.com/en-us/troubleshoot/windows-server/virtualization/hyper-v-snapshots-checkpoints-differencing-disks) describes differencing chains and shared-storage access limits. ADAPT: review supplied graphs and retain ancestors transitively. External consumers and unregistered configurations require independent observation. Disk merges and deletion remain unauthorized.
+
+### 2026-12-29 — #126 sparse restoration
+
+[Microsoft Sparse File Operations](https://learn.microsoft.com/en-us/windows/win32/fileio/sparse-file-operations) describes explicit sparse support and zero-write limitations. [FSCTL_SET_SPARSE](https://learn.microsoft.com/en-us/windows/desktop/api/winioctl/ni-winioctl-fsctl_set_sparse) marks a file sparse. ADAPT: a portable rehearsal can seek over zero blocks and verify bytes. This does not establish sparse allocation on Windows. Native allocation, quotas and application recovery require separate measurements.
+
+### 2026-12-29 — #126 access refusal and policy
+
+[PowerShell Execution Policies](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_execution_policies/) describes Group Policy precedence. [Closing and Deleting Files](https://learn.microsoft.com/en-us/windows/win32/fileio/closing-and-deleting-files) describes open-handle restrictions. ADAPT: record the available error category and stop on refusal. An absent visible process does not prove that no handle exists. Do not change policy, close other processes' handles or retry through an alternate route. The cause of a specific failure requires separate observation.

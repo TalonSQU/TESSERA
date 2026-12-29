@@ -68,7 +68,7 @@ def check_directory_bound(stream, size):
     return count
 
 
-def member_digest(source, archive, entry, limit):
+def member_digest(source, archive, entry, limit, sink=None):
     # ZipFile validates local names and overlapping entries. Read the bounded
     # compressed region independently so a forged uncompressed size cannot
     # hide extra decompressed bytes from ZipExtFile's size-limited reader.
@@ -95,6 +95,8 @@ def member_digest(source, archive, entry, limit):
         require(total <= limit, "MEMBER_SIZE")
         crc = zlib.crc32(data, crc)
         sha.update(data)
+        if sink is not None:
+            sink.write(data)
 
     while remaining:
         chunk = source.read(min(CHUNK, remaining))
