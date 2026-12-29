@@ -260,6 +260,16 @@ def search_terms(value):
                                if t not in SEARCH_STOP))
 
 
+def positive_search_query(query):
+    """Exclude explicitly negated, semicolon-separated search clauses."""
+    clauses = [part.strip() for part in query.split(";") if part.strip()]
+    negative = re.compile(r"^(?:do\s+not(?!\s+only\b)|don['’]t|not(?!\s+only\b)|не(?!\s+только\b))(?=\s|$)",
+                          re.IGNORECASE)
+    if not any(negative.match(part) for part in clauses):
+        return query
+    return "; ".join(part for part in clauses if not negative.match(part))
+
+
 @functools.lru_cache(maxsize=16384)
 def search_word_match(term, word):
     if term == word:
@@ -391,6 +401,11 @@ def search_catalog(root, query, limit=5):
     """Rank local catalog descriptions. Pins are metadata, not installation proof."""
     require(isinstance(query, str) and 0 < len(query.strip()) <= 256, "CATALOG_SEARCH_QUERY")
     require(type(limit) is int and 1 <= limit <= MAX_SKILLS, "CATALOG_SEARCH_LIMIT")
+    query = positive_search_query(query)
+    if not query:
+        check_source(pathlib.Path(root))
+        return {"schema_version": 1, "status": "LOCAL_READ_ONLY",
+                "installation_authorized": False, "matches": []}
     terms = search_terms(query)
     require(bool(terms), "CATALOG_SEARCH_QUERY")
     specific = tuple(term for term in terms if term not in SEARCH_GENERIC)
