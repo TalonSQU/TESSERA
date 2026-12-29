@@ -309,3 +309,7 @@ TESSERA uses a bounded offline contract that intersects allow lists with host ca
 [Claude Code Skills](https://code.claude.com/docs/en/skills) documents frontmatter validation through `claude plugin validate` on a skills directory. Automatic selection depends on description and context. Validation does not establish selection or execution.
 
 On Windows Claude Code 2.1.260 validated 15/15 catalog entry points at c651c672 and rejected 15/15 malformed copies. Codex CLI 0.166.0 discovered the same 15 files in a separate repository. The digest and limits are in [Agent Skills Standard](AGENT_SKILLS_STANDARD.en.md). Actual application of a selected skill needs a separately authorized client pilot.
+
+## 2026-12-30 — HTTP 403 diagnostics for installation checks
+
+Two gh calls reported 403 in [CI 52630471481](https://github.com/TalonSQU/TESSERA/actions/runs/52630471481). The failed jobs passed on the second attempt. The cause remains unknown. Observed primary quota headroom does not rule out secondary limits or access denial. [GitHub documentation](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api) describes waiting according to response headers and bounded backoff for confirmed limits. The gh text can only identify an explicitly reported reason. Do not treat it as response headers or automatically authorize retries.

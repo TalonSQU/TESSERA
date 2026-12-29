@@ -127,8 +127,19 @@ class CatalogLockTests(unittest.TestCase):
             'could not fetch blob: dial tcp (HTTP 403)'))
         context = install_failure_context("CURRENT_CATALOG", {"id": "project-audit"}, result)
         self.assertEqual(context["failure"], "CATALOG_LIVE_INSTALL_HTTP_REPORTED_403")
+        self.assertEqual(context["rate_or_access"], "UNKNOWN")
         self.assertNotIn("blob_error", context)
         self.assertNotIn("private", json.dumps(context))
+
+    def test_reported_rate_reason_does_not_authorize_retry(self):
+        for message, reason in (
+                ("You have exceeded a secondary rate limit", "SECONDARY_LIMIT_REPORTED"),
+                ("API rate limit exceeded for private", "PRIMARY_LIMIT_REPORTED"),
+                ("Resource not accessible by integration", "ACCESS_REPORTED")):
+            result = subprocess.CompletedProcess([], 1, stderr=message + " (HTTP 403)")
+            context = install_failure_context("CURRENT_CATALOG", {"id": "project-audit"}, result)
+            self.assertEqual(context["rate_or_access"], reason)
+            self.assertNotIn("private", json.dumps(context))
 
     def test_discovery_context_is_bounded(self):
         result = subprocess.CompletedProcess([], 1, stderr='failed to install skill "alpha": could not fetch repository tree: private')
