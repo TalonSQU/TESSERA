@@ -1,5 +1,7 @@
 # Inventory — stage II experiment
 
+For a selected root containing separate nested checkouts, use `--exclude-nested-git`. Directories with a `.git` marker (file or directory) are recorded as `NESTED_GIT_EXCLUSION` and are not traversed. The marker is not read. A boundary probe error yields `GIT_BOUNDARY_UNAVAILABLE` and `PARTIAL`. Without the flag the previous scope is preserved. Excluded trees require separate audit when in scope.
+
 [Русский — оригинал](INVENTORY.md) | **English — translation**
 
 `python scripts/inventory.py --root <project-root>` is a separate Project Audit tool candidate. Run only from a trusted installed skill on an explicitly selected stable snapshot. It neither modifies the project nor executes its code. Stdout JSON contains relative paths, sizes, modification times, extensions, stack markers and scope boundaries. File names can contain confidential data; do not transmit the JSON to external services without authorization.

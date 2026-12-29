@@ -36,7 +36,17 @@ def directory_stat(path: str | Path) -> os.stat_result:
     return os.stat(path, follow_symlinks=False)
 
 
-def inventory(root: Path, *, max_entries: int = 10_000, max_depth: int = 32) -> dict:
+def nested_git_marker(directory: Path) -> bool:
+    # A Git worktree may have a .git file or directory. Never read or follow it.
+    try:
+        (directory / '.git').lstat()
+    except FileNotFoundError:
+        return False
+    return True
+
+
+def inventory(root: Path, *, max_entries: int = 10_000, max_depth: int = 32,
+              exclude_nested_git: bool = False) -> dict:
     if not 1 <= max_entries <= MAX_ENTRIES or not 0 <= max_depth <= MAX_DEPTH:
         raise InventoryError('INVENTORY_LIMIT_INVALID')
     # Do not silently dereference a redirected root or an ancestor.
@@ -115,7 +125,16 @@ def inventory(root: Path, *, max_entries: int = 10_000, max_depth: int = 32) -> 
                     elif depth >= max_depth:
                         gaps.append({'path': rel, 'reason': 'DEPTH_LIMIT'})
                     else:
-                        children.append((Path(entry.path), rel, depth + 1, fresh))
+                        child = Path(entry.path)
+                        try:
+                            boundary = exclude_nested_git and nested_git_marker(child)
+                        except OSError:
+                            gaps.append({'path': rel, 'reason': 'GIT_BOUNDARY_UNAVAILABLE'})
+                            continue
+                        if boundary:
+                            gaps.append({'path': rel, 'reason': 'NESTED_GIT_EXCLUSION'})
+                        else:
+                            children.append((child, rel, depth + 1, fresh))
                 elif stat.S_ISREG(info.st_mode):
                     files += 1
                     bytes_total += info.st_size
@@ -135,11 +154,13 @@ def inventory(root: Path, *, max_entries: int = 10_000, max_depth: int = 32) -> 
             gaps.append({'path': relative or '.', 'reason': 'DIRECTORY_UNAVAILABLE'})
     records.sort(key=lambda row: row['path'])
     gaps.sort(key=lambda row: (row['path'], row['reason']))
-    excluded = sum(row['reason'] == 'DEFAULT_EXCLUSION' for row in gaps)
+    excluded = sum(row['reason'] in ('DEFAULT_EXCLUSION', 'NESTED_GIT_EXCLUSION') for row in gaps)
     unresolved = len(gaps) - excluded
     payload = {'files': records, 'directories': sorted(directory_paths),
                'gaps': gaps, 'excluded_names': sorted(DEFAULT_EXCLUDED),
                'max_entries': max_entries, 'max_depth': max_depth}
+    if exclude_nested_git:
+        payload['exclude_nested_git'] = True
     digest = hashlib.sha256(json.dumps(payload, ensure_ascii=True, sort_keys=True,
                                       separators=(',', ':')).encode('ascii')).hexdigest()
     return {'schema_version': 1, 'status': 'PARTIAL' if unresolved else 'SCOPED_COMPLETE',
@@ -156,9 +177,12 @@ def main() -> int:
     parser.add_argument('--root', required=True, type=Path)
     parser.add_argument('--max-entries', type=int, default=10_000)
     parser.add_argument('--max-depth', type=int, default=32)
+    parser.add_argument('--exclude-nested-git', action='store_true',
+                        help='exclude nested directories containing a .git marker')
     args = parser.parse_args()
     try:
-        result = inventory(args.root, max_entries=args.max_entries, max_depth=args.max_depth)
+        result = inventory(args.root, max_entries=args.max_entries, max_depth=args.max_depth,
+                           exclude_nested_git=args.exclude_nested_git)
     except (InventoryError, OSError) as exc:
         print(str(exc) if isinstance(exc, InventoryError) else 'INVENTORY_IO_FAILED', file=sys.stderr)
         return 2

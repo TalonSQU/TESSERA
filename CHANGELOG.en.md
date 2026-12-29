@@ -1,5 +1,9 @@
 # TESSERA changelog
 
+## 0.2.69
+
+- Added scoped inventory of nested Git checkouts in Project Audit (#160, #183).
+
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
