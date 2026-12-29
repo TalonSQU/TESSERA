@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.2
+
+- Added linear break-even volume and scenario currency and horizon checks.
+
 ## 0.0.1 — Added project value calculation
 
 - Portable business-case and pilot workflow; exact integer money arithmetic, explicit monthly flows, unknowns and negative outcomes, duplicate-ID checks and payback reversals. Freed time is not automatically monetized.

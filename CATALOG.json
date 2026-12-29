@@ -17,8 +17,8 @@
     {
       "id": "customer-value-assessment",
       "path": "skills/customer-value-assessment",
-      "version": "0.0.1",
-      "ref": "refs/tags/customer-value-assessment/v0.0.1"
+      "version": "0.0.2",
+      "ref": "refs/tags/customer-value-assessment/v0.0.2"
     },
     {
       "id": "deep-research",
