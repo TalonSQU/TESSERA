@@ -181,6 +181,31 @@ def check_listing(stdout: str, pin: str, target: pathlib.Path) -> None:
             and row.get("path") == str(target), "REMOTE_LIST_METADATA_MISMATCH")
 
 
+def reported_lookup_reason(result) -> str:
+    """Classify bounded CLI text without exposing URLs, tokens or paths."""
+    stderr = result.stderr
+    if not isinstance(stderr, str) or len(stderr) > 65536:
+        return "UNCLASSIFIED"
+    lines = [line.removeprefix("gh: ") for line in stderr.splitlines()]
+    wrappers = [line for line in lines if re.fullmatch(
+        r'(?:failed to install skill "[^"\r\n]{1,256}": )?could not resolve version: tag "[A-Za-z0-9._/-]{1,256}" not found in [A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+: .+', line)]
+    if len(wrappers) != 1:
+        return "UNCLASSIFIED"
+    line = wrappers[0]
+    codes = set(re.findall(r"(?:\(HTTP |\bHTTP |: )([45][0-9]{2})(?:\)|:| )", line))
+    if len(codes) == 1:
+        return "HTTP_" + codes.pop()
+    if codes:
+        return "UNCLASSIFIED"
+    lower = line.lower()
+    for phrase, category in (("rate limit", "RATE_LIMIT"), ("timeout", "TIMEOUT"),
+                             ("deadline exceeded", "TIMEOUT"), ("no such host", "DNS"),
+                             ("connection refused", "CONNECTION"), ("connection reset", "CONNECTION")):
+        if phrase in lower:
+            return category
+    return "UNCLASSIFIED"
+
+
 def accept(repo: pathlib.Path, cli: pathlib.Path, token: str, *,
            runner=subprocess.run, baseline=expected_files, observe_quota=False) -> dict[str, str]:
     require(bool(token.strip()), "REMOTE_READ_TOKEN_REQUIRED")
@@ -211,6 +236,8 @@ def accept(repo: pathlib.Path, cli: pathlib.Path, token: str, *,
             target = safe_destination(dest, SKILL)
             args = ("skill", "install", REPO, SKILL, "--pin", pin, "--dir", str(dest))
             result = gh(*args)
+            if result.returncode != 0 and kind == "tag":
+                print("REMOTE_TAG_LOOKUP_OBSERVATION: " + reported_lookup_reason(result), file=sys.stderr)
             require(result.returncode == 0,
                     gh_failure_code("REMOTE_INSTALL_" + kind.upper() + "_FAILED", result))
             verify_install(target, files, tree, pin)

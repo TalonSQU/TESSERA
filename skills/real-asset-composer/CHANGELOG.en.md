@@ -2,6 +2,10 @@
 
 [**Русский — оригинал**](CHANGELOG.md) | [English — перевод](CHANGELOG.en.md)
 
+## 0.0.3
+
+- Rejected unknown critical PNG chunks before processing.
+
 ## 0.0.2
 
 - Clarified the purpose for bilingual search.

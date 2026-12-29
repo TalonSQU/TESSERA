@@ -83,8 +83,8 @@
     {
       "id": "real-asset-composer",
       "path": "skills/real-asset-composer",
-      "version": "0.0.2",
-      "ref": "refs/tags/real-asset-composer/v0.0.2"
+      "version": "0.0.3",
+      "ref": "refs/tags/real-asset-composer/v0.0.3"
     },
     {
       "id": "repository-workflow",

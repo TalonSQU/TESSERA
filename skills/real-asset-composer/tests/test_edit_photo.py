@@ -122,6 +122,23 @@ class EditorTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.build(source, policy, recipe, root / 'out')
 
+    def test_unknown_critical_png_chunk_is_rejected_without_writing(self):
+        import struct
+        import zlib
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source, policy, recipe = self.fixture(root)
+            raw = source.read_bytes()
+            kind, payload = b'ABCD', b'unknown critical data'
+            chunk = struct.pack('>I', len(payload)) + kind + payload + struct.pack('>I', zlib.crc32(kind + payload))
+            raw = raw[:33] + chunk + raw[33:]
+            source.write_bytes(raw)
+            policy['source_sha256'] = editor.sha(raw)
+            with self.assertRaises(ValueError):
+                self.build(source, policy, recipe, root / 'out')
+            self.assertFalse((root / 'out').exists())
+            self.assertEqual(source.read_bytes(), raw)
+
     def test_forged_policy_cannot_replace_approved_scope(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

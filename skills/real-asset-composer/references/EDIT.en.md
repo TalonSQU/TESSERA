@@ -25,4 +25,6 @@ Hash the UTF-8 bytes of JSON with sorted keys, ASCII escaping and compact separa
 
 The PNG contains pixels and the original RGB ICC only with explicit `retain_icc: true`. ICC profiles may contain device identifiers and private tags. Review the profile before publication. EXIF and text metadata are omitted. Verification rejects extra files and unsupported PNG chunks. The receipt binds source and output bytes to canonical policy and recipe. Authenticity, rights and visual review remain separate.
 
+Source PNGs with unknown critical chunks are rejected before decoding.
+
 Use a stable private parent directory. Links and reparse points in paths, and files with multiple hard links, are rejected. Check inherited Windows ACLs separately. Protection against hostile concurrent directory replacement is not guaranteed.

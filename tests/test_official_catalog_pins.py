@@ -7,6 +7,7 @@ import unittest
 import subprocess
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "tools"))
+import check_official_catalog_pins as pins
 from catalog_index import CatalogError, REPO
 from check_official_catalog_pins import (verify_lock, quality_report, quality_pin,
     QUALITY_CATALOG, QUALITY_CATALOG_COMMIT, QUALITY_CATALOG_TAG, QUALITY_SKILL_VERSION,
@@ -15,6 +16,63 @@ from check_official_catalog_pins import install_failure_context
 
 
 class CatalogLockTests(unittest.TestCase):
+    def test_shared_immutable_observations_reduce_calls_but_recheck_refs(self):
+        import catalog_index as catalog
+        import test_catalog_index
+        api = test_catalog_index.CatalogIndexTests().fixture()
+        calls = []
+        def get(path):
+            calls.append(path)
+            return api[path]
+        cache = pins.ImmutableGitObservations()
+        first = catalog.resolve(cache.wrap(get), "0.0.99", all_skills=True, operation="update")
+        first_calls = len(calls)
+        second = catalog.resolve(cache.wrap(get), "0.0.99", skills=["alpha"], operation="update")
+        self.assertEqual(first["skills"], second["skills"])
+        self.assertEqual(first_calls, 16)
+        self.assertEqual(len(calls) - first_calls, 4)
+        self.assertEqual(sum(p.startswith("git/ref/") for p in calls), 8)
+        self.assertTrue(all(calls.count(p) == 1 for p in calls if
+                            p.startswith(("git/tags/", "git/commits/", "git/trees/", "git/blobs/"))))
+
+    def test_immutable_cache_does_not_hide_ref_changes_or_wrong_object_ids(self):
+        import catalog_index as catalog
+        import test_catalog_index
+        api = test_catalog_index.CatalogIndexTests().fixture()
+        cache = pins.ImmutableGitObservations()
+        ref = "git/ref/tags/v0.0.99"
+        hits = 0
+        def get(path):
+            nonlocal hits
+            if path == ref:
+                hits += 1
+                if hits == 4:
+                    return {"ref": "refs/tags/v0.0.99", "object": {"type": "tag", "sha": "f" * 40}}
+            return api[path]
+        catalog.resolve(cache.wrap(get), "0.0.99", all_skills=True, operation="update")
+        with self.assertRaisesRegex(CatalogError, "CATALOG_REF_CHANGED"):
+            catalog.resolve(cache.wrap(get), "0.0.99", all_skills=True, operation="update")
+        path = "git/trees/" + "a" * 40
+        bad = cache.wrap(lambda _: {"sha": "b" * 40})
+        with self.assertRaisesRegex(CatalogError, "CATALOG_OBJECT_ID"):
+            bad(path)
+        self.assertEqual(cache.wrap(lambda _: {"sha": "a" * 40})(path)["sha"], "a" * 40)
+
+    def test_immutable_cache_isolation_and_non_object_requests(self):
+        cache = pins.ImmutableGitObservations()
+        calls = []
+        def get(path):
+            calls.append(path)
+            return {"sha": "a" * 40, "nested": ["original"]}
+        fetch = cache.wrap(get)
+        path = "git/tags/" + "a" * 40
+        fetch(path)["nested"].append("modified")
+        self.assertEqual(fetch(path)["nested"], ["original"])
+        for path in ("git/ref/tags/v0.0.99", "git/matching-refs/tags/v", "git/trees/main"):
+            fetch(path)
+            fetch(path)
+            self.assertEqual(calls.count(path), 2)
+
     def test_install_failure_context_is_bounded_and_redacted(self):
         result = subprocess.CompletedProcess([], 1, stderr=(
             'failed to install skill "private": could not fetch '
