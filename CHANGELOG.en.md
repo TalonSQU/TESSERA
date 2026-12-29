@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.2.48
+
+- Added bleed, CMYK TIFF, PDF geometry and print handoff checks.
+
 ## 0.2.47
 
 - Added timing for both placements in the hosted Codex pilot.
