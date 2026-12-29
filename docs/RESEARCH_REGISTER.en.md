@@ -297,3 +297,9 @@ The [specification](https://modelcontextprotocol.io/extensions/skills/overview) 
 The [official overview](https://modelcontextprotocol.org/extensions/skills/overview) marks SEP-2640 Final and notes that SDK and host support is still developing. The [specification](https://skills.extensions.modelcontextprotocol.io/specification/beta/skills) describes MCP revision 2026-07-28 or later. A server declares resources and io.modelcontextprotocol/skills and implements skills/list and skills/get. resources/directory/read requires directoryRead=true. Identity includes the server and URI. The complete resources list contains byte size and SHA-256 for each file, including SKILL.md, with limits of 512 entries and 16 MiB. The dynamic value provides no content verification.
 
 On read, compare size and digest to the held entry and compare frontmatter with the fetched SKILL.md. On mismatch, do not use the file, refresh the entry and revoke approval bound to the old set. A server digest establishes response consistency, while server trust requires separate verification. A local contract test for substitution and URI collisions is applicable to TESSERA. Specific client support remains NOT_VERIFIED until native testing. No persistent MCP server is required.
+
+### 2026-12-29 — #140 restriction composition
+
+[OASIS XACML 3.0, Appendix C](https://docs.oasis-open.org/xacml/3.0/xacml-3.0-core-spec-en.html) describes several decision-combining algorithms. C.2 gives denial priority and handles indeterminate results separately. This provides a reference for testing conflicts and invalid inputs.
+
+TESSERA uses a bounded offline contract that intersects allow lists with host capabilities and removes deny entries. It does not implement XACML or establish client enforcement. The host remains responsible for verifying actual permissions. Extensions need separate negative tests for unknown and indeterminate decisions.
