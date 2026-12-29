@@ -283,3 +283,11 @@ ADAPT: использовать проектную политику каждог
 ### 29.12.2026 — #126 зависимости Hyper-V
 
 [Get-VMHardDiskDrive](https://learn.microsoft.com/en-us/powershell/module/hyper-v/get-vmharddiskdrive) поддерживает подключения VM и checkpoint, [Get-VMSnapshot](https://learn.microsoft.com/en-us/powershell/module/hyper-v/get-vmsnapshot) сообщает о контрольных точках, [Get-VHD](https://learn.microsoft.com/en-us/powershell/module/hyper-v/get-vhd) показывает метаданные диска на доступном хосте. [Руководство Microsoft](https://learn.microsoft.com/en-us/troubleshoot/windows-server/virtualization/hyper-v-snapshots-checkpoints-differencing-disks) описывает цепочки differencing и ограничения доступа к shared storage. ADAPT: проверять переданный граф и транзитивно сохранять родителей. Полнота внешних потребителей и незарегистрированных конфигураций требует независимого наблюдения. Слияние и удаление дисков не разрешены.
+
+### 29.12.2026 — #126 разреженное восстановление
+
+[Microsoft Sparse File Operations](https://learn.microsoft.com/en-us/windows/win32/fileio/sparse-file-operations) описывает явную поддержку sparse и ограничения записи нулей. [FSCTL_SET_SPARSE](https://learn.microsoft.com/en-us/windows/desktop/api/winioctl/ni-winioctl-fsctl_set_sparse) отмечает файл разреженным. ADAPT: переносимая репетиция может позиционироваться по нулевым блокам и сверять байты. На Windows это не подтверждает sparse allocation. Native allocation, квоты и восстановление приложения требуют отдельных измерений.
+
+### 29.12.2026 — #126 отказ доступа и политика
+
+[PowerShell Execution Policies](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_execution_policies/) описывает приоритет групповой политики. [Closing and Deleting Files](https://learn.microsoft.com/en-us/windows/win32/fileio/closing-and-deleting-files) отмечает ограничения открытых дескрипторов. ADAPT: при отказе фиксировать доступную категорию ошибки и прекращать операцию. Отсутствие видимого процесса не доказывает отсутствие дескриптора. Не менять политику, не закрывать чужие дескрипторы и не повторять операцию обходным способом. Причина конкретного отказа требует отдельного наблюдения.

@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.2.60
+
+- Added isolated ZIP restoration rehearsal with byte verification (#126).
+
 ## 0.2.59
 
 - Added virtual-disk dependency and staging budget reviews to Project Cleanup (#126).

@@ -17,3 +17,11 @@ The check compares exact names and membership, types, sizes, CRC-32 and SHA-256 
 ## Basis
 
 [Python zipfile](https://docs.python.org/3/library/zipfile.html) permits duplicate names and describes name encoding. [Python zlib](https://docs.python.org/3/library/zlib.html) defines `unconsumed_tail`, `unused_data` and `eof`. The verifier rejects duplicates, bounds decompression and checks the end of the stream. Negative fixtures cover forged sizes and CRC. Checked 2026-12-29.
+
+## Isolated restore rehearsal
+
+The separate `scripts/archive_restore_exercise.py` command accepts the same four archive and manifest options plus required `--scratch-root` and `--reserve-bytes`. Run only with owner authorization in a preselected private ordinary directory without concurrent writers. The command verifies the archive, creates a new unique directory, writes files without overwriting and reads them back to check size and SHA-256. Before writing and before each file it checks estimated remaining space with a reserve. The estimate omits some overhead and cannot guarantee free space.
+
+The directory remains after success or partial failure, and its name is returned as `exercise_directory`. There is no automatic cleanup or deletion. Inspect the content and agree on subsequent actions separately. Windows ACLs inherit from scratch, so verify its privacy. RESTORED_BYTES_MATCH confirms only regular-file bytes. Permissions, sparseness, alternate streams, application operation and restore semantics remain NOT_VERIFIED.
+
+The `--sparse` option seeks over all-zero chunks and checks restored bytes. Actual allocation depends on the filesystem. `observed_allocated_bytes` is available only when the OS exposes a corresponding counter and does not prove physical savings.
