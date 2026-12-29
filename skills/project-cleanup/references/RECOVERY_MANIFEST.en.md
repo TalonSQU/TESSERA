@@ -36,3 +36,7 @@ Repeated targeted Linux fixture: 12/12 PASS, Python 3.13.5, 4.111 s. All four co
 Each entry contains `path` and `type`. File requires `size` and `sha256`, symlink/junction requires `target`, and directory has no additional fields. Paths and targets must be portable relative names without parent traversal. Targets are never followed. Absolute targets, hardlinks and special types require separate review. Limits are 4096 entries and 65536 prefixes per list.
 
 SUPPLIED_EQUIVALENT means the supplied records, claimed source and recovery confirmation match. UNKNOWN, DIFFERENT and RECOVERY_UNVERIFIED require retention for review. A match does not establish provenance, completeness of live observation or deletion authority. Check consumers and freshness before any action.
+
+## Filesystem refusal
+
+On a stage/restore refusal the executor stops without retrying. `failure_kind` distinguishes access denial, locking, unsupported filesystem operations and other OS errors. The policy cause remains NOT_VERIFIED. When `recovery_required=true`, preserve the journal and payload for a separate recovery review. Do not bypass the refusal through another shell, API or GUI.

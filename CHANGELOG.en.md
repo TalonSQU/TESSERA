@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.2.62
+
+- Added filesystem refusal diagnostics to cleanup execution (#126).
+
 ## 0.2.61
 
 - Added reproducible cache comparison and producer run markers (#126).

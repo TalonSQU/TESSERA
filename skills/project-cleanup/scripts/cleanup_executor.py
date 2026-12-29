@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import errno
 import hashlib
 import json
 import os
@@ -24,7 +25,22 @@ OPERATION_ID = re.compile(r"[0-9a-f]{32}\Z")
 
 
 class ExecutionError(ValueError):
-    pass
+    def __init__(self, code, failure_kind=None):
+        super().__init__(code)
+        self.failure_kind = failure_kind
+
+
+def failure_kind(error):
+    # OS errors do not establish that an execution policy caused the denial.
+    if not isinstance(error, OSError):
+        return None
+    if getattr(error, "winerror", None) in (32, 33):
+        return "SHARING_OR_LOCK_VIOLATION"
+    if isinstance(error, PermissionError) or error.errno in (errno.EACCES, errno.EPERM):
+        return "ACCESS_DENIED"
+    if error.errno in (errno.ENOTSUP, errno.EXDEV):
+        return "FILESYSTEM_OPERATION_UNSUPPORTED"
+    return "OS_ERROR"
 
 
 def require(ok, code):
@@ -223,8 +239,8 @@ def stage(root, plan_path, relative_path, confirmation):
         # filesystems. If interrupted before unlinking the source, restore()
         # recognizes the two-link prepared state and can finish recovery.
         os.link(target, payload, follow_symlinks=False)
-    except OSError:
-        raise ExecutionError("STAGE_FAILED") from None
+    except OSError as exc:
+        raise ExecutionError("STAGE_FAILED", failure_kind(exc)) from None
     try:
         moved = payload.lstat()
         require(stat.S_ISREG(moved.st_mode) and not reparse(moved) and moved.st_nlink == 2
@@ -241,9 +257,9 @@ def stage(root, plan_path, relative_path, confirmation):
         require(not target.exists(), "SOURCE_REAPPEARED")
         manifest["state"] = "staged"
         atomic_manifest(operation_dir, manifest)
-    except (OSError, ExecutionError):
+    except (OSError, ExecutionError) as exc:
         # Leave the payload and prepared manifest in place for explicit recovery.
-        raise ExecutionError("STAGE_NEEDS_RECOVERY") from None
+        raise ExecutionError("STAGE_NEEDS_RECOVERY", failure_kind(exc)) from None
     return {"status": "STAGED", "operation_id": operation_id, "logical_bytes": moved.st_size,
             "file_sha256": digest, "deletion_authorized": False,
             "physical_reclaimable_bytes": None}
@@ -304,8 +320,8 @@ def restore(root, operation_id):
         # os.rename may replace a concurrently created destination on POSIX.
         # Creating a hard link is atomic and fails if target already exists.
         os.link(payload, target, follow_symlinks=False)
-    except OSError:
-        raise ExecutionError("RESTORE_FAILED") from None
+    except OSError as exc:
+        raise ExecutionError("RESTORE_FAILED", failure_kind(exc)) from None
     try:
         digest_after, restored = hash_open_file(target, allowed_links=(2,))
         require(digest_after == digest and same_linked_object(restored, expected)
@@ -317,8 +333,8 @@ def restore(root, operation_id):
         require(tuple(map(identity, root_marker(root))) == marker, "ROOT_CHANGED")
         manifest["state"] = "restored"
         atomic_manifest(op, manifest)
-    except (OSError, ExecutionError):
-        raise ExecutionError("RESTORE_NEEDS_RECOVERY") from None
+    except (OSError, ExecutionError) as exc:
+        raise ExecutionError("RESTORE_NEEDS_RECOVERY", failure_kind(exc)) from None
     return {"status": "RESTORED", "operation_id": operation_id, "logical_bytes": restored.st_size}
 
 
@@ -373,11 +389,20 @@ def main():
     try:
         result = (stage(args.root, args.plan, args.relative_path, args.confirm)
                   if args.command == "stage" else restore(args.root, args.operation_id))
-    except (ExecutionError, PlanError, InventoryError):
-        print(json.dumps({"status": "BLOCKED", "reason": "EXECUTION_REFUSED",
-                          "deletion_authorized": False}, sort_keys=True))
+    except (ExecutionError, PlanError, InventoryError) as exc:
+        result = {"status": "BLOCKED", "reason": "EXECUTION_REFUSED", "deletion_authorized": False}
+        if isinstance(exc, ExecutionError):
+            if str(exc) in ("STAGE_NEEDS_RECOVERY", "RESTORE_NEEDS_RECOVERY"):
+                result["recovery_required"] = True
+            if exc.failure_kind is not None:
+                result.update(failure_kind=exc.failure_kind, policy_cause="NOT_VERIFIED")
+        print(json.dumps(result, sort_keys=True))
         return 2
-    except (OSError, ValueError, RuntimeError):
+    except OSError as exc:
+        print(json.dumps({"status": "BLOCKED", "reason": "FILESYSTEM_REFUSED", "failure_kind": failure_kind(exc),
+                          "policy_cause": "NOT_VERIFIED", "deletion_authorized": False}, sort_keys=True))
+        return 2
+    except (ValueError, RuntimeError):
         print(json.dumps({"status": "BLOCKED", "reason": "EXECUTION_INPUT_INVALID",
                           "deletion_authorized": False}, sort_keys=True))
         return 2
