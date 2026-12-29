@@ -24,6 +24,12 @@ TCO = opening + sum monthly costs; cash benefit = sum benefits; net = benefit �
 
 Control: 12 months, 100 tasks/month, 480→60 min, 100 affected. 700 h/month, 8400 h in horizon. Only when the absence of cash benefits is established may benefits be set to zero regardless of minutes; lack of verification or unknown cash input is not zero. With 50000 RUB avoided costs/month, 120000 RUB upfront and 20000 RUB/month: 600000 RUB benefits, TCO=360000 RUB, net=240000 RUB, ROI=200/3%, payback month 4. Synthetic, not a forecast. Repeat the model with justified inputs; sources, sample, demand, quality and actual costs require pilot verification.
 
+## Scenarios and volume
+
+`compare_scenarios({name: document})` calculates up to 16 supplied scenarios with the same currency, scale and month count. For sensitivity, vary justified volume, price, quality, adoption and benefit realization inputs. Unknown values remain unknown.
+
+`linear_break_even(fixed_cost_minor, benefit_per_unit_minor, cost_per_unit_minor)` computes the minimum integer volume covering fixed costs at a constant cash margin. Use one currency and period. With nonpositive margin and positive fixed costs the threshold is unreachable. Zero fixed costs give a zero balance at zero volume. Seasonality, stepped costs and demand constraints require separate monthly analysis.
+
 ## Basis
 
 [HM Treasury Green Book 2026](https://www.gov.uk/government/publications/the-green-book--2/the-green-book-2026) — separate monetary/nonmonetary appraisal, baseline, scenarios and sensitivity; [GAO-20-195G](https://www.gao.gov/products/gao-20-195g) — transparent life-cycle cost estimates. Adapt principles, not government rates or mandates; do not equate social CBA with private ROI. Reviewed 2026-12-17. Existing Deep Research, Quality Card and Skill Lift support evidence, not cash-flow calculation. #139 #183.

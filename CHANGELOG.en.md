@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.2.56
+
+- Added break-even volume and scenario comparison (#139).
+
 ## 0.2.55
 
 - Added Project Cleanup retention review (#126).

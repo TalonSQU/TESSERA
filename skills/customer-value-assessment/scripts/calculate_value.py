@@ -21,6 +21,21 @@ class ValueErrorInput(ValueError):
     pass
 
 
+def linear_break_even(fixed_cost_minor, benefit_per_unit_minor, cost_per_unit_minor):
+    """Undiscounted threshold for constant incremental per-unit cash flows."""
+    for value in (fixed_cost_minor, benefit_per_unit_minor, cost_per_unit_minor):
+        integer(value, MAX_AMOUNT, nullable=True)
+    if None in (fixed_cost_minor, benefit_per_unit_minor, cost_per_unit_minor):
+        return {"status": "INSUFFICIENT_DATA", "minimum_units": None}
+    margin = benefit_per_unit_minor - cost_per_unit_minor
+    if fixed_cost_minor == 0:
+        return {"status": "REACHED_AT_ZERO", "minimum_units": 0, "unit_margin_minor": margin}
+    if margin <= 0:
+        return {"status": "UNREACHABLE", "minimum_units": None, "unit_margin_minor": margin}
+    return {"status": "CALCULATED", "minimum_units": (fixed_cost_minor + margin - 1) // margin,
+            "unit_margin_minor": margin}
+
+
 def require(ok, reason):
     if not ok:
         raise ValueErrorInput(reason)
@@ -142,6 +157,21 @@ def calculate(document):
             "assumption_present": assumed, "months": result_months,
             "evidence_authenticity": "NOT_VERIFIED", "overlap_review": "NOT_VERIFIED",
             "decision_authorized": False}
+
+
+def compare_scenarios(scenarios):
+    """Calculate explicitly supplied scenarios on the same currency and horizon."""
+    require(type(scenarios) is dict and 1 <= len(scenarios) <= 16, "SCENARIO_LIMIT")
+    results = {}
+    basis = None
+    for name, document in scenarios.items():
+        require(type(name) is str and ID.fullmatch(name), "SCENARIO_NAME")
+        result = calculate(document)
+        current = (result["currency"], result["minor_unit_exponent"], len(result["months"]))
+        require(basis is None or basis == current, "SCENARIO_BASIS_MISMATCH")
+        basis = current
+        results[name] = result
+    return results
 
 
 def unique(pairs):
