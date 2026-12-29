@@ -79,6 +79,9 @@ Search matches query words against skill names, descriptions and available Engli
 translations. JSON includes
 the catalog pin, local source version and matched words. Results help select a
 skill and do not establish provenance or installation authority.
+Explicitly negative clauses beginning with `не`, `do not`, `don't` or `not` and
+separated by semicolons are excluded from search. `Не только` and `not only`
+are retained. Other phrasing remains lexically ranked.
 
 ## 03 / First release boundaries
 

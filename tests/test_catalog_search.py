@@ -27,6 +27,36 @@ class CatalogSearchTests(unittest.TestCase):
                 matches = catalog.search_catalog(ROOT, query, 3)["matches"]
                 self.assertIn(expected, [row["id"] for row in matches])
 
+    def test_explicit_negative_clauses_do_not_rank_as_requested_work(self):
+        cases = (
+            ("audit project requirements; do not clean temporary files", "project-audit"),
+            ("do not clean temporary files; audit project requirements", "project-audit"),
+            ("проверь архитектуру проекта; не удаляй временные файлы", "project-audit"),
+            ("не удаляй временные файлы; проверь архитектуру проекта", "project-audit"),
+        )
+        for query, expected in cases:
+            with self.subTest(query=query):
+                matches = catalog.search_catalog(ROOT, query, 3)["matches"]
+                self.assertEqual(matches[0]["id"], expected)
+                self.assertNotIn("project-cleanup", [row["id"] for row in matches])
+
+    def test_only_negative_requests_have_no_matches(self):
+        for query in ("do not clean temporary files", "don't publish a release or create a tag",
+                      "не удаляй временные файлы", "не готовь релиз проекта"):
+            with self.subTest(query=query):
+                result = catalog.search_catalog(ROOT, query)
+                self.assertEqual(result["matches"], [])
+                self.assertFalse(result["installation_authorized"])
+
+    def test_additive_and_without_phrases_remain_searchable(self):
+        for query in ("not only audit project requirements", "не только аудит проекта",
+                      "compose real photographs without replacing objects",
+                      "audit project requirements; review architecture"):
+            with self.subTest(query=query):
+                result = catalog.search_catalog(ROOT, query, 3)
+                self.assertTrue(result["matches"])
+                self.assertFalse(result["installation_authorized"])
+
     def test_exact_id_and_pin(self):
         result = catalog.search_catalog(ROOT, "project-audit", 3)
         self.assertEqual(result["matches"][0]["id"], "project-audit")

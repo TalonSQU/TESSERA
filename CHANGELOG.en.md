@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.2.50
+
+- Excluded explicitly negative search clauses.
+
 ## 0.2.49
 
 - Reduced repeated immutable Git object requests during catalog checks.
