@@ -78,6 +78,39 @@ class InventoryTests(unittest.TestCase):
         self.assertEqual(r['regular_files'], 1)
         self.assertEqual({g['reason'] for g in r['gaps']}, {'DEFAULT_EXCLUSION'})
 
+    def test_opt_in_nested_git_boundaries(self):
+        self.put('.git/config')
+        self.put('checkout/.git', b'gitdir: elsewhere')
+        self.put('checkout/private.py')
+        self.put('embedded/.git/config')
+        self.put('embedded/source.py')
+        self.put('src/main.py')
+        default = module.inventory(self.root)
+        scoped = module.inventory(self.root, exclude_nested_git=True)
+        self.assertIn('checkout/private.py', [r['path'] for r in default['files']])
+        self.assertEqual([r['path'] for r in scoped['files']], ['src/main.py'])
+        self.assertEqual(scoped['status'], 'SCOPED_COMPLETE')
+        self.assertEqual({g['path'] for g in scoped['gaps'] if g['reason'] == 'NESTED_GIT_EXCLUSION'},
+                         {'checkout', 'embedded'})
+        self.assertNotEqual(default['metadata_sha256'], scoped['metadata_sha256'])
+
+    def test_nested_git_cli_option(self):
+        import json
+        import subprocess
+        self.put('checkout/.git', b'gitdir: elsewhere')
+        self.put('checkout/source.py')
+        result = subprocess.run([sys.executable, '-B', str(PATH), '--root', str(self.root),
+                                 '--exclude-nested-git'], capture_output=True, text=True, timeout=15)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)['regular_files'], 0)
+
+    def test_nested_git_probe_failure_is_partial(self):
+        self.put('src/main.py')
+        with patch.object(module, 'nested_git_marker', side_effect=PermissionError):
+            result = module.inventory(self.root, exclude_nested_git=True)
+        self.assertEqual(result['status'], 'PARTIAL')
+        self.assertEqual(result['gaps'], [{'path': 'src', 'reason': 'GIT_BOUNDARY_UNAVAILABLE'}])
+
     def test_limit_never_returns_arbitrary_partial_directory(self):
         for n in ['a','b','c']: self.put(n)
         r = module.inventory(self.root, max_entries=2)
