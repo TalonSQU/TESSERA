@@ -3,6 +3,46 @@
 from inventory import CATEGORIES
 
 
+def review_retention(records, policies, now_seconds):
+    """Review supplied retention observations. Expiry never authorizes removal."""
+    if (not isinstance(records, list) or not isinstance(policies, dict)
+            or not _count(now_seconds)):
+        raise ValueError("INVALID_RETENTION_INPUT")
+    if not all(isinstance(p, str) and p.strip() and _count(t) and t > 0
+               for p, t in policies.items()):
+        raise ValueError("INVALID_RETENTION_POLICY")
+    seen = set()
+    fields = {"object_id", "producer", "completed_at", "active", "protected",
+              "ownership_verified", "recovery_verified"}
+    for row in records:
+        if not isinstance(row, dict) or set(row) != fields:
+            raise ValueError("INVALID_RETENTION_RECORD")
+        key, producer, completed = row["object_id"], row["producer"], row["completed_at"]
+        if (not isinstance(key, str) or not key.strip() or key.casefold() in seen
+                or not isinstance(producer, str) or not producer.strip()
+                or (completed is not None and not _count(completed))
+                or any(row[k] is not None and type(row[k]) is not bool
+                       for k in ("active", "protected", "ownership_verified", "recovery_verified"))):
+            raise ValueError("INVALID_RETENTION_RECORD")
+        seen.add(key.casefold())
+    results = []
+    for row in records:
+        duration = policies.get(row["producer"])
+        completed = row["completed_at"]
+        decision = "REVIEW"
+        if row["active"] is True or row["protected"] is True:
+            decision = "KEEP"
+        elif duration is not None and completed is not None and completed <= now_seconds:
+            if now_seconds - completed < duration:
+                decision = "KEEP"
+            elif (row["active"] is False and row["protected"] is False
+                  and row["ownership_verified"] is True and row["recovery_verified"] is True):
+                decision = "REVIEW_EXPIRED"
+        results.append({"object_id": row["object_id"], "decision": decision})
+    return {"objects": results, "mutation_authorized": False,
+            "evidence_verification": "NOT_VERIFIED"}
+
+
 def _count(value):
     return type(value) is int and 0 <= value <= 2**63 - 1
 
