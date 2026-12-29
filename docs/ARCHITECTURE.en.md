@@ -68,3 +68,5 @@ Working directories are defined in a user's environment. Do not hardcode persona
 # Supplied MCP resource verification
 
 `tools/skill_manifest_check.py:verify` compares one supplied resource's bytes with a retained manifest and origin label. This offline check performs no connection or activation. The host must bind the label to the authenticated connection and verify frontmatter, the complete manifest, consent and permissions. Dynamic resources and actual clients remain unverified. A changed manifest requires renewed approval.
+
+`validate_entry` checks a bounded static manifest before file reads. It checks the name, URI scope, uniqueness, presence of SKILL.md, digest format, resource count and total size. This offline profile does not support dynamic entries or URIs with percent encoding, query or fragment. The host checks completeness against the actual server, fetched frontmatter, trust and consent. Matching bytes do not authorize activation.
