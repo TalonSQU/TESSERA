@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.14
+
+- Added streaming ZIP membership and byte verification without extraction (#126).
+
 ## 0.0.13
 
 - Added read-only retention and recovery confirmation review (#126).

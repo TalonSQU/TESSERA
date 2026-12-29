@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.2.58
+
+- Added streaming ZIP membership and byte verification to Project Cleanup (#126).
+
 ## 0.2.57
 
 - Added offline MCP resource byte verification against manifests (#140).
