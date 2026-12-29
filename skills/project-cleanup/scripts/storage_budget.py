@@ -47,6 +47,34 @@ def _count(value):
     return type(value) is int and 0 <= value <= 2**63 - 1
 
 
+def review_staging_budget(free_bytes, reserve_bytes, additional_peak_bytes):
+    """Review current free space against remaining estimated peak allocation."""
+    if not _count(reserve_bytes) or any(v is not None and not _count(v)
+                                         for v in (free_bytes, additional_peak_bytes)):
+        raise ValueError("INVALID_STAGING_BUDGET")
+    result = {"status": "UNKNOWN", "free_bytes": free_bytes, "reserve_bytes": reserve_bytes,
+              "additional_peak_bytes": additional_peak_bytes, "projected_headroom_bytes": None,
+              "estimate_guarantee": False, "mutation_authorized": False}
+    if free_bytes is not None and additional_peak_bytes is not None:
+        headroom = free_bytes - reserve_bytes - additional_peak_bytes
+        result.update(status="INSUFFICIENT" if headroom < 0 else "ESTIMATED_FIT",
+                      projected_headroom_bytes=headroom)
+    elif free_bytes is not None and free_bytes < reserve_bytes:
+        result.update(status="INSUFFICIENT")
+    return result
+
+
+def space_observation(logical_bytes, allocated_bytes, free_before, free_after):
+    """Keep logical, allocated and observed volume deltas distinct."""
+    if any(v is not None and not _count(v)
+           for v in (logical_bytes, allocated_bytes, free_before, free_after)):
+        raise ValueError("INVALID_SPACE_OBSERVATION")
+    delta = None if free_before is None or free_after is None else free_after - free_before
+    return {"logical_bytes": logical_bytes, "allocated_bytes": allocated_bytes,
+            "observed_free_delta_bytes": delta, "reclaimable_bytes": None,
+            "attribution": "NOT_VERIFIED", "mutation_authorized": False}
+
+
 def _snapshot(value):
     if (not isinstance(value, dict) or type(value.get("schema_version")) is not int
             or value["schema_version"] != 1

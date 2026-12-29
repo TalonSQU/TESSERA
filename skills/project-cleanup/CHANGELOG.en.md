@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.15
+
+- Added disk dependency, staging budget and space measurement reviews (#126).
+
 ## 0.0.14
 
 - Added streaming ZIP membership and byte verification without extraction (#126).

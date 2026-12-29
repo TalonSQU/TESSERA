@@ -279,3 +279,7 @@ Additional #126 research, 2026-12-29. [Go workspaces](https://go.dev/ref/mod#wor
 ### 2026-12-29 — #140 Skills over MCP
 
 The [specification](https://modelcontextprotocol.io/extensions/skills/overview) requires binding URIs to the originating server, size and SHA-256 checks, frontmatter and full manifest verification before activation. Reading a resource does not activate a skill. ADAPT: compare supplied bytes locally; authentication, consent and actual client use remain separate checks.
+
+### 2026-12-29 — #126 Hyper-V dependencies
+
+[Get-VMHardDiskDrive](https://learn.microsoft.com/en-us/powershell/module/hyper-v/get-vmharddiskdrive) supports VM and checkpoint attachments, [Get-VMSnapshot](https://learn.microsoft.com/en-us/powershell/module/hyper-v/get-vmsnapshot) reports checkpoints, and [Get-VHD](https://learn.microsoft.com/en-us/powershell/module/hyper-v/get-vhd) reports disk metadata on an accessible host. [Microsoft guidance](https://learn.microsoft.com/en-us/troubleshoot/windows-server/virtualization/hyper-v-snapshots-checkpoints-differencing-disks) describes differencing chains and shared-storage access limits. ADAPT: review supplied graphs and retain ancestors transitively. External consumers and unregistered configurations require independent observation. Disk merges and deletion remain unauthorized.

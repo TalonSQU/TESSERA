@@ -279,3 +279,7 @@ ADAPT: использовать проектную политику каждог
 ### 29.12.2026 — #140 Skills over MCP
 
 [Спецификация](https://modelcontextprotocol.io/extensions/skills/overview) требует привязки URI к исходному серверу, проверки размера и SHA-256, frontmatter и полного манифеста до активации. Чтение ресурса не активирует навык. ADAPT: локальная сверка предоставленных байтов; аутентификация, согласие и реальный клиент остаются отдельными проверками.
+
+### 29.12.2026 — #126 зависимости Hyper-V
+
+[Get-VMHardDiskDrive](https://learn.microsoft.com/en-us/powershell/module/hyper-v/get-vmharddiskdrive) поддерживает подключения VM и checkpoint, [Get-VMSnapshot](https://learn.microsoft.com/en-us/powershell/module/hyper-v/get-vmsnapshot) сообщает о контрольных точках, [Get-VHD](https://learn.microsoft.com/en-us/powershell/module/hyper-v/get-vhd) показывает метаданные диска на доступном хосте. [Руководство Microsoft](https://learn.microsoft.com/en-us/troubleshoot/windows-server/virtualization/hyper-v-snapshots-checkpoints-differencing-disks) описывает цепочки differencing и ограничения доступа к shared storage. ADAPT: проверять переданный граф и транзитивно сохранять родителей. Полнота внешних потребителей и незарегистрированных конфигураций требует независимого наблюдения. Слияние и удаление дисков не разрешены.
