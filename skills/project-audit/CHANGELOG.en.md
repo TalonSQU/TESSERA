@@ -1,5 +1,9 @@
 # Project Audit changelog
 
+## 0.0.23
+
+- Fixed reconciliation of excluded nested Git checkouts with inventory.
+
 ## 0.0.22
 
 - Added optional exclusion of nested Git checkouts with explicit inventory boundaries.

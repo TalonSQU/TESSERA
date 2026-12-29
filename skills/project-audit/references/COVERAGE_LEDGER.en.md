@@ -26,3 +26,5 @@ Keep the input list private: paths and evidence may be confidential. Establish c
 `python scripts/verify_coverage_bytes.py` reads JSON `{ledger, contents}`. `ledger` follows the contract above, and `contents` contains `{path, base64}` records only for CONTENT_REVIEW and BINARY_REVIEW. It checks exact paths, lengths and SHA-256. Limits are 16 MiB of input JSON, 1 MiB per file and 8 MiB of decoded data in total. Output excludes contents and paths. Supply authorized data only.
 
 Exit 0 means BYTES_MATCH for all declared content reviews with a complete inventory and ledger. Exit 1 means incomplete data or no declared content reviews. Exit 2 means invalid input or mismatch. Matching bytes do not establish provenance, semantic review or audit completion. The script does not read project files or access the network.
+
+Inventory with `--exclude-nested-git` counts `NESTED_GIT_EXCLUSION` as an excluded subtree, alongside `DEFAULT_EXCLUSION`. Its contents are not counted as reviewed.

@@ -1,5 +1,9 @@
 # TESSERA changelog
 
+## 0.2.71
+
+- Fixed Project Audit reconciliation of excluded nested Git checkouts (#160).
+
 ## 0.2.70
 
 - Recorded an isolated Linux Codex CLI catalog discovery check (#280).

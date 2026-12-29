@@ -79,7 +79,7 @@ def reconcile(data):
         fields(gap, {"path", "reason"})
         require((gap["path"] == "." or path_valid(gap["path"]))
                 and type(gap["reason"]) is str and bool(gap["reason"]), "GAP_INVALID")
-        excluded += int(gap["reason"] == "DEFAULT_EXCLUSION")
+        excluded += int(gap["reason"] in ("DEFAULT_EXCLUSION", "NESTED_GIT_EXCLUSION"))
     unresolved = len(gaps) - excluded
     expected = {"regular_files": len(indexed), "regular_file_bytes": sum(indexed.values()),
                 "excluded_subtrees": excluded, "unresolved_gaps": unresolved}
