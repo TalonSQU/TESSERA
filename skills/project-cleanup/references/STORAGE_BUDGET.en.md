@@ -22,3 +22,9 @@ Check Hyper-V availability and permissions separately. [Get-VMHardDiskDrive](htt
 `review_staging_budget(free_bytes, reserve_bytes, additional_peak_bytes)` compares observed free space with the reserve and estimated additional peak from the current point. Before staging, account for simultaneous archive, restored data, temporary files and recovery checks. During work, measure free space again and estimate only the remaining additional allocation. UNKNOWN and INSUFFICIENT require stopping before the next allocation. ESTIMATED_FIT remains an estimate. Sparse files, quotas and concurrent activity can change the actual peak. The function neither reserves space nor authorizes writes.
 
 `space_observation(logical_bytes, allocated_bytes, free_before, free_after)` keeps logical and allocated bytes separate from the observed free-space delta. Unknown values remain null. The delta can be negative and does not establish causality. Reclaimable bytes remain unknown.
+
+## Producer run markers
+
+`scripts/producer_run.py create --root <directory> --owner <id> --producer <id>` creates a unique directory with owner.json, stdout.log and stderr.log. The `--disposable` option explicitly records owner intent. Use a selected private ordinary directory without concurrent path replacement. Redirect producer output into the new files without overwriting unrelated data.
+
+After completion, the producer may call `complete` with the same root, owner, producer and `--run-id`. This creates completed.json without overwriting. Partial artifacts remain on failure. Markers are provider assertions. They do not prove process inactivity, ownership, recovery completeness or deletion authority. Check those facts and the retention policy separately. There is no automatic cleanup.
