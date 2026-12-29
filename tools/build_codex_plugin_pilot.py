@@ -7,6 +7,8 @@ import hashlib
 import hmac
 import io
 import json
+import os
+import stat
 import pathlib
 import re
 import sys
@@ -76,6 +78,62 @@ def prepare(*, archive: pathlib.Path, version: str, source_commit: str,
     return files, receipt
 
 
+def redirected(info: os.stat_result) -> bool:
+    return stat.S_ISLNK(info.st_mode) or bool(
+        getattr(info, "st_file_attributes", 0) & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400))
+
+
+def compare_existing(output: pathlib.Path, files: dict[str, bytes],
+                     receipt: dict[str, object]) -> dict[str, object]:
+    """Read-only comparison of a generated pilot source directory, never a cache update."""
+    output = pathlib.Path(os.path.abspath(output))
+    for ancestor in reversed((output, *output.parents)):
+        info = ancestor.lstat()
+        if redirected(info) or not stat.S_ISDIR(info.st_mode):
+            raise ValueError("PILOT_OUTPUT_INVALID")
+    expected = {**files, "PILOT-RECEIPT.json": json_bytes(receipt)}
+    directories = {""}
+    for name in expected:
+        parent = pathlib.PurePosixPath(name).parent
+        while str(parent) != ".":
+            directories.add(str(parent))
+            parent = parent.parent
+    seen = set()
+    changed = unexpected = invalid = visited = 0
+    pending = [("", output)]
+    while pending:
+        prefix, directory = pending.pop()
+        with os.scandir(directory) as entries:
+            for entry in entries:
+                visited += 1
+                if visited > len(expected) + len(directories) + 128:
+                    raise ValueError("PILOT_SCAN_LIMIT")
+                name = prefix + entry.name
+                path = pathlib.Path(entry.path)
+                if redirected(entry.stat(follow_symlinks=False)):
+                    invalid += 1
+                elif entry.is_dir(follow_symlinks=False):
+                    if name in directories:
+                        pending.append((name + "/", path))
+                    else:
+                        unexpected += 1
+                elif name not in expected:
+                    unexpected += 1
+                elif not entry.is_file(follow_symlinks=False):
+                    invalid += 1
+                else:
+                    seen.add(name)
+                    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0) | getattr(os, "O_NONBLOCK", 0)
+                    with os.fdopen(os.open(path, flags), "rb") as stream:
+                        if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+                            invalid += 1
+                        elif stream.read(len(expected[name]) + 1) != expected[name]:
+                            changed += 1
+    missing = len(set(expected) - seen)
+    return {"mode": "CHECK_EXISTING", "result": "MATCH" if not (changed or unexpected or invalid or missing) else "DIFFERENT",
+            "changed": changed, "unexpected": unexpected, "invalid": invalid, "missing": missing}
+
+
 def build(*, output: pathlib.Path, **inputs) -> dict[str, object]:
     files, receipt = prepare(**inputs)
     output = pathlib.Path(output)
@@ -100,11 +158,18 @@ def main() -> int:
     parser.add_argument("--source-commit", required=True)
     parser.add_argument("--archive-sha256", required=True)
     parser.add_argument("--output", required=True, type=pathlib.Path)
-    parser.add_argument("--apply", action="store_true", help="Create a new pilot directory")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--apply", action="store_true", help="Create a new pilot directory")
+    mode.add_argument("--check-existing", action="store_true", help="Compare an existing pilot source without writing")
     args = parser.parse_args()
     inputs = dict(archive=args.archive, version=args.version, source_commit=args.source_commit,
                   archive_sha256=args.archive_sha256)
     try:
+        if args.check_existing:
+            files, receipt = prepare(**inputs)
+            result = compare_existing(args.output, files, receipt)
+            print(json.dumps(result, sort_keys=True))
+            return 0 if result["result"] == "MATCH" else 2
         if args.output.exists() or args.output.is_symlink() or not args.output.parent.is_dir():
             raise ValueError("PILOT_OUTPUT_INVALID")
         if args.apply:

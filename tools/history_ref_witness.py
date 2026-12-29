@@ -177,6 +177,11 @@ def main():
         # CI passes the JSON as one environment value, below Linux's per-string limit.
         history.require(len(raw.encode("ascii")) <= MAX_SNAPSHOT_BYTES, "HISTORY_SNAPSHOT_LIMIT")
         print(raw)
+    except history.InstallCheckError as exc:
+        code = str(exc)
+        allowed = {"HISTORY_BLOB_SIZE_LIMIT", "HISTORY_TOTAL_BYTES_LIMIT", "HISTORY_BLOB_COUNT_LIMIT"}
+        print("BLOCKED: " + (code if code in allowed else "HISTORY_SNAPSHOT_FAILED"), file=sys.stderr)
+        return 1
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError):
         print("BLOCKED: HISTORY_SNAPSHOT_FAILED", file=sys.stderr)
         return 1

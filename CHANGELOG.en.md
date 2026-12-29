@@ -1,5 +1,12 @@
 # TESSERA changelog
 
+## 0.2.70
+
+- Recorded an isolated Linux Codex CLI catalog discovery check (#280).
+- Raised the bounded Gitleaks history budget to 160 MiB after the 128 MiB limit was exceeded; scan coverage and time limits remain unchanged (#165).
+- Distinguished Gitleaks history budget failures without changing limits (#165).
+- Added a read-only preservation check for Codex pilot sources (#280).
+
 ## 0.2.69
 
 - Added scoped inventory of nested Git checkouts in Project Audit (#160, #183).

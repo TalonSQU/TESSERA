@@ -65,7 +65,7 @@ class PathRuleTests(unittest.TestCase):
         # The observed integration failure had 2566 distinct reachable blobs.
         ids = [f"{i:040x}" for i in range(h.MAX_BLOBS + 6)]
         raw = "".join(f"{oid} blob 1\n" for oid in ids).encode("ascii")
-        with self.assertRaisesRegex(p.InstallCheckError, "HISTORY_LIMIT_EXCEEDED"):
+        with self.assertRaisesRegex(p.InstallCheckError, "HISTORY_BLOB_COUNT_LIMIT"):
             h.blob_metadata(raw, set(ids))
 
         def bounded(repo, env, *, max_blobs):
@@ -85,7 +85,7 @@ class PathRuleTests(unittest.TestCase):
             return h.blob_metadata(raw, set(ids), max_blobs=max_blobs)
 
         with patch.object(p, "history_inventory", side_effect=bounded):
-            with self.assertRaisesRegex(p.InstallCheckError, "HISTORY_LIMIT_EXCEEDED"):
+            with self.assertRaisesRegex(p.InstallCheckError, "HISTORY_BLOB_COUNT_LIMIT"):
                 p.path_history_inventory(pathlib.Path("fixture"), {})
         commit = "b" * 40
         trees = "".join(f"100644 blob {oid}\t{i}.yml\0"

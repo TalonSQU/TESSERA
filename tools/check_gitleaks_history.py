@@ -25,7 +25,7 @@ MAX_BLOBS = 2560
 SHARD_COUNT = 2
 SHARDED_MAX_BLOBS = 2 * MAX_BLOBS  # Preserve the accepted global limit for every partition count.
 SUPPORTED_SHARD_COUNTS = (2, 4)
-MAX_TOTAL = 128 * 1024 * 1024
+MAX_TOTAL = 160 * 1024 * 1024  # Bounded history inventory; all reachable blobs remain scanned.
 HOST_BATCH_COUNT = 32
 HOST_BATCH_BYTES = 4 * 1024 * 1024
 MAX_SECONDS = 660  # 11 min host budget; container deadline 840 s, job limit 28 min.
@@ -58,8 +58,9 @@ def blob_metadata(raw, expected, *, max_blobs=MAX_BLOBS):
         if kind == "blob":
             size = int(length)
             total += size
-            require(size <= MAX_FILE and total <= MAX_TOTAL and len(result) < max_blobs,
-                    "HISTORY_LIMIT_EXCEEDED")
+            require(size <= MAX_FILE, "HISTORY_BLOB_SIZE_LIMIT")
+            require(total <= MAX_TOTAL, "HISTORY_TOTAL_BYTES_LIMIT")
+            require(len(result) < max_blobs, "HISTORY_BLOB_COUNT_LIMIT")
             result[oid] = size
     require(seen == expected and result, "HISTORY_OBJECT_COVERAGE_MISMATCH")
     return result
