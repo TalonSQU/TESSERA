@@ -1,5 +1,9 @@
 # TESSERA changelog
 
+## 0.2.70
+
+- Added a read-only preservation check for Codex pilot sources (#280).
+
 ## 0.2.69
 
 - Added scoped inventory of nested Git checkouts in Project Audit (#160, #183).

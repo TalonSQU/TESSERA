@@ -61,6 +61,48 @@ class PilotTests(unittest.TestCase):
             self.build()
         self.assertEqual(marker.read_text(encoding="utf-8"), "keep")
 
+    def compare(self):
+        files, receipt = pilot.prepare(archive=self.archive, version="0.0.14",
+                                       source_commit=self.sha, archive_sha256=self.digest)
+        return pilot.compare_existing(self.output, files, receipt)
+
+    def test_existing_comparison_preserves_local_changes(self):
+        self.build()
+        self.assertEqual(self.compare()["result"], "MATCH")
+        marker = self.output / "plugins/tessera/skills/example/SKILL.md"
+        marker.write_bytes(b"local edit")
+        (self.output / "extra.txt").write_bytes(b"private")
+        result = self.compare()
+        self.assertEqual((result["result"], result["changed"], result["unexpected"]),
+                         ("DIFFERENT", 1, 1))
+        self.assertEqual(marker.read_bytes(), b"local edit")
+        marker.unlink()
+        self.assertEqual(self.compare()["missing"], 1)
+
+    def test_existing_comparison_rejects_symlink(self):
+        self.build()
+        marker = self.output / "plugins/tessera/skills/example/SKILL.md"
+        marker.unlink()
+        try:
+            marker.symlink_to(self.archive)
+        except OSError:
+            self.skipTest("symlinks unavailable")
+        result = self.compare()
+        self.assertEqual(result["invalid"], 1)
+        self.assertEqual(result["result"], "DIFFERENT")
+
+    def test_check_existing_cli_returns_difference_without_writing(self):
+        self.build()
+        (self.output / "extra.txt").write_bytes(b"keep")
+        run = subprocess.run(
+            [sys.executable, "-B", str(ROOT / "tools/build_codex_plugin_pilot.py"),
+             "--archive", str(self.archive), "--version", "0.0.14",
+             "--source-commit", self.sha, "--archive-sha256", self.digest,
+             "--output", str(self.output), "--check-existing"], capture_output=True, text=True)
+        self.assertEqual(run.returncode, 2)
+        self.assertEqual(json.loads(run.stdout)["unexpected"], 1)
+        self.assertEqual((self.output / "extra.txt").read_bytes(), b"keep")
+
     def test_cli_previews_without_creating_output(self):
         run = subprocess.run(
             [sys.executable, "-B", str(ROOT / "tools/build_codex_plugin_pilot.py"),
