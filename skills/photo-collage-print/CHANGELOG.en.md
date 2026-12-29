@@ -2,6 +2,10 @@
 
 [**Русский — original**](CHANGELOG.md) | [English — translation](CHANGELOG.en.md)
 
+## 0.0.12
+
+- Added bleed, CMYK TIFF, PDF geometry and print handoff checks.
+
 ## 0.0.11
 
 - Added source snapshot verification, RGB ICC and seven-photo pixel checks.
