@@ -15,11 +15,13 @@ def classify(status, headers):
         return result
     allowed = {"x-ratelimit-remaining": "remaining", "x-ratelimit-reset": "reset",
                "x-ratelimit-resource": "resource",
+               "x-ratelimit-limit": "limit", "x-ratelimit-used": "used",
                "retry-after": "retry_after"}
     seen = set()
     counters = {}
     resource_seen = False
     resource = None
+    extras = {}
     for pair in headers:
         if type(pair) not in (list, tuple) or len(pair) != 2:
             return result
@@ -33,6 +35,11 @@ def classify(status, headers):
             resource = value if not resource_seen and type(value) is str and value in RATE_RESOURCES else None
             resource_seen = True
             continue
+        if key in ("limit", "used"):
+            # Optional observations must not change the existing failure classification.
+            valid = type(value) is str and re.fullmatch(r"[0-9]{1,10}", value)
+            extras[key] = int(value) if key not in extras and valid else None
+            continue
         if key in seen or type(value) is not str:
             return result
         if not re.fullmatch(r"[0-9]{1,10}", value):
@@ -40,6 +47,7 @@ def classify(status, headers):
         seen.add(key)
         counters[key] = int(value)
     result.update(counters)
+    result.update({key: value for key, value in extras.items() if value is not None})
     if resource is not None:
         result["resource"] = resource
     if counters.get("remaining") == 0:

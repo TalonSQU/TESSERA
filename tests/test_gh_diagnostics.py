@@ -187,6 +187,45 @@ class GhDiagnosticTests(unittest.TestCase):
                          {"status": 403, "endpoint": "BLOB", "classification": "PRIMARY_LIMIT_REPORTED",
                           "retry_authorized": False, "remaining": 0, "resource": "core"})
 
+    def test_failed_response_counters_are_header_only_and_bounded(self):
+        for status in (403, 429):
+            run = self.result(f"gh: private (HTTP {status})")
+            run.stdout = (f"HTTP/2 {status}\r\n".encode() +
+                          b"X-RateLimit-Remaining: 0\r\nX-RateLimit-Limit: 5000\r\n"
+                          b"X-RateLimit-Used: 5000\r\nX-RateLimit-Resource: core\r\n\r\n"
+                          b"X-RateLimit-Limit: 9999\r\nX-RateLimit-Used: private\r\n")
+            output = io.StringIO()
+            with mock.patch.object(c.subprocess, "run", return_value=run), contextlib.redirect_stderr(output):
+                with self.assertRaises(c.CatalogError):
+                    c.gh_transport(pathlib.Path(sys.executable).absolute())("git/blobs/" + "a" * 40)
+            result = json.loads(output.getvalue().removeprefix("GH_HTTP_DIAGNOSTIC: "))
+            self.assertEqual((result['limit'], result['used']), (5000, 5000))
+            self.assertEqual(result['classification'], 'PRIMARY_LIMIT_REPORTED')
+            self.assertNotIn('private', output.getvalue())
+            self.assertFalse(result['retry_authorized'])
+
+    def test_optional_rate_counters_reject_invalid_or_duplicate_values(self):
+        from tools.catalog_http_diagnostics import classify
+        for extras in ([("X-RateLimit-Limit", "private"), ("X-RateLimit-Used", "12345678901")],
+                       [("X-RateLimit-Limit", "5000"), ("x-ratelimit-limit", "5000"),
+                        ("X-RateLimit-Used", "3"), ("x-ratelimit-used", "4")]):
+            result = classify(403, [("X-RateLimit-Remaining", "0"), *extras])
+            self.assertEqual(result, {"classification": "PRIMARY_LIMIT_REPORTED",
+                                      "retry_authorized": False, "remaining": 0})
+
+    def test_rate_counters_in_response_body_are_never_observed(self):
+        run = self.result("gh: private (HTTP 429)")
+        run.stdout = (b"HTTP/2 429\r\nX-RateLimit-Remaining: 3\r\n\r\n"
+                      b"X-RateLimit-Limit: 5000\r\nX-RateLimit-Used: 4997\r\n")
+        output = io.StringIO()
+        with mock.patch.object(c.subprocess, "run", return_value=run), contextlib.redirect_stderr(output):
+            with self.assertRaises(c.CatalogError):
+                c.gh_transport(pathlib.Path(sys.executable).absolute())("git/blobs/" + "a" * 40)
+        result = json.loads(output.getvalue().removeprefix("GH_HTTP_DIAGNOSTIC: "))
+        self.assertNotIn('limit', result)
+        self.assertNotIn('used', result)
+        self.assertEqual(result['classification'], 'RATE_LIMIT_REPORTED')
+
     def test_rate_resource_is_allowlisted_and_unambiguous(self):
         from tools.catalog_http_diagnostics import classify
         for resource in ("core", "search", "graphql", "code_search"):

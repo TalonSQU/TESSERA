@@ -94,3 +94,7 @@ On captured projections of real run 52271581649 for 90f5a9ba290d9a73524848c8432e
 ### Cancelling obsolete PR runs
 
 The workflow cancels the previous run only for the same PR number. Push and manual runs use a unique run_id group and are not cancelled. Static validation pins the group and condition. Actual queue behavior requires GitHub CI. [GitHub documentation](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency).
+The nvidia_sharded candidate replaces integrated_nvidia_checks with two required
+jobs, integrated_nvidia_shard_0 and integrated_nvidia_shard_1. All other jobs
+and historical profiles remain. Check the provisional 0.2.51 boundary against
+the actual integration version.

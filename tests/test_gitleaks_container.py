@@ -95,6 +95,18 @@ class FrameTests(unittest.TestCase):
             c.scan_records(None, None, {}, [(0, b"a")], time.monotonic() - c.SCAN_SECONDS - 1)
         scan.assert_not_called()
 
+    def test_scan_budget_allows_slow_bounded_content_scan(self):
+        with mock.patch.object(c, "scan", return_value=(collections.Counter(), b"", b"")) as scan:
+            self.assertEqual(c.scan_records(None, None, {}, [(0, b"a")], time.monotonic() - 241), {})
+        scan.assert_called_once()
+
+    def test_container_deadlines_remain_bounded_and_nested(self):
+        import inspect
+        outer = inspect.signature(c.run_records).parameters["timeout"].default
+        self.assertEqual(c.SCAN_SECONDS, 360)
+        self.assertEqual(outer, 420)
+        self.assertGreaterEqual(outer - c.SCAN_SECONDS, 60)
+
 
 if __name__ == "__main__":
     unittest.main()

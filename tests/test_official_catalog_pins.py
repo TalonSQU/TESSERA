@@ -130,6 +130,12 @@ class CatalogLockTests(unittest.TestCase):
         self.assertNotIn("blob_error", context)
         self.assertNotIn("private", json.dumps(context))
 
+    def test_discovery_context_is_bounded(self):
+        result = subprocess.CompletedProcess([], 1, stderr='failed to install skill "alpha": could not fetch repository tree: private')
+        context = install_failure_context("CURRENT_CATALOG", {"id": "project-audit"}, result)
+        self.assertEqual(context["discovery_kind"], "REPOSITORY_TREE")
+        self.assertNotIn("private", json.dumps(context))
+
     def test_exact_lock_and_wrong_pin(self):
         row = {"id": "alpha", "path": "skills/alpha", "tree": "a" * 40,
                "ref": "refs/tags/alpha/v0.0.1"}

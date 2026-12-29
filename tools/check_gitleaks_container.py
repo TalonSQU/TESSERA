@@ -29,7 +29,8 @@ MODULES = ("check_gitleaks_container.py", "gitleaks_frame.py", "check_docker_pre
            "check_nvidia_tier1.py", "check_official_local_install.py")
 LIMIT = 1024 * 1024
 WORKERS = 2
-SCAN_SECONDS = 240
+SCAN_SECONDS = 360
+CONTAINER_TIMEOUT = 420  # Allow startup, fixtures and the final bounded scan window.
 
 
 def binary_ok(cli):
@@ -153,7 +154,7 @@ def modules_for(mode):
         "history_ref_witness.py")
 
 
-def run_records(cli, records, timeout=300, *, mode="content"):
+def run_records(cli, records, timeout=CONTAINER_TIMEOUT, *, mode="content"):
     modules = modules_for(mode)
     with tempfile.TemporaryDirectory(prefix="tessera-isolated-") as folder:
         home = pathlib.Path(folder)

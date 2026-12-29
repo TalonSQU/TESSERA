@@ -131,6 +131,19 @@ def install_failure_context(fixture, row, result):
                "failure": failure, "blob_kind": kind}
     if blob_error is not None:
         context["blob_error"] = blob_error
+    if failure.endswith("_PHASE_REPORTED_DISCOVERY"):
+        reports = set()
+        if isinstance(stderr, str) and len(stderr) <= 65536:
+            for line in stderr.splitlines():
+                line = line.removeprefix("gh: ")
+                nested = re.fullmatch(r'failed to install skill "[^"\r\n]{1,256}": (.+)', line)
+                if nested:
+                    line = nested[1]
+                for prefix, category in (("could not fetch repository tree:", "REPOSITORY_TREE"),
+                                         ("could not read skill directory:", "SKILL_DIRECTORY")):
+                    if line.startswith(prefix):
+                        reports.add(category)
+        context["discovery_kind"] = next(iter(reports)) if len(reports) == 1 else "UNCLASSIFIED"
     return context
 
 

@@ -15,6 +15,16 @@ WORKFLOW = (ROOT / ".github" / "workflows" / "validate.yml").read_text(encoding=
 
 
 class WorkflowSecurityTests(unittest.TestCase):
+    def test_semgrep_requirements_download_retries_without_weakening_pins(self):
+        line = next(line for line in WORKFLOW.splitlines()
+                    if 'raw.githubusercontent.com/NVIDIA/SkillEvaluator/' in line
+                    and '/ci/requirements/semgrep.txt' in line)
+        self.assertIn('--retry 3 --retry-max-time 90 --connect-timeout 10', line)
+        self.assertIn("--proto '=https' --proto-redir '=https'", line)
+        self.assertIn('--max-time 60', line)
+        changed = WORKFLOW.replace(line, line.replace('--retry 3 ', ''), 1)
+        self.assertTrue(module.validate_workflow(changed))
+
     def test_permissions_cannot_be_expanded(self):
         for changed in (
                 WORKFLOW.replace("  contents: read\n", "  contents: read\n  id-token: write\n", 1),
@@ -61,13 +71,13 @@ class WorkflowSecurityTests(unittest.TestCase):
 
     def test_parallel_gate_requires_all_jobs(self):
         for old, new in (
-                ("needs: [catalog_checks, skillspector_checks, integrated_nvidia_checks, history_checks, source_secret_checks, windows_skill_checks, windows_unit_checks]", "needs: [catalog_checks, history_checks, source_secret_checks]"),
+                ("needs: [catalog_checks, skillspector_checks, integrated_nvidia_shard_0, integrated_nvidia_shard_1, history_checks, source_secret_checks, windows_skill_checks, windows_unit_checks]", "needs: [catalog_checks, history_checks, source_secret_checks]"),
                 ("if: ${{ always() }}", "if: ${{ success() }}"),
                 ('test "$HISTORY_RESULT" = success', 'echo ignored'),
                 ('test "$SOURCE_RESULT" = success', 'echo ignored'),
                 ('test "$WINDOWS_RESULT" = success', 'echo ignored'),
-                ('test "$NVIDIA_RESULT" = success', 'echo ignored'),
-                ("NVIDIA_RESULT: ${{ needs.integrated_nvidia_checks.result }}", "NVIDIA_RESULT: success"),
+                ('test "$NVIDIA_0_RESULT" = success', 'echo ignored'),
+                ("NVIDIA_0_RESULT: ${{ needs.integrated_nvidia_shard_0.result }}", "NVIDIA_0_RESULT: success"),
                 ("WINDOWS_RESULT: ${{ needs.windows_skill_checks.result }}", "WINDOWS_RESULT: success"),
                 ("HISTORY_RESULT: ${{ needs.history_checks.result }}", "HISTORY_RESULT: success")):
             changed = WORKFLOW.replace(old, new)
@@ -93,7 +103,7 @@ class WorkflowSecurityTests(unittest.TestCase):
         self.assertEqual(module.parallel_gate_errors(WORKFLOW.split("\n  tag_microversion:", 1)[0]), [])
         gate = WORKFLOW.split("\n  validate:\n", 1)[1].split("\n  tag_microversion:", 1)[0]
         script = textwrap.dedent(gate.split("        run: |\n", 1)[1])
-        names = ("CATALOG_RESULT", "SCANNER_RESULT", "NVIDIA_RESULT", "HISTORY_RESULT",
+        names = ("CATALOG_RESULT", "SCANNER_RESULT", "NVIDIA_0_RESULT", "NVIDIA_1_RESULT", "HISTORY_RESULT",
                  "SOURCE_RESULT", "WINDOWS_RESULT", "WINDOWS_UNIT_RESULT")
         success = dict.fromkeys(names, "success")
         result = subprocess.run(["bash", "-c", script], env={**os.environ, **success},
@@ -111,7 +121,7 @@ class WorkflowSecurityTests(unittest.TestCase):
                     self.assertNotEqual(result.returncode, 0)
 
     def test_integrated_nvidia_job_cannot_be_skipped_or_weakened(self):
-        for old, new in (("  integrated_nvidia_checks:\n", "  integrated_nvidia_checks:\n    if: false\n"),
+        for old, new in (("  integrated_nvidia_shard_0:\n", "  integrated_nvidia_shard_0:\n    if: false\n"),
                          ("tools/check_nvidia_full_tier1.py", "tools/omitted.py"),
                          ("--sp-packages", "--ignored-packages")):
             changed = WORKFLOW.replace(old, new, 1)

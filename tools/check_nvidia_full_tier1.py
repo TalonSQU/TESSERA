@@ -304,7 +304,17 @@ def skillspector_control(run, shim, temp):
     return {"clean": "PASS", "detection": "PASS", "source_preserved": "PASS", "reject_scope": "PASS"}
 
 
-def accept(repo, cli, skillspector, bandit, gitleaks, semgrep, semgrep_rules, bandit_packages, sp_packages):
+def nvidia_shard_skills(names, index):
+    """Partition the complete sorted inventory into two nonempty, disjoint parts."""
+    names = list(names)
+    require(type(index) is int and index in (0, 1) and len(names) >= 2
+            and all(isinstance(name, str) and NAME.fullmatch(name) for name in names)
+            and len(names) == len(set(names)), "FULL_TIER1_SHARD")
+    return sorted(names)[index::2]
+
+
+def accept(repo, cli, skillspector, bandit, gitleaks, semgrep, semgrep_rules, bandit_packages, sp_packages,
+           *, shard_index=None):
     repo = repo.resolve(strict=True)
     cli, skillspector, bandit, gitleaks, semgrep = map(executable, (cli, skillspector, bandit, gitleaks, semgrep))
     semgrep_rules = semgrep_rules.resolve(strict=True)
@@ -407,8 +417,14 @@ def accept(repo, cli, skillspector, bandit, gitleaks, semgrep, semgrep_rules, ba
         source = temp / "skills"
         snapshot_skills(original, source)
         require(tree_fingerprint(source) == before, "FULL_TIER1_SNAPSHOT")
+        skills = sorted(source.iterdir())
+        require(all(skill.is_dir() and not skill.is_symlink() and NAME.fullmatch(skill.name)
+                    and (skill / "SKILL.md").is_file() for skill in skills), "FULL_TIER1_SKILL")
+        if shard_index is not None:
+            selected = set(nvidia_shard_skills((skill.name for skill in skills), shard_index))
+            skills = [skill for skill in skills if skill.name in selected]
         results = {}
-        for skill in sorted(source.iterdir()):
+        for skill in skills:
             require(skill.is_dir() and not skill.is_symlink() and NAME.fullmatch(skill.name)
                     and (skill / "SKILL.md").is_file(), "FULL_TIER1_SKILL")
             # No third-party dependency resolution in this candidate. The actual
@@ -446,7 +462,8 @@ def accept(repo, cli, skillspector, bandit, gitleaks, semgrep, semgrep_rules, ba
             require(len([x for x in semgrep_receipts.iterdir()
                          if x.name.startswith(skill.name + "-")]) == 1,
                     "FULL_TIER1_SEMGREP_RECEIPT")
-        require(results and tree_fingerprint(source) == before
+        require(set(results) == {skill.name for skill in skills} and results
+                and tree_fingerprint(source) == before
                 and tree_fingerprint(original) == before, "FULL_TIER1_SOURCE_MUTATED")
         require(not (temp / "runtime" / "skillspector").exists()
                 and not (temp / "runtime" / "gitleaks").exists()
@@ -468,10 +485,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("repo", "cli", "skillspector", "bandit", "gitleaks", "semgrep", "semgrep-rules", "bandit-packages", "sp-packages"):
         parser.add_argument("--" + name, type=pathlib.Path, required=True)
+    parser.add_argument("--shard-index", type=int, choices=(0, 1))
     args = parser.parse_args()
     try:
         result = accept(args.repo, args.cli, args.skillspector, args.bandit, args.gitleaks,
-                        args.semgrep, args.semgrep_rules, args.bandit_packages, args.sp_packages)
+                        args.semgrep, args.semgrep_rules, args.bandit_packages, args.sp_packages,
+                        shard_index=args.shard_index)
     except (InstallCheckError, OSError, ValueError, UnicodeError, subprocess.SubprocessError) as exc:
         print("BLOCKED: " + (str(exc) if isinstance(exc, InstallCheckError)
                               else "FULL_TIER1_RUNTIME_FAILED"), file=sys.stderr)

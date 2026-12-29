@@ -94,3 +94,7 @@ python -m unittest discover -s skills/microversion-release/tests -v
 ### Отмена устаревших PR
 
 Workflow отменяет предыдущий запуск только для того же номера PR. Push и ручные запуски получают уникальную группу по run_id и не отменяются. Статическая проверка закрепляет группу и условие. Реальное поведение очереди требует GitHub CI. [Документация GitHub](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency).
+Кандидат nvidia_sharded заменяет integrated_nvidia_checks двумя обязательными
+заданиями integrated_nvidia_shard_0 и integrated_nvidia_shard_1. Остальные
+задания и исторические профили сохраняются. Предварительную границу 0.2.51
+необходимо сверить с фактической версией интеграции.
