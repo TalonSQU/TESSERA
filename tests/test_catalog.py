@@ -25,11 +25,37 @@ class CatalogTests(unittest.TestCase):
             folder = root / "skills" / "example"
             folder.mkdir(parents=True)
             (folder / "SKILL.md").write_text(
-                "---\nname: example\ndescription: Explains something.\n---\n\n# Example\n",
+                "---\nname: example\ndescription: Explains something.\nlicense: MIT\ncompatibility: Agent Skills\n---\n\n# Example\n",
                 encoding="utf-8",
             )
             (folder / "README.md").write_text("# Example\n", encoding="utf-8")
+            (folder / "LICENSE.txt").write_text("MIT License\n", encoding="utf-8")
             self.assertEqual(module.validate(root), [])
+
+    def test_missing_component_metadata(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = pathlib.Path(temp)
+            folder = root / "skills" / "example"
+            folder.mkdir(parents=True)
+            (folder / "SKILL.md").write_text(
+                "---\nname: example\ndescription: A test.\n---\n", encoding="utf-8")
+            (folder / "README.md").write_text("# Example\n", encoding="utf-8")
+            errors = module.validate(root)
+            self.assertTrue(any("license" in e for e in errors))
+            self.assertTrue(any("compatibility" in e for e in errors))
+            self.assertTrue(any("LICENSE.txt" in e for e in errors))
+
+    def test_duplicate_metadata_is_rejected(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = pathlib.Path(temp)
+            folder = root / "skills" / "example"
+            folder.mkdir(parents=True)
+            (folder / "SKILL.md").write_text(
+                "---\nname: example\ndescription: A test.\nlicense: MIT\nlicense: bad value\n"
+                "compatibility: Agent Skills\n---\n", encoding="utf-8")
+            (folder / "README.md").write_text("# Example\n", encoding="utf-8")
+            (folder / "LICENSE.txt").write_text("MIT License\n", encoding="utf-8")
+            self.assertTrue(any("license" in e for e in module.validate(root)))
 
     def test_name_mismatch(self):
         with tempfile.TemporaryDirectory() as temp:

@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.2.68
+
+- Added license and compatibility checks for catalog skills (#140).
+
 ## 0.2.67
 
 - Added native Claude Code skill entry-point validation (#140).
