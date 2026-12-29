@@ -9,3 +9,5 @@ Policy is a dictionary keyed by exact entry name. Each row contains `class` and 
 Example `evaluate(["go.mod"], {"go.mod": {"class": "REQUIRED_ROOT", "evidence": ["go module discovery"]}})`. Check nested modules, dynamic calls, CI, shortcuts and external consumers before deciding. Repeat after input changes. Preserve unique reports and update links and producer paths during any separately authorized move.
 
 The helper does not read disk or verify evidence, completeness, freshness or recoverability. It rejects ambiguous names and stale policy keys. No result authorizes mutation.
+
+`review_outputs(outputs, allowed)` compares supplied producer/path pairs with exact paths declared for each producer in project policy. Unknown paths, producers and collisions yield REVIEW. An explicitly justified root path may be included in policy. MATCH confirms only equality of supplied strings. Verify actual output, references and repeated workload separately. The helper performs no writes.

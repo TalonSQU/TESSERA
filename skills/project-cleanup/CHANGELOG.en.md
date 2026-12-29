@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.12
+
+- Added read-only checks for exact producer output paths and collisions (#126).
+
 ## 0.0.11
 
 - Added per-category logical byte and file count comparisons for comparable workloads (#126).
