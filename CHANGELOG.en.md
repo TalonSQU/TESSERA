@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.2.57
+
+- Added offline MCP resource byte verification against manifests (#140).
+
 ## 0.2.56
 
 - Added break-even volume and scenario comparison (#139).
