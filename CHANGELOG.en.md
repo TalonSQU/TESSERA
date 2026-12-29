@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.2.65
+
+- Added planning for composed profile restrictions (#140).
+
 ## 0.2.64
 
 - Added exact-pin skill dependency planning (#140).
