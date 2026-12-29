@@ -28,3 +28,11 @@ expected_sha256 — SHA-256 независимо сохранённого canoni
 Адресная Linux fixture: 12/12 тестовых методов PASS, Python 3.13.5, 4.740 с. Точные Git blobs исходника и тестов сверены (f2cc92b53d6ffc30e5b1e7b70fbe66054799ca9b и 8d23a2c961935a34ff6182baeaeab5014ba0f12b); dependency path_parts/PlanError воспроизведена в изолированном модуле из прочитанного PC02. Полный import оригинального PC02, Windows и CI ещё NOT_VERIFIED; настоящий backup не изменялся.
 
 Повторная адресная Linux fixture: 12/12 PASS, Python 3.13.5, 4.111 с. Все четыре полных Git blobs сверены: recovery_manifest.py f2cc92b53d6ffc30e5b1e7b70fbe66054799ca9b, test_recovery_manifest.py 8d23a2c961935a34ff6182baeaeab5014ba0f12b, cleanup_plan.py 4c8349456a95bfabc2d498ef68e71e0ff2f0b5f6, inventory.py 2059692d550fd4b380cae3e8fe24540bf5c9ffe0. Реальный импорт оригинальных PC02/PC01; без stub. Windows, полный каталоговый CI, клиентская активация и живое восстановление NOT_VERIFIED. Настоящие данные не изменялись.
+
+## Сравнение воспроизводимых кэшей
+
+`python -B scripts/cache_equivalence.py` читает JSON до 4 MiB из stdin. Схема 1 содержит `canonical` с полями `source_id` и `entries`, `canonical_sha256` (SHA-256 canonical JSON по правилам выше), `observed` (список записей), `observed_complete`, `observed_source_id` и `recovery_verified`. Идентификаторы источника — SHA-256. Pin и манифест канонического источника получают независимо от сравниваемого кэша.
+
+Запись содержит `path` и `type`. Для file обязательны `size` и `sha256`, для symlink/junction — `target`, для directory дополнительных полей нет. Пути и цели должны быть переносимыми относительными именами без переходов вверх. Цели не обходятся. Абсолютные цели, hardlinks и специальные типы требуют отдельной проверки. Лимиты 4096 записей и 65536 префиксов на список.
+
+SUPPLIED_EQUIVALENT означает совпадение предоставленных записей, заявленного источника и подтверждения восстановления. UNKNOWN, DIFFERENT и RECOVERY_UNVERIFIED требуют сохранения для проверки. Даже совпадение не доказывает происхождение, полноту живого наблюдения или разрешение удаления. Проверяй потребителей и актуальность перед любым действием.
