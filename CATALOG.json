@@ -77,8 +77,8 @@
     {
       "id": "project-cleanup",
       "path": "skills/project-cleanup",
-      "version": "0.0.9",
-      "ref": "refs/tags/project-cleanup/v0.0.9"
+      "version": "0.0.10",
+      "ref": "refs/tags/project-cleanup/v0.0.10"
     },
     {
       "id": "real-asset-composer",

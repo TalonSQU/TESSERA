@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.2.52
+
+- Added assessment of supplied project root policies to Project Cleanup (#126).
+
 ## 0.2.51
 
 - Split NVIDIA into two required checks, reduced repeated requests and improved CI diagnostics.
