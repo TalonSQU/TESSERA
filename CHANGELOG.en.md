@@ -4,6 +4,10 @@
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
+## 0.2.63
+
+- Added static MCP Skills manifest validation (#140).
+
 ## 0.2.62
 
 - Added filesystem refusal diagnostics to cleanup execution (#126).

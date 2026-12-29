@@ -291,3 +291,9 @@ The [specification](https://modelcontextprotocol.io/extensions/skills/overview) 
 ### 2026-12-29 — #126 access refusal and policy
 
 [PowerShell Execution Policies](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_execution_policies/) describes Group Policy precedence. [Closing and Deleting Files](https://learn.microsoft.com/en-us/windows/win32/fileio/closing-and-deleting-files) describes open-handle restrictions. ADAPT: record the available error category and stop on refusal. An absent visible process does not prove that no handle exists. Do not change policy, close other processes' handles or retry through an alternate route. The cause of a specific failure requires separate observation.
+
+### 29.12.2026 — #140 MCP Skills contract details
+
+The [official overview](https://modelcontextprotocol.org/extensions/skills/overview) marks SEP-2640 Final and notes that SDK and host support is still developing. The [specification](https://skills.extensions.modelcontextprotocol.io/specification/beta/skills) describes MCP revision 2026-07-28 or later. A server declares resources and io.modelcontextprotocol/skills and implements skills/list and skills/get. resources/directory/read requires directoryRead=true. Identity includes the server and URI. The complete resources list contains byte size and SHA-256 for each file, including SKILL.md, with limits of 512 entries and 16 MiB. The dynamic value provides no content verification.
+
+On read, compare size and digest to the held entry and compare frontmatter with the fetched SKILL.md. On mismatch, do not use the file, refresh the entry and revoke approval bound to the old set. A server digest establishes response consistency, while server trust requires separate verification. A local contract test for substitution and URI collisions is applicable to TESSERA. Specific client support remains NOT_VERIFIED until native testing. No persistent MCP server is required.

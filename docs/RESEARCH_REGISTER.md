@@ -291,3 +291,9 @@ ADAPT: использовать проектную политику каждог
 ### 29.12.2026 — #126 отказ доступа и политика
 
 [PowerShell Execution Policies](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_execution_policies/) описывает приоритет групповой политики. [Closing and Deleting Files](https://learn.microsoft.com/en-us/windows/win32/fileio/closing-and-deleting-files) отмечает ограничения открытых дескрипторов. ADAPT: при отказе фиксировать доступную категорию ошибки и прекращать операцию. Отсутствие видимого процесса не доказывает отсутствие дескриптора. Не менять политику, не закрывать чужие дескрипторы и не повторять операцию обходным способом. Причина конкретного отказа требует отдельного наблюдения.
+
+### 29.12.2026 — #140 уточнение контракта MCP Skills
+
+[Официальный обзор](https://modelcontextprotocol.org/extensions/skills/overview) отмечает SEP-2640 как Final и отдельно указывает, что поддержка SDK и хостов развивается. [Текст спецификации](https://skills.extensions.modelcontextprotocol.io/specification/beta/skills) описывает ревизию MCP 2026-07-28 или новее. Сервер объявляет resources и io.modelcontextprotocol/skills, реализует skills/list и skills/get; resources/directory/read доступен только при directoryRead=true. Идентичность включает сервер и URI. Полный список resources содержит размер и SHA-256 исходных байтов каждого файла, включая SKILL.md, с пределами 512 записей и 16 MiB. Значение dynamic не даёт проверки содержимого.
+
+При чтении сверяй размер и digest с удерживаемой записью, а frontmatter с прочитанным SKILL.md. При расхождении не используй файл, обнови запись и отзови согласие, привязанное к прежнему составу. Digest сервера подтверждает согласованность ответа, доверие к серверу требует отдельной проверки. Для TESSERA применим локальный контрактный тест подмены и коллизии URI; поддержка конкретного клиента остаётся NOT_VERIFIED до нативного испытания. Постоянный MCP-сервер не требуется.
