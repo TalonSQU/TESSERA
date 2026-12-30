@@ -103,7 +103,7 @@ class HistoryShardTests(unittest.TestCase):
         with self.assertRaises(h.InstallCheckError):
             a.aggregate(self.blobs, self.head, self.refs, receipts)
 
-    def test_four_shards_do_not_raise_global_limits(self):
+    def test_four_shards_cover_bounded_global_capacity(self):
         full = {f"{i:040x}": 1 for i in range(h.SHARDED_MAX_BLOBS)}
         self.assertEqual([len(h.partition(full, i, shard_count=4)) for i in range(4)],
                          [h.SHARDED_MAX_BLOBS // 4] * 4)
@@ -120,8 +120,11 @@ class HistoryShardTests(unittest.TestCase):
             h.blob_metadata(raw, set(blobs))
         full = h.blob_metadata(raw, set(blobs), max_blobs=h.SHARDED_MAX_BLOBS)
         self.assertEqual(full, blobs)
-        self.assertTrue(all(len(h.partition(full, i)) == h.MAX_BLOBS
+        legacy = dict(list(full.items())[:h.SHARD_COUNT * h.MAX_BLOBS])
+        self.assertTrue(all(len(h.partition(legacy, i)) == h.MAX_BLOBS
                             for i in range(h.SHARD_COUNT)))
+        with self.assertRaisesRegex(h.InstallCheckError, "SHARD_COUNT"):
+            h.partition(full, 0, shard_count=h.SHARD_COUNT)
         extra = {**blobs, "f" * 40: 1}
         with self.assertRaisesRegex(h.InstallCheckError, "SHARD_COUNT"):
             h.partition(extra, 0)

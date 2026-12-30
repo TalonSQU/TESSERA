@@ -2,6 +2,12 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.2.87
+
+- Raised the global blob count cap to four-shard capacity, retaining shard, byte and time limits (#165).
+
+- Added project creation plan fingerprint checks (#163).
+
 ## 0.2.86
 
 - Added adoption review preparation from Evidence Core reports (#166).

@@ -23,7 +23,7 @@ from check_official_local_install import InstallCheckError, fixture_env
 MAX_OBJECTS = 20000
 MAX_BLOBS = 2560
 SHARD_COUNT = 2
-SHARDED_MAX_BLOBS = 2 * MAX_BLOBS  # Preserve the accepted global limit for every partition count.
+SHARDED_MAX_BLOBS = 4 * MAX_BLOBS  # Four shards, each still bounded by MAX_BLOBS.
 SUPPORTED_SHARD_COUNTS = (2, 4)
 MAX_TOTAL = 160 * 1024 * 1024  # Bounded history inventory; all reachable blobs remain scanned.
 HOST_BATCH_COUNT = 32
