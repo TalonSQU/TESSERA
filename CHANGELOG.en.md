@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.2.104
+
+- Added freshness and declared-authority review to team planning (#162).
+
 ## 0.2.103
 
 - Added paired working-tree context plans for Skill Lift (#141).

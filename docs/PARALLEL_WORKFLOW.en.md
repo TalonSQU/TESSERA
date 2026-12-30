@@ -38,3 +38,16 @@ requires reconciliation. Exit 3 means RECONCILE and no next action is offered.
 Exit 2 means invalid input. A match is advisory and does not authenticate the
 checkpoint, reserve work or authorize execution. Reobserve before any action.
 Only the goal fingerprint is emitted. Keep secrets out of supplied records.
+
+## Freshness and declared authority
+
+The existing `tools/plan_team_work.py` accepts `--tasks <team.json>`.
+Add `--fingerprint` to print the input snapshot digest. For review pass
+`--review <review.json>` with schema_version=1, snapshot_sha256,
+observed_snapshot_sha256 and authorized (a list of task IDs). The second digest
+must come from a fresh observation of the task source. A mismatch blocks the
+proposal. Tasks without declared authority are not selected, and held scopes
+remain reserved in the plan. The planner uses declared assignments and
+read/write conflicts. Snapshot and authority authenticity remain NOT_VERIFIED.
+Reobserve the source and permissions before acting. No atomic reservation or
+execution authorization takes place.
