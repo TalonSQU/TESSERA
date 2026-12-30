@@ -47,6 +47,22 @@ def create_args(name, code, *args):
             "--entrypoint=/usr/local/bin/python3", IMAGE, "-I", "-c", code, *args]
 
 
+def pull_failure_category(raw):
+    """Classify bounded daemon text without exposing it or retrying."""
+    if len(raw) > 8192:
+        return "OUTPUT_LIMIT"
+    text = raw.decode("utf-8", errors="replace").casefold()
+    markers = (
+        ("RATE_REPORTED", ("toomanyrequests", "too many requests", "429 too many")),
+        ("AUTH_REPORTED", ("unauthorized", "authentication required", "access denied", "denied:")),
+        ("MANIFEST_REPORTED", ("manifest unknown", "no matching manifest", "manifest not found")),
+        ("TLS_REPORTED", ("x509:", "tls handshake")),
+        ("NETWORK_REPORTED", ("no such host", "i/o timeout", "connection reset",
+                              "connection refused", "network is unreachable", "context deadline exceeded")),
+    )
+    return next((code for code, patterns in markers if any(p in text for p in patterns)), "UNKNOWN")
+
+
 def invoke(args, home, timeout=30):
     env = {"PATH": "/usr/bin:/bin", "HOME": str(home), "LANG": "C", "LC_ALL": "C",
            "DOCKER_CONFIG": str(home / "docker-config")}
@@ -54,6 +70,10 @@ def invoke(args, home, timeout=30):
     with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
         result = subprocess.run([*DOCKER, *args], env=env, cwd=home, stdin=subprocess.DEVNULL,
                                 stdout=out, stderr=err, timeout=timeout, check=False)
+        if args and args[0] == "pull" and result.returncode != 0:
+            err.seek(0)
+            category = pull_failure_category(err.read(8193))
+            raise RuntimeError("DOCKER_PREFLIGHT_PULL_" + category)
         out.seek(0)
         data = out.read(8193)
         if len(data) > 8192:
@@ -124,7 +144,11 @@ if __name__ == "__main__":
         known = {"DOCKER_PREFLIGHT_OUTPUT_LIMIT", "DOCKER_PREFLIGHT_CONTROL_FAILED",
                  "DOCKER_PREFLIGHT_CREATE_FAILED", "DOCKER_PREFLIGHT_START_FAILED",
                  "DOCKER_PREFLIGHT_CLEANUP_FAILED", "DOCKER_PREFLIGHT_PULL_FAILED",
-                 "DOCKER_PREFLIGHT_RUNNER_SCOPE", "DOCKER_PREFLIGHT_HOST_MUTATED"}
+                 "DOCKER_PREFLIGHT_RUNNER_SCOPE", "DOCKER_PREFLIGHT_HOST_MUTATED",
+                 "DOCKER_PREFLIGHT_PULL_RATE_REPORTED", "DOCKER_PREFLIGHT_PULL_AUTH_REPORTED",
+                 "DOCKER_PREFLIGHT_PULL_MANIFEST_REPORTED", "DOCKER_PREFLIGHT_PULL_TLS_REPORTED",
+                 "DOCKER_PREFLIGHT_PULL_NETWORK_REPORTED", "DOCKER_PREFLIGHT_PULL_UNKNOWN",
+                 "DOCKER_PREFLIGHT_PULL_OUTPUT_LIMIT"}
         code = str(exc) if isinstance(exc, RuntimeError) and str(exc) in known else "DOCKER_PREFLIGHT_FAILED"
         print("BLOCKED: " + code, file=sys.stderr)
         sys.exit(1)
