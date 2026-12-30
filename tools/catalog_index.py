@@ -776,6 +776,9 @@ def gh_transport(executable, *, env=None, cwd=None, releases=False):
                                  stdin=subprocess.DEVNULL, capture_output=True,
                                  timeout=min(20, remaining), check=False, env=env, cwd=cwd)
         except subprocess.TimeoutExpired as exc:
+            print("GH_TRANSPORT_DIAGNOSTIC: " + json.dumps(
+                {"status": "PROCESS_TIMEOUT", "endpoint": endpoint_category(path),
+                 "retry_authorized": False}, sort_keys=True), file=sys.stderr)
             raise CatalogError("CATALOG_API_FAILED_TIMEOUT") from exc
         except OSError as exc:
             raise CatalogError("CATALOG_API_FAILED_PROCESS_UNAVAILABLE") from exc
