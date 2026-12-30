@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.3
+
+- Exposed scenario comparison and linear break-even through the CLI.
+
 ## 0.0.2
 
 - Added linear break-even volume and scenario currency and horizon checks.

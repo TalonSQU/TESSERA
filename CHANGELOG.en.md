@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.2.100
+
+- Exposed customer-value scenario and break-even calculations in the CLI (#139).
+
 ## 0.2.99
 
 - Added a Linux Chrome capture pilot with pinned Python dependencies (#164).

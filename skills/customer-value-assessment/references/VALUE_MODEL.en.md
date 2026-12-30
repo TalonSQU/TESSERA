@@ -33,3 +33,17 @@ Control: 12 months, 100 tasks/month, 480→60 min, 100 affected. 700 h/month, 84
 ## Basis
 
 [HM Treasury Green Book 2026](https://www.gov.uk/government/publications/the-green-book--2/the-green-book-2026) — separate monetary/nonmonetary appraisal, baseline, scenarios and sensitivity; [GAO-20-195G](https://www.gao.gov/products/gao-20-195g) — transparent life-cycle cost estimates. Adapt principles, not government rates or mandates; do not equate social CBA with private ROI. Reviewed 2026-12-17. Existing Deep Research, Quality Card and Skill Lift support evidence, not cash-flow calculation. #139 #183.
+
+## Comparing scenarios and break-even volume
+
+Use `--compare-scenarios` with a JSON object mapping scenario names to monthly
+documents. Currency, scale and horizon must match. Any incomplete scenario
+returns exit 1. Invalid input returns exit 2.
+
+Use `--linear-break-even` with
+`{"schema_version":1,"currency":"RUB","minor_unit_exponent":2,"fixed_cost_minor":101,"benefit_per_unit_minor":30,"cost_per_unit_minor":10}`.
+The example requires 6 units because the unit margin is 20 and the fixed cost
+is 101. This undiscounted linear model assumes constant per-unit amounts.
+Unknown inputs return exit 1. A nonpositive margin with positive fixed cost is
+UNREACHABLE. Zero fixed cost is reached at zero units, with no promise of
+positive margin at higher volume. The result grants no decision authority.
