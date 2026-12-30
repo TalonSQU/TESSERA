@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.3
+
+- Added preregistered research-plan validation.
+
 ## 0.0.2
 
 - DR05: reject exact duplicate locators and support an optional observation age policy. Authenticity and actual freshness remain unverified.

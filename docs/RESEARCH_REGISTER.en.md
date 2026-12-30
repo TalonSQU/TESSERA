@@ -355,3 +355,11 @@ limits incremental volume to the smaller of available capacity and evidenced
 or explicitly assumed demand. This is a one-period model assumption. It does
 not prove sales. Negative margins and unknown values are preserved. Do not
 automatically post the result to cash flows.
+
+### 31 December 2026 — research preregistration (#181)
+
+[PRISMA-P](https://www.prisma-statement.org/s/PRISMA-P-checklist.pdf) describes
+advance specification of eligibility and sources for systematic reviews.
+The #181 technical pilot adapts subquestions, assumptions, criteria and a stop
+rule within a bounded plan. It does not establish search completeness or
+PRISMA-P compliance.
