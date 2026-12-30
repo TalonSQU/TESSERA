@@ -14,7 +14,7 @@ import inventory
 
 def rebind(data):
     inv = data["inventory"]
-    witness = p.metadata_digest({key: inv[key] for key in p.PAYLOAD})
+    witness = p.metadata_digest(p.inventory_payload(inv))
     inv["metadata_sha256"] = data["inventory_sha256"] = witness
     return data
 
@@ -80,7 +80,8 @@ class LedgerTests(unittest.TestCase):
             (nested / ".git").write_text("gitdir: elsewhere", encoding="utf-8")
             (nested / "private.py").write_text("secret", encoding="utf-8")
             snapshot = inventory.inventory(root, exclude_nested_git=True)
-            data = rebind({"schema_version": 1, "inventory": snapshot, "reviews": []})
+            data = {"schema_version": 1, "inventory": snapshot,
+                    "inventory_sha256": snapshot["metadata_sha256"], "reviews": []}
             result = p.reconcile(data)
             self.assertEqual(result["excluded_subtrees"], 1)
             self.assertEqual(result["scoped_denominator"], 1)
@@ -88,6 +89,21 @@ class LedgerTests(unittest.TestCase):
             self.assertNotIn("private.py", json.dumps(result))
             snapshot["excluded_subtrees"] = 0
             with self.assertRaisesRegex(p.LedgerError, "INVENTORY_COUNTER_MISMATCH"):
+                p.reconcile(data)
+
+    def test_nested_exclusion_flag_is_bound_to_snapshot(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            snapshot = inventory.inventory(pathlib.Path(temporary), exclude_nested_git=True)
+            data = {"schema_version": 1, "inventory": snapshot,
+                    "inventory_sha256": snapshot["metadata_sha256"], "reviews": []}
+            self.assertEqual(p.reconcile(data)["scoped_denominator"], 0)
+            for value in (False, None, 1, "true"):
+                changed = copy.deepcopy(data)
+                changed["inventory"]["exclude_nested_git"] = value
+                with self.subTest(value=value), self.assertRaisesRegex(p.LedgerError, "INVENTORY_INVALID"):
+                    p.reconcile(changed)
+            del data["inventory"]["exclude_nested_git"]
+            with self.assertRaisesRegex(p.LedgerError, "SNAPSHOT_MISMATCH"):
                 p.reconcile(data)
 
     def test_snapshot_and_counters(self):

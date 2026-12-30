@@ -1,5 +1,9 @@
 # Project Audit changelog
 
+## 0.0.24
+
+- Bound the nested Git exclusion option to the inventory digest during reconciliation.
+
 ## 0.0.23
 
 - Fixed reconciliation of excluded nested Git checkouts with inventory.

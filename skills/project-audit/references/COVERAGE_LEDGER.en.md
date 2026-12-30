@@ -14,6 +14,8 @@ Input: schema_version=1, inventory — [Inventory Engine](INVENTORY.en.md) repor
 | EXCLUDED | PRIVATE / OUT_OF_SCOPE / POLICY | null |
 | NOT_VERIFIED | NOT_REVIEWED / TOOL_UNAVAILABLE / CHANGED / SIZE_LIMIT | null |
 
+When `exclude_nested_git` is present, it must be `true` and is included in the fingerprint. An absent flag retains the original inventory format.
+
 Content/binary review requires supplied nonzero SHA-256 digests of the reviewed bytes and associated evidence, not metadata or a commit SHA. The tool checks format and relations, not the bytes, source authenticity, review quality or execution. Duplicate/foreign paths, mismatched fingerprints and contradictory counters are blocked. Missing declarations count as NOT_VERIFIED. Output contains aggregate counts, input digests and missing-declaration ordinals (1-based in inventory.files), never the paths or evidence themselves.
 
 scoped_denominator is the supplied file count only for SCOPED_COMPLETE without unresolved gaps or pending directories; otherwise null. Excluded subtrees and individually excluded files are separate, never treated as reviewed. Do not compute a percentage for an unknown denominator or zero files. LEDGER_RECONCILED only means all supplied paths are classified, including EXCLUDED/NOT_VERIFIED. Exit 0 — declaration reconciliation in the declared complete scope, 1 — missing declarations or incomplete traversal, 2 — invalid input. No exit establishes actual audit acceptance.
