@@ -75,3 +75,14 @@ Declared identities are checked even without the flag. `DECLARED_MATCH`
 confirms agreement of declared values only. Verify screenshot provenance and
 the running application version separately using launch logs or independent
 evidence. The capture tool does not discover the application version.
+
+## Waiting for readiness
+
+HTML may load before data and handlers are ready. Pass
+`--ready-id screen-ready --ready-timeout-ms 5000` to wait for a visible HTML
+element ID before capture. IDs start with an ASCII letter and contain only
+letters, digits, hyphens or underscores, up to 64 characters. Timeout is
+100–15000 ms. A missing visible marker returns NOT_VERIFIED without a capture.
+Marker visibility does not prove a scenario succeeded. Verify the action separately.
+[Navigation and readiness](https://playwright.dev/python/docs/navigations) ·
+[Locator waiting](https://playwright.dev/python/docs/api/class-locator#locator-wait-for).

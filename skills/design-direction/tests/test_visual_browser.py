@@ -16,7 +16,7 @@ SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 class Fixture(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         body = ("<!doctype html><meta charset=utf-8><title>TESSERA catalog fixture</title>"
-                "<main><h1>Skill catalog</h1>" +
+                "<main><h1 id=screen-ready>Skill catalog</h1>" +
                 ("<button>Search</button>" if self.path == "/before" else
                  "<label>Search skills<input></label>") +
                 "<div style=\"height:1800px\">Lower section</div></main>"
@@ -54,7 +54,7 @@ class BrowserCaptureTests(unittest.TestCase):
                              "--url", f"http://127.0.0.1:{server.server_port}/{phase}",
                              "--output", str(output), "--state", "home-light",
                              "--width", "390", "--height", "844", "--theme", "light",
-                             "--browser-executable", os.environ["TESSERA_UI_BROWSER"]],
+                             "--ready-id", "screen-ready", "--browser-executable", os.environ["TESSERA_UI_BROWSER"]],
                             capture_output=True, text=True, timeout=60, check=False)
                         self.assertEqual(run.returncode, 0, run.stdout)
                         png = (output / "capture.png").read_bytes()
@@ -62,8 +62,21 @@ class BrowserCaptureTests(unittest.TestCase):
                         metadata = json.loads((output / "capture.json").read_text(encoding="utf-8"))
                         digest = hashlib.sha256(png).hexdigest()
                         self.assertEqual(metadata["artifact"]["sha256"], digest)
+                        self.assertEqual(metadata["ready_id"], "screen-ready")
                         self.assertGreaterEqual(metadata["activity"]["blocked_requests"], 1)
                         capture[phase] = {"path": phase + "/capture.png", "sha256": digest}
+                    missing = root / "missing"
+                    run = subprocess.run(
+                        [sys.executable, "-B", str(SCRIPTS / "ui_capture.py"),
+                         "--url", f"http://127.0.0.1:{server.server_port}/before",
+                         "--output", str(missing), "--state", "home-missing",
+                         "--width", "390", "--height", "844", "--theme", "light",
+                         "--ready-id", "absent", "--ready-timeout-ms", "200",
+                         "--browser-executable", os.environ["TESSERA_UI_BROWSER"]],
+                        capture_output=True, text=True, timeout=60, check=False)
+                    self.assertEqual(run.returncode, 2, run.stdout)
+                    self.assertEqual(json.loads(run.stdout)["status"], "NOT_VERIFIED")
+                    self.assertFalse(missing.exists())
                     full = root / "full"
                     run = subprocess.run(
                         [sys.executable, "-B", str(SCRIPTS / "ui_capture.py"),
