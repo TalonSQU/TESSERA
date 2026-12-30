@@ -337,3 +337,7 @@ authenticity or search completeness. No decision is executed.
 **Process inference.** Before development, record permitted sources, access terms and licenses, functional requirements without copying expression, handoff restrictions and independent decisions. Review patents, marks, contracts, confidentiality and attribution separately. Public access and independent implementation alone do not establish permission to use a result.
 
 **Limits.** This CR01 source review provides no legal opinion or component-specific jurisdiction assessment. CR02 needs an agreed contract with #140. CR03–CR09 remain on hold until then. Stop the handoff and seek qualified review when rights are unclear. Verify technical isolation and authorship separately.
+
+### 30 December 2026 — limits of GitHub quota observations (#165, #176)
+
+[GitHub documentation](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api) states that different processing regions can report different remaining quotas within the same window. This may explain a discrepancy, but does not establish the cause of a specific failure. In [CI 52812744719](https://github.com/TalonSQU/TESSERA/actions/runs/52812744719), a REF failure reported 0/5000 and reset 18:36:30 UTC. A separate later probe reported 4562/5000. Only HTTP_403 was retained for the second tag lookup failure. The first response headers govern waiting. Do not infer the second classification from a neighboring request. Record the rerun outcome separately.
