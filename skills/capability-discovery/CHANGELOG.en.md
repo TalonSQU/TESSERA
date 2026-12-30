@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.2
+
+- Added binding checks for completed adoption registers.
+
 ## 0.0.1 — Added capability discovery and adoption foundation
 
 - CD01–CD07: portable workflow and an empty Evidence Core template for two stages. 9/9 targeted Linux tests and 6/6 composition cases PASS; full CI, Windows, actual external experiment, CD08 and native unverified. #166 #183.
