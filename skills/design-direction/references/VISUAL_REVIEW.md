@@ -90,3 +90,12 @@ python -B scripts/visual_review.py --scope expected.json --evidence evidence.jso
 Видимость маркера не доказывает выполнение сценария. Проверяй действие отдельно.
 [Навигация и готовность](https://playwright.dev/python/docs/navigations) ·
 [Ожидание элемента](https://playwright.dev/python/docs/api/class-locator#locator-wait-for).
+
+## Маркер сборки при снимке
+
+Передай в `ui_capture.py` оба параметра `--build-id <40-or-64-lowercase-hex>`
+и `--build-marker-id <html-id>`. Текст видимого элемента после удаления краевых
+пробелов должен совпасть до снимка. При несовпадении или тайм-ауте снимок не
+создаётся. Артефакт содержит `build_id` для `visual_review.py --require-build`.
+Это сверка с заявлением страницы. Подлинность кода и атомарность снимка
+не подтверждаются.

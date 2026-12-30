@@ -86,3 +86,12 @@ letters, digits, hyphens or underscores, up to 64 characters. Timeout is
 Marker visibility does not prove a scenario succeeded. Verify the action separately.
 [Navigation and readiness](https://playwright.dev/python/docs/navigations) ·
 [Locator waiting](https://playwright.dev/python/docs/api/class-locator#locator-wait-for).
+
+## Build marker during capture
+
+Supply both `--build-id <40-or-64-lowercase-hex>` and
+`--build-marker-id <html-id>` to `ui_capture.py`. The visible element's
+trimmed text must match before the screenshot is taken. A mismatch or timeout
+produces no screenshot. The artifact includes `build_id` for
+`visual_review.py --require-build`. This is a match to a page-declared marker.
+It does not authenticate the running code or make the screenshot atomic.

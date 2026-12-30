@@ -48,6 +48,26 @@ def validate_ready_id(value):
         raise ValueError('invalid ready id')
 
 
+class BuildMismatch(ValueError):
+    pass
+
+
+def validate_build_marker(build_id, marker_id):
+    if (build_id is None) != (marker_id is None):
+        raise ValueError('build id and marker id must be supplied together')
+    if build_id is not None and (not re.fullmatch(r'(?:[0-9a-f]{40}|[0-9a-f]{64})', build_id)
+                                 or not re.fullmatch(r'[A-Za-z][A-Za-z0-9_-]{0,63}', marker_id)):
+        raise ValueError('invalid build marker')
+
+
+def check_build_marker(page, build_id, marker_id, timeout_ms):
+    if build_id is not None:
+        marker = page.locator('#' + marker_id)
+        marker.wait_for(state='visible', timeout=timeout_ms)
+        if marker.inner_text(timeout=timeout_ms).strip() != build_id:
+            raise BuildMismatch('build marker mismatch')
+
+
 def wait_for_ready(page, ready_id, timeout_ms):
     if ready_id is not None:
         page.locator('#' + ready_id).wait_for(state='visible', timeout=timeout_ms)
@@ -56,6 +76,7 @@ def wait_for_ready(page, ready_id, timeout_ms):
 def capture(args):
     target = validate(args.url, args.output, args.state, args.width, args.height, args.theme)
     validate_ready_id(args.ready_id)
+    validate_build_marker(args.build_id, args.build_marker_id)
     if not 100 <= args.ready_timeout_ms <= 15000:
         raise ValueError('invalid readiness timeout')
     if args.scroll_lazy and not args.full_page:
@@ -116,6 +137,12 @@ def capture(args):
                 wait_for_ready(page, args.ready_id, args.ready_timeout_ms)
             except PlaywrightTimeoutError:
                 return {'status': 'NOT_VERIFIED', 'reason': 'readiness marker timed out'}, 2
+            try:
+                check_build_marker(page, args.build_id, args.build_marker_id, args.ready_timeout_ms)
+            except BuildMismatch:
+                return {'status': 'NOT_VERIFIED', 'reason': 'build marker mismatch'}, 2
+            except PlaywrightTimeoutError:
+                return {'status': 'NOT_VERIFIED', 'reason': 'build marker timed out'}, 2
             page_info = None
             if args.full_page:
                 page_info = page.evaluate('''async (scroll) => {
@@ -146,6 +173,10 @@ def capture(args):
     metadata = {'state_id': args.state, 'viewport': viewport, 'theme': args.theme,
                 'artifact': {'path': 'capture.png', 'sha256': hashlib.sha256(png).hexdigest()},
                 'activity': activity}
+    if args.build_id is not None:
+        metadata['artifact']['build_id'] = args.build_id
+        metadata['build_marker_id'] = args.build_marker_id
+        metadata['build_marker_status'] = 'DECLARED_MATCH'
     if args.ready_id is not None:
         metadata['ready_id'] = args.ready_id
     if page_info is not None:
@@ -169,6 +200,8 @@ def main(argv=None):
     parser.add_argument('--theme', choices=('light', 'dark', 'system'), required=True)
     parser.add_argument('--ready-id', help='Wait for a visible element with this HTML id')
     parser.add_argument('--ready-timeout-ms', type=int, default=5000)
+    parser.add_argument('--build-id', help='Expected lowercase commit or build digest')
+    parser.add_argument('--build-marker-id', help='Visible HTML id containing the declared build ID')
     parser.add_argument('--full-page', action='store_true')
     parser.add_argument('--scroll-lazy', action='store_true')
     parser.add_argument('--browser-executable', type=Path,
