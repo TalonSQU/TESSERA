@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.17
+
+- Added a Linux Chrome CI pilot for real capture and build-marker rejection.
+
 ## 0.0.16
 
 - Added visible build marker checks before capture.

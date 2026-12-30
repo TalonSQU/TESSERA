@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.2.99
+
+- Added a Linux Chrome capture pilot with pinned Python dependencies (#164).
+
 ## 0.2.98
 
 - Added a request category for GitHub CLI timeouts (#165).

@@ -341,6 +341,7 @@ INTEGRATED_GROUP = r"""
 
 # Require complete executable step blocks in the catalog job. Comments cannot substitute for commands.
 CATALOG_SECURITY_STEPS = (
+    "      - name: Проверить визуальный захват в установленном Chrome\n        shell: bash\n        run: |\n          set -euo pipefail\n          python -m venv \"$RUNNER_TEMP/visual-browser\"\n          py=\"$RUNNER_TEMP/visual-browser/bin/python\"\n          \"$py\" -m pip --isolated install --disable-pip-version-check --no-cache-dir --only-binary=:all: --require-hashes --index-url https://pypi.org/simple -r tools/visual-browser-requirements.txt\n          \"$py\" -m pip check\n          browser=\"$(readlink -f \"$(command -v google-chrome)\")\"\n          test -f \"$browser\" && test -x \"$browser\"\n          TESSERA_UI_BROWSER=\"$browser\" \"$py\" -B -m unittest discover -s skills/design-direction/tests -p test_visual_browser.py -v\n\n",
     (
         '      - name: Проверить отсутствие локальных путей\n'
         '        run: python tools/check_public_paths.py\n'
