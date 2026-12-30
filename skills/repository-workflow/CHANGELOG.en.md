@@ -4,7 +4,7 @@
 
 ## 0.0.16
 
-- Added a read-only observation CLI and collection deadline.
+- Added a read-only observation CLI, collection deadline and Windows pilot wiring.
 
 ## 0.0.15
 

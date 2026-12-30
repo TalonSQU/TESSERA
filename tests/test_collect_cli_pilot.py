@@ -67,6 +67,27 @@ class PilotTests(unittest.TestCase):
         self.assertEqual((result["issue_count"], result["pr_count"]), (1, 6))
         self.assertFalse(result["execution_authorized"])
 
+    def test_public_cli_wiring(self):
+        import json
+        from unittest.mock import patch
+        with patch("check_collect_cli_pilot._run_gh_bounded",
+                   return_value=json.dumps(fixture()).encode()) as run:
+            result = pilot.read_cli_observation(pilot.REPOSITORY, pilot.REPOSITORY_ID, "main")
+        self.assertEqual(result["repository_id"], pilot.REPOSITORY_ID)
+        command, env, timeout, limit = run.call_args.args
+        self.assertEqual(command[0:2], [sys.executable, "-B"])
+        self.assertTrue(command[2].endswith("github_observation.py"))
+        self.assertIn(str(pilot.REPOSITORY_ID), command)
+        self.assertIsNone(env)
+        self.assertEqual((timeout, limit), (150, 16 * 1024 * 1024))
+
+    def test_public_cli_rejects_invalid_output(self):
+        from unittest.mock import patch
+        for raw in (b"{", b'{"a":1,"a":2}', b'{}'):
+            with patch("check_collect_cli_pilot._run_gh_bounded", return_value=raw):
+                with self.assertRaises((PlanError, ValueError)):
+                    pilot.read_cli_observation(pilot.REPOSITORY, pilot.REPOSITORY_ID, "main")
+
     def test_collector_failure_propagates(self):
         def fail(*args):
             raise PlanError("COLLECT_GH_FAILED")

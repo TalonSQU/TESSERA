@@ -2,7 +2,7 @@
 
 ## 0.2.78
 
-- Added a bounded read-only GitHub observation CLI (#162).
+- Added a bounded read-only GitHub observation CLI and wired it into the Windows pilot (#162).
 
 ## 0.2.77
 

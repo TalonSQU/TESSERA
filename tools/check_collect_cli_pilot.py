@@ -4,16 +4,34 @@ import json
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills" / "repository-workflow" / "scripts"))
-from github_observation import collect_cli
-from plan_tasks import PlanError
-from task_snapshot import build
+from github_observation import _run_gh_bounded
+from plan_tasks import PlanError, unique_pairs
+from task_snapshot import build, scan
 
 REPOSITORY = "TalonSQU/TESSERA"
 REPOSITORY_ID = 1469133234
 BRANCH = "main"
 
 
-def pilot(read=collect_cli):
+def read_cli_observation(repository, repository_id, branch):
+    """Exercise the public CLI with bounded output in the Windows pilot."""
+    script = Path(__file__).resolve().parents[1] / "skills/repository-workflow/scripts/github_observation.py"
+    raw = _run_gh_bounded(
+        [sys.executable, "-B", str(script), "--repository", repository,
+         "--repository-id", str(repository_id), "--branch", branch,
+         "--timeout", "30", "--total-timeout", "120"],
+        None, 150, 16 * 1024 * 1024)
+    try:
+        observation = json.loads(raw, object_pairs_hook=unique_pairs)
+        scan(observation)
+        return observation
+    except PlanError:
+        raise
+    except (ValueError, UnicodeError, TypeError, KeyError):
+        raise PlanError("COLLECT_CLI_OUTPUT") from None
+
+
+def pilot(read=read_cli_observation):
     first = read(REPOSITORY, REPOSITORY_ID, BRANCH)
     second = read(REPOSITORY, REPOSITORY_ID, BRANCH)
     assignments = []
