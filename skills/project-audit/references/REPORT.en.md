@@ -29,3 +29,7 @@ If authorized to save separate reports, use Markdown and JSON/JSONL. The bounded
 A finding has id, priority (P0/P1/P2), status (CONFIRMED/HYPOTHESIS/REFUTED), criterion, description and acceptance. CONFIRMED requires FAIL_RECORDED for the criterion. A task has id, finding, depends_on and acceptance. Unknown references, duplicates and cycles block processing. Exit 2 means BLOCKED. Independently assess sources and check quality. Remove secrets and personal data from finding and task text before supplying it.
 
 JSON retains Evidence Core states and coverage summaries. Markdown explicitly shows an unknown denominator. REPORT_PREPARED confirms input processing only. Actual check execution and audit completeness remain unverified.
+
+An optional `expected_requirements` list adds declared requirement coverage to
+JSON and Markdown. Missing, incomplete and unexpected IDs are shown separately.
+Without the list the denominator is unknown. This does not verify semantics.

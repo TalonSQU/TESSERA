@@ -57,6 +57,19 @@ class ReportTests(unittest.TestCase):
         self.assertNotIn('<script>', output)
         self.assertIn('HYPOTHESIS', output)
 
+    def test_optional_requirement_inventory(self):
+        data = fixture()
+        self.assertNotIn('requirement_coverage', build_report(data))
+        self.assertIn('Denominator unknown', markdown(build_report(data)))
+        data['expected_requirements'] = ['R1', 'R2']
+        report = build_report(data)
+        self.assertEqual(report['requirement_coverage']['missing'], ['R2'])
+        self.assertEqual(report['requirement_coverage']['expected_count'], 2)
+        self.assertIn('R2', markdown(report))
+        data['expected_requirements'] = ['R1', 'R1']
+        with self.assertRaisesRegex(EvidenceError, 'REQUIREMENT_BASELINE_DUPLICATE'):
+            build_report(data)
+
     def test_cli_formats_and_rejects_duplicate_keys(self):
         script = Path(__file__).resolve().parents[1] / 'scripts/audit_report.py'
         for fmt in ('json', 'markdown'):

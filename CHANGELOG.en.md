@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.2.92
+
+- Added requirement coverage to the Project Audit report (#160).
+
 ## 0.2.91
 
 - Added requirement inventory reconciliation to Project Audit (#160).
