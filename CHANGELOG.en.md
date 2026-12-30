@@ -2,6 +2,11 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.2.110
+
+- Added an isolated runnable Bootstrap pilot (#163).
+- Added bounded Docker image pull failure diagnostics (#165).
+
 ## 0.2.109
 
 - Added demand-constrained contribution calculation (#139).

@@ -25,6 +25,17 @@ class DockerPreflightTests(unittest.TestCase):
         self.assertFalse(any(x.startswith(("--mount", "--volume", "-v")) for x in argv))
         self.assertIn(p.IMAGE, argv)
 
+    def test_pull_diagnostics_are_bounded_and_do_not_return_raw_text(self):
+        for raw, category in ((b"toomanyrequests token=secret", "RATE_REPORTED"),
+                              (b"unauthorized token=secret", "AUTH_REPORTED"),
+                              (b"manifest unknown", "MANIFEST_REPORTED"),
+                              (b"x509: certificate", "TLS_REPORTED"),
+                              (b"no such host", "NETWORK_REPORTED"),
+                              (b"private secret", "UNKNOWN"),
+                              (b"x" * 8193, "OUTPUT_LIMIT")):
+            with self.subTest(category=category):
+                self.assertEqual(p.pull_failure_category(raw), category)
+
     def test_report(self):
         p.validate(self.report(), "net:[456]")
 

@@ -82,3 +82,20 @@ A process timeout emits a fixed endpoint category and PROCESS_TIMEOUT in
 No HTTP status was observed, and no retry is authorized by this diagnostic.
 The separate rate-limit overview is not evidence that the timed-out request
 could have succeeded. Check the exact job and attempt before deciding recovery.
+
+### 31 December 2026 — 0.2.108 control run
+
+[CI 52843322827](https://github.com/TalonSQU/TESSERA/actions/runs/52843322827)
+completed on its first attempt with 15 jobs. The interval from the first
+started_at to validate completion was 710 s. The longest jobs were
+history_shard_1 at 668 s and skillspector_checks at 600 s. This single
+observation excludes queue time and tagging. The cause of variation between
+commits is unknown.
+
+### Image pull failure
+
+In [CI 52845589144](https://github.com/TalonSQU/TESSERA/actions/runs/52845589144)
+the preflight reported only DOCKER_PREFLIGHT_PULL_FAILED. The cause is unknown.
+Future runs classify bounded daemon message markers. Raw stderr and addresses
+are not printed. A category describes a text marker only. No automatic retry
+takes place.
