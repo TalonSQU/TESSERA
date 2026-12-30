@@ -23,3 +23,18 @@ The personal public repository does not support the organization-only Merge Queu
 Git without a remote, local branches/worktrees, native checks, VERSION/CHANGELOG under project policy, local task register and tags. Do not introduce GitHub, external services, telemetry or mandatory dependencies. Test Codex/Harness integration in actual environments. See [research](RESEARCH_REGISTER.en.md), [Repository Workflow](../skills/repository-workflow/README.en.md).
 
 First measured parallel PR CI 45580026868: PASS, 431 s from group start to validate. 38.4% less than the previous PR #66 700 s; not a controlled benchmark. See second [debt register](TECHNICAL_DEBT.en.md) snapshot. Main v0.0.67 still awaits full CI and tag; optimization not accepted until then.
+
+## Continuity checkpoint
+
+`python -B tools/plan_resume.py` reads a JSON object from stdin. Supply the
+exact `goal`, `policy` with `max_active` and `research_stream`, repeated
+`observations` in the [task snapshot format](../skills/repository-workflow/scripts/task_snapshot.py),
+and `checkpoint` as null for an initial capture. Save the returned checkpoint
+in the approved project location. For a later comparison supply fresh
+observations and the saved checkpoint.
+
+A changed goal, policy, repository identity, head, task snapshot or observation
+requires reconciliation. Exit 3 means RECONCILE and no next action is offered.
+Exit 2 means invalid input. A match is advisory and does not authenticate the
+checkpoint, reserve work or authorize execution. Reobserve before any action.
+Only the goal fingerprint is emitted. Keep secrets out of supplied records.

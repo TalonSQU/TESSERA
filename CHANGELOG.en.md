@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.2.93
+
+- Added continuity checkpoint reconciliation (#162).
+
 ## 0.2.92
 
 - Added requirement coverage to the Project Audit report (#160).
