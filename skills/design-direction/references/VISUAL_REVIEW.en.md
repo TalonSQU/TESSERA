@@ -64,3 +64,14 @@ capture screens or assess their content or authenticity.
 Add `--strict-png` to validate the bounded Asset Pack PNG profile. It accepts RGB8/RGBA8 without interlacing or ancillary chunks, up to 4 MiB and 4,194,304 pixels per file. Other valid PNGs may be rejected. Row and CRC checks do not establish provenance, the declared viewport or visual quality.
 
 [PNG specification](https://www.w3.org/TR/png-3/) · W3C.
+
+## Build identity
+
+For a version-specific comparison, add a `builds` object to scope with
+`before` and `after` values. Use a full lowercase commit SHA-1 (40 characters)
+or artifact SHA-256 (64). Add the matching `build_id` to each evidence
+`before` / `after` object. Use `--require-build` to require identities.
+Declared identities are checked even without the flag. `DECLARED_MATCH`
+confirms agreement of declared values only. Verify screenshot provenance and
+the running application version separately using launch logs or independent
+evidence. The capture tool does not discover the application version.

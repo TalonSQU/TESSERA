@@ -1,5 +1,9 @@
 # TESSERA changelog
 
+## 0.2.79
+
+- Added declared build identity checks for visual evidence (#164).
+
 ## 0.2.78
 
 - Added a bounded read-only GitHub observation CLI and wired it into the Windows pilot (#162).

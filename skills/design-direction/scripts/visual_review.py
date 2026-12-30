@@ -102,9 +102,21 @@ def check_strict_png(data):
         raise Invalid(str(exc)) from exc
 
 
-def check(scope, evidence, root, strict_png=False):
+def build_id(value):
+    return (isinstance(value, str) and len(value) in (40, 64)
+            and all(c in "0123456789abcdef" for c in value))
+
+
+def check(scope, evidence, root, strict_png=False, require_build=False):
     require(isinstance(scope, dict) and type(scope.get("version")) is int
             and scope["version"] == 1, "invalid scope version")
+    builds = scope.get("builds")
+    if builds is None:
+        if require_build:
+            raise Missing("expected builds missing")
+    else:
+        require(isinstance(builds, dict) and set(builds) == {"before", "after"}
+                and all(build_id(value) for value in builds.values()), "invalid expected builds")
     states = scope.get("states")
     require(isinstance(states, list) and states, "scope states required")
     expected = {}
@@ -144,6 +156,13 @@ def check(scope, evidence, root, strict_png=False):
             if item is None:
                 raise Missing(phase + " evidence missing")
             require(isinstance(item, dict), "invalid artifact")
+            if builds is not None:
+                if "build_id" not in item:
+                    raise Missing(phase + " build id missing")
+                require(build_id(item["build_id"]) and item["build_id"] == builds[phase],
+                        phase + " build id mismatch")
+            elif "build_id" in item:
+                raise Missing("expected builds missing")
             digest = item.get("sha256")
             require(isinstance(digest, str) and len(digest) == 64
                     and all(c in "0123456789abcdef" for c in digest), "invalid sha256")
@@ -164,6 +183,7 @@ def check(scope, evidence, root, strict_png=False):
             require(isinstance(finding.get(field), str) and finding[field].strip(), "invalid finding " + field)
     result = {"status": "PASS", "states": len(seen), "findings": len(findings),
               "visual_quality": "NOT_VERIFIED"}
+    result["build_identity"] = "DECLARED_MATCH" if builds is not None else "NOT_VERIFIED"
     if strict_png:
         result["png_profile"] = "BOUNDED_RGB_RGBA_VERIFIED"
     return result
@@ -175,11 +195,13 @@ def main(argv=None):
     parser.add_argument("--evidence", required=True, type=Path)
     parser.add_argument("--strict-png", action="store_true",
                         help="also verify the bounded RGB/RGBA PNG profile used by asset_pack")
+    parser.add_argument("--require-build", action="store_true",
+                        help="require expected and per-artifact declared build identities")
     args = parser.parse_args(argv)
     try:
         scope_path = Path(os.path.abspath(args.scope))
         evidence_path = Path(os.path.abspath(args.evidence))
-        result = check(read_json(scope_path), read_json(evidence_path), evidence_path.parent, args.strict_png)
+        result = check(read_json(scope_path), read_json(evidence_path), evidence_path.parent, args.strict_png, args.require_build)
         code = 0
     except Missing as exc:
         result, code = {"status": "NOT_VERIFIED", "reason": str(exc)}, 2
