@@ -1,0 +1,63 @@
+name: Проверка публичного наблюдения
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/public-observation-pilot.yml'
+      - 'skills/capability-discovery/scripts/github_public.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  public_observation:
+    if: >-
+      ${{ github.repository == 'TalonSQU/TESSERA' &&
+          ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) ||
+           (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.14'
+      - name: Проверить анонимное чтение точного коммита
+        env:
+          PUBLIC_REPO: ${{ github.repository }}
+          PUBLIC_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          python -B - <<'PY'
+          import json, os, re, subprocess, sys
+          repo, sha = os.environ["PUBLIC_REPO"], os.environ["PUBLIC_SHA"]
+          if not re.fullmatch(r"[0-9a-f]{40}", sha):
+              sys.exit("PILOT_SHA_INVALID")
+          head = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, timeout=10)
+          if head.returncode or head.stdout.strip() != sha:
+              sys.exit("PILOT_CHECKOUT_MISMATCH")
+          try:
+              run = subprocess.run(
+                  [sys.executable, "-B", "skills/capability-discovery/scripts/github_public.py",
+                   "--repo", repo, "--ref", sha],
+                  capture_output=True, text=True, timeout=35)
+              result = json.loads(run.stdout)
+          except (ValueError, subprocess.SubprocessError):
+              sys.exit("PILOT_RUNTIME_FAILED")
+          if run.returncode:
+              reasons = {"RATE_LIMIT_REPORTED", "ACCESS_OR_LIMIT", "NOT_FOUND_OR_PRIVATE",
+                         "MOVED_OR_REDIRECTED", "HTTP_FAILED", "NETWORK_UNAVAILABLE",
+                         "RESPONSE_LIMIT", "RESPONSE_INVALID", "PUBLIC_REPO_NOT_CONFIRMED",
+                         "REF_INVALID", "COMMIT_INVALID", "COMMIT_MISMATCH"}
+              reason = result.get("reason")
+              sys.exit("PILOT_NOT_VERIFIED_" + (reason if reason in reasons else "UNKNOWN"))
+          if not (result.get("status") == "OBSERVED" and result.get("repository") == repo
+                  and result.get("commit") == sha and result.get("route") == "ANONYMOUS_PUBLIC_GET"
+                  and result.get("authorization_granted") is False
+                  and re.fullmatch(r"[0-9a-f]{40}", result.get("tree", ""))):
+              sys.exit("PILOT_RESULT_MISMATCH")
+          print("PUBLIC_OBSERVATION_PASS", sha, result["tree"])
+          PY

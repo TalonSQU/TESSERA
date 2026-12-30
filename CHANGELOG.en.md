@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.2.85
+
+- Added a live anonymous public repository observation pilot (#166).
+
 ## 0.2.84
 
 - Added anonymous public repository and commit observation (#166).
