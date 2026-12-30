@@ -72,3 +72,20 @@ rules, merge queues and statuses without app_id require separate review. All dat
 is supplied by the caller. The tool does not verify evidence authenticity or
 rule completeness. It never merges or grants permission. Reobserve GitHub
 before integration.
+
+## Participant handoff
+
+`python -B tools/team_handoff.py` reads JSON with snapshot, brief and receipt
+from stdin. The snapshot uses the team plan format. The brief contains
+schema_version=1, snapshot_sha256, task_id, sender, recipient, read_scope,
+write_scope, outputs, checks, deadline and budget. The last two may be null.
+Sender must match the snapshot actor, and recipient must be the assigned task
+owner. Handoff paths must be within the declared task scopes. Outputs and checks
+are required. Obtain the snapshot fingerprint with
+`plan_team_work.py --tasks <team.json> --fingerprint`.
+
+A first call with receipt=null returns brief_sha256. To compare a receipt,
+provide actor, brief_sha256, state (ACKNOWLEDGED or DECLINED) and evidence_ref.
+Changing the brief invalidates the old receipt. Independently observe the
+participant and acknowledgment. The tool sends no messages, changes no assignment
+and grants no execution authority.
