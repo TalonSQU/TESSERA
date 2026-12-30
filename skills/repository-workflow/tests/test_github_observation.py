@@ -181,3 +181,41 @@ class ObservationTests(unittest.TestCase):
                 return_value=b'{"id":42,"id":43}'):
             with self.assertRaisesRegex(PlanError, "PLAN_DUPLICATE_KEY"):
                 collect_cli("owner/repo", 42, "main")
+
+    def test_collection_deadline_stops_before_get(self):
+        from unittest.mock import patch
+        from github_observation import collect_cli
+        with patch("shutil.which", return_value="/trusted/gh"), patch(
+                "time.monotonic", side_effect=[0, 121]), patch(
+                "github_observation._run_gh_bounded") as run:
+            with self.assertRaisesRegex(PlanError, "COLLECT_GH_TIMEOUT"):
+                collect_cli("owner/repo", 42, "main", total_timeout=120)
+            run.assert_not_called()
+
+    def test_collection_deadline_config(self):
+        from github_observation import collect_cli
+        for timeout in (0, 601, True, None):
+            with self.subTest(timeout=timeout), self.assertRaisesRegex(PlanError, "COLLECT_TIMEOUT_CONFIG"):
+                collect_cli("owner/repo", 42, "main", total_timeout=timeout)
+
+    def test_observation_cli(self):
+        import io
+        import json
+        from contextlib import redirect_stdout, redirect_stderr
+        from unittest.mock import Mock
+        from github_observation import main
+        args = ["--repository", "owner/repo", "--repository-id", "42", "--branch", "main"]
+        collector = Mock(return_value={"repository": "owner/repo"})
+        output, error = io.StringIO(), io.StringIO()
+        with redirect_stdout(output), redirect_stderr(error):
+            self.assertEqual(main(args, collector), 0)
+        self.assertEqual(json.loads(output.getvalue()), {"repository": "owner/repo"})
+        self.assertEqual(error.getvalue(), "")
+        collector.assert_called_once_with("owner/repo", 42, "main", timeout=30, total_timeout=120)
+        collector = Mock(side_effect=PlanError("private token"))
+        output, error = io.StringIO(), io.StringIO()
+        with redirect_stdout(output), redirect_stderr(error):
+            self.assertEqual(main(args, collector), 2)
+        self.assertEqual(output.getvalue(), "")
+        self.assertNotIn("private token", error.getvalue())
+        self.assertEqual(json.loads(error.getvalue())["status"], "BLOCKED")

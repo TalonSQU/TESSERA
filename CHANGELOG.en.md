@@ -1,5 +1,9 @@
 # TESSERA changelog
 
+## 0.2.78
+
+- Added a bounded read-only GitHub observation CLI (#162).
+
 ## 0.2.77
 
 - Rejected invisible and control characters in planner write scopes (#162).

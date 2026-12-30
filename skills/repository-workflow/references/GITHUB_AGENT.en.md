@@ -58,3 +58,11 @@ Check the exact PR HEAD and the SHA of every workflow run. An old PASS does not 
 ## Report
 
 Distinguish a local commit, branch push, PR, successful CI, merge, tag, GitHub Release and synchronized local checkout. Give exact SHAs, checks, account context and blockers; do not claim publication from a local tag or catalog entry.
+
+## Read-only observation CLI
+
+```bash
+python -B scripts/github_observation.py --repository OWNER/REPO --repository-id 123 --branch main
+```
+
+Replace the example ID with the independently verified repository ID. The CLI uses the existing gh authentication and GET requests only. It emits one normalized observation suitable for the `first` or `second` input of task_snapshot.build. Collect both separately and verify freshness before acting. No issue titles or bodies are collected. `--timeout` limits each request to 1–120 seconds and `--total-timeout` bounds collection to 1–600 seconds. Failures return exit 2 with a redacted diagnostic on stderr. No retries or write authorization are provided. Private repository metadata must remain private.

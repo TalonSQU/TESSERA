@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.16
+
+- Added a read-only observation CLI and collection deadline.
+
 ## 0.0.15
 
 - Rejected Unicode category C characters in declared write scopes.

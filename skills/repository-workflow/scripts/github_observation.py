@@ -113,23 +113,28 @@ def _run_gh_bounded(command, env, timeout, limit):
             process.stdout.close()
 
 
-def collect_cli(repository, repository_id, branch, clock=None, timeout=30):
+def collect_cli(repository, repository_id, branch, clock=None, timeout=30, total_timeout=120):
     """Use the installed GitHub CLI and its existing authentication."""
     import json
     import os
     import shutil
+    import time
     from plan_tasks import PlanError, unique_pairs
 
-    require(type(timeout) is int and 1 <= timeout <= 120, "COLLECT_TIMEOUT_CONFIG")
+    require(type(timeout) is int and 1 <= timeout <= 120 and
+            type(total_timeout) is int and 1 <= total_timeout <= 600, "COLLECT_TIMEOUT_CONFIG")
+    deadline = time.monotonic() + total_timeout
     executable = shutil.which("gh")
     require(executable is not None, "COLLECT_GH_MISSING")
     env = os.environ.copy()
     env.pop("GH_DEBUG", None)
     env["GH_PROMPT_DISABLED"] = "1"
     def get(path):
+        remaining = deadline - time.monotonic()
+        require(remaining > 0, "COLLECT_GH_TIMEOUT")
         raw = _run_gh_bounded(
             [executable, "api", "--hostname", "github.com", "--method", "GET", path],
-            env, timeout, 16 * 1024 * 1024)
+            env, min(timeout, remaining), 16 * 1024 * 1024)
         try:
             return json.loads(raw, object_pairs_hook=unique_pairs)
         except PlanError:
@@ -137,3 +142,35 @@ def collect_cli(repository, repository_id, branch, clock=None, timeout=30):
         except (ValueError, UnicodeError):
             raise PlanError("COLLECT_GH_RESPONSE") from None
     return collect(get, repository, repository_id, branch, clock)
+
+
+def main(argv=None, collector=None):
+    """Emit one normalized read-only observation for task_snapshot.build."""
+    import argparse
+    import json
+    import re
+    import sys
+    from plan_tasks import PlanError
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--repository", required=True, help="Authorized OWNER/REPO")
+    parser.add_argument("--repository-id", type=int, required=True, help="Expected numeric repository ID")
+    parser.add_argument("--branch", required=True)
+    parser.add_argument("--timeout", type=int, default=30, help="Seconds per GET")
+    parser.add_argument("--total-timeout", type=int, default=120, help="Seconds for the collection")
+    args = parser.parse_args(argv)
+    try:
+        result = (collector or collect_cli)(args.repository, args.repository_id, args.branch,
+                                            timeout=args.timeout, total_timeout=args.total_timeout)
+    except (OSError, ValueError, TypeError, KeyError, RecursionError) as exc:
+        code = str(exc) if isinstance(exc, PlanError) and re.fullmatch(r"[A-Z0-9_]{1,80}", str(exc)) else "COLLECT_INPUT_INVALID"
+        print(json.dumps({"status": "BLOCKED", "reason": code, "execution_authorized": False}),
+              file=sys.stderr)
+        return 2
+    print(json.dumps(result, ensure_ascii=True, sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":
+    import sys
+    sys.exit(main())
