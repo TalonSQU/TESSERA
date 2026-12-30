@@ -51,3 +51,24 @@ remain reserved in the plan. The planner uses declared assignments and
 read/write conflicts. Snapshot and authority authenticity remain NOT_VERIFIED.
 Reobserve the source and permissions before acting. No atomic reservation or
 execution authorization takes place.
+
+## Integration review
+
+`python -B tools/review_integration.py` reads JSON with `contract` and
+`observed` from stdin. The contract contains schema_version=1, repository_id,
+base_ref, base_sha, head_sha, candidate_sha, candidate_kind (HEAD or MERGE),
+and policy. Policy contains checks (name and app_id), approvals and
+eligible_approvers (numeric IDs). The observation has the same identifiers
+and policy, plus candidate_parents, checks, reviews, mergeable, actor_authorized
+and rules_complete. Check fields are name, app_id, sha, status and conclusion.
+Review fields are actor_id, state and head_sha. MERGE requires parents base and
+head in that order. HEAD requires an empty parent list.
+
+The review requires successful checks for the exact candidate from the stated
+app and current approvals from eligible reviewers. Changed base, head or rules,
+incomplete policy, unknown mergeability or missing authority block the result.
+Checks with app_id and explicitly enumerated reviewers are supported. Complex
+rules, merge queues and statuses without app_id require separate review. All data
+is supplied by the caller. The tool does not verify evidence authenticity or
+rule completeness. It never merges or grants permission. Reobserve GitHub
+before integration.
