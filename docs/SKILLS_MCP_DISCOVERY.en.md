@@ -1,6 +1,6 @@
 # Checking declared Skills over MCP capabilities
 
-[Russian original](SKILLS_MCP_DISCOVERY.md) | [English](SKILLS_MCP_DISCOVERY.en.md)
+[Русский — оригинал](SKILLS_MCP_DISCOVERY.md) | [English](SKILLS_MCP_DISCOVERY.en.md)
 
 `python -B tools/skills_mcp_discovery.py` reads JSON from stdin. Supply
 `protocol_version` (only `2026-07-28` is supported), `client_capabilities`
