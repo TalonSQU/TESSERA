@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.16
+
+- Added visible build marker checks before capture.
+
 ## 0.0.15
 
 - Added visible readiness marker waiting before capture.

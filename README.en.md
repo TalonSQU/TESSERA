@@ -37,7 +37,7 @@ for details and limitations.
 | [Customer Value Assessment](skills/customer-value-assessment/README.en.md) | Cash flow, TCO, ROI and evidence-based pilot | 0.0.2 — candidate; actual customer acceptance pending |
 | [Commercial Readiness](skills/commercial-readiness/README.en.md) | Check commercial readiness and growth scenarios | 0.0.9 — candidate |
 | [Deep Research](skills/deep-research/README.en.md) | Source research, claim mapping and conflicting evidence | 0.0.2 — candidate; actual research and native acceptance pending |
-| [Design Direction](skills/design-direction/README.en.md) | Project-specific design, visual polish, color contract, PNG archive and local UI catalog and interactive figures | 0.0.15 — candidate; native and production unverified |
+| [Design Direction](skills/design-direction/README.en.md) | Project-specific design, visual polish, color contract, PNG archive and local UI catalog and interactive figures | 0.0.16 — candidate; native and production unverified |
 | [FlowParity](skills/flow-parity/README.en.md) | Functional parity, user journeys, evidence-linked acceptance | 0.0.2 — accepted into catalog; native discovery unverified |
 | [Integration Operations](skills/integration-operations/README.en.md) | Integration reconciliation, narrow Telegram Bot API, Cloudflare deployment reads and Mutation Recovery | 0.0.3 — verified pin; live/native unverified |
 | [Microversion Release](skills/microversion-release/README.en.md) | Microversions, mandatory annotated release tags, portable use across agents | 0.0.16 — milestone .99 and manual release request checks |

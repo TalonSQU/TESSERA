@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.2.97
+
+- Added build marker checks before visual capture (#164).
+
 ## 0.2.96
 
 - Added a disposable pinned-file Bootstrap pilot (#163).
