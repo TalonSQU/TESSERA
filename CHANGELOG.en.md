@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.2.112
+
+- Added Deep Research result reconciliation against the plan (#181).
+
 ## 0.2.111
 
 - Added a Deep Research preregistration plan (#181).
