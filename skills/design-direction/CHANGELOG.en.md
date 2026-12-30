@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.14
+
+- Added declared build identity checks for screenshots.
+
 ## 0.0.13
 
 - Clarified the purpose for bilingual search.

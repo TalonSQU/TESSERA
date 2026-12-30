@@ -40,6 +40,25 @@ class VisualReviewTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(result["visual_quality"], "NOT_VERIFIED")
 
+    def test_declared_builds_match_each_phase(self):
+        self.scope["builds"] = {"before": "a" * 40, "after": "b" * 64}
+        for phase, value in self.scope["builds"].items():
+            self.capture[phase]["build_id"] = value
+        code, result = self.run_cli("--require-build")
+        self.assertEqual((code, result["build_identity"]), (0, "DECLARED_MATCH"))
+        self.capture["after"]["build_id"] = "a" * 40
+        self.assertEqual(self.run_cli("--require-build")[0], 1)
+
+    def test_missing_and_invalid_builds_do_not_pass(self):
+        self.assertEqual(self.run_cli("--require-build")[0], 2)
+        self.scope["builds"] = {"before": "A" * 40, "after": "b" * 40}
+        self.assertEqual(self.run_cli()[0], 1)
+        self.scope["builds"]["before"] = "a" * 40
+        self.assertEqual(self.run_cli()[0], 2)
+        del self.scope["builds"]
+        self.capture["before"]["build_id"] = "a" * 40
+        self.assertEqual(self.run_cli()[0], 2)
+
     def test_strict_png_uses_bounded_profile(self):
         def chunk(kind, payload):
             return (struct.pack(">I", len(payload)) + kind + payload
