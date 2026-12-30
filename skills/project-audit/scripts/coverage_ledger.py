@@ -53,6 +53,15 @@ def metadata_digest(payload):
                                      separators=(",", ":")).encode("ascii")).hexdigest()
 
 
+def inventory_payload(inv):
+    payload = {key: inv[key] for key in PAYLOAD}
+    # Inventory adds this flag only when nested Git exclusion is enabled.
+    if "exclude_nested_git" in inv:
+        require(inv["exclude_nested_git"] is True, "INVENTORY_INVALID")
+        payload["exclude_nested_git"] = True
+    return payload
+
+
 def reconcile(data):
     fields(data, {"schema_version", "inventory", "inventory_sha256", "reviews"})
     require(type(data["schema_version"]) is int and data["schema_version"] == 1, "SCHEMA_INVALID")
@@ -63,7 +72,7 @@ def reconcile(data):
     require(all(key in inv for key in PAYLOAD), "INVENTORY_INVALID")
     witness = data["inventory_sha256"]
     require(digest(witness) and witness == inv.get("metadata_sha256")
-            and witness == metadata_digest({key: inv[key] for key in PAYLOAD}), "SNAPSHOT_MISMATCH")
+            and witness == metadata_digest(inventory_payload(inv)), "SNAPSHOT_MISMATCH")
     files, gaps = inv["files"], inv["gaps"]
     require(type(files) is list and len(files) <= MAX_FILES and type(gaps) is list
             and len(gaps) <= MAX_FILES, "INVENTORY_LIMIT")
