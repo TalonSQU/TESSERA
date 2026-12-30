@@ -9,7 +9,7 @@ For inventory of a root containing nested checkouts, optionally use `scripts/inv
 
 For supplied Python source, optionally use `scripts/python_stub_analysis.py` under the [contract](PYTHON_STUB_ANALYSIS.en.md). Candidates require intent and reachability review.
 
-Optionally reconcile declared requirement links with Evidence Core using `scripts/requirement_trace.py` ([contract](REQUIREMENT_TRACE.en.md)). A declared link does not prove implementation.
+To check declared coverage, supply a separate requirement inventory to `scripts/requirement_trace.py`. Missing and incomplete links remain visible. Optionally reconcile declared requirement links with Evidence Core using `scripts/requirement_trace.py` ([contract](REQUIREMENT_TRACE.en.md)). A declared link does not prove implementation.
 
 ## Goal
 Audit existing projects and services against documented requirements and acceptance criteria. Review architecture, source code and tests to establish what is verified and still missing. An audit does not authorize modification or publication. Report length does not establish completeness.

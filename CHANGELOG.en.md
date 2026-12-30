@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.2.91
+
+- Added requirement inventory reconciliation to Project Audit (#160).
+
 ## 0.2.90
 
 - Added a check for declared Skills over MCP capabilities (#140).
