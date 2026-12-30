@@ -1,5 +1,9 @@
 # Project Audit changelog
 
+## 0.0.28
+
+- Added optional requirement inventory coverage to the report.
+
 ## 0.0.27
 
 - Added reconciliation of declared links against a separate requirement inventory.

@@ -10,11 +10,12 @@ import sys
 from coverage_ledger import reconcile
 from evidence_core import (EvidenceError, MAX_BYTES, bounded_text, evaluate, fields,
                            ident, require, unique_pairs)
-from requirement_trace import trace
+from requirement_trace import reconcile_requirements, trace
 
 
 def build_report(data):
-    fields(data, ('schema_version', 'register', 'links', 'coverage', 'findings', 'tasks'))
+    keys = ('schema_version', 'register', 'links', 'coverage', 'findings', 'tasks')
+    fields(data, keys + ('expected_requirements',) if isinstance(data, dict) and 'expected_requirements' in data else keys)
     require(type(data['schema_version']) is int and data['schema_version'] == 1, 'REPORT_SCHEMA')
     evidence = evaluate(data['register'])
     links = trace(data['register'], data['links'])
@@ -51,13 +52,16 @@ def build_report(data):
         order = list(TopologicalSorter(dict(sorted(graph.items()))).static_order())
     except CycleError:
         raise EvidenceError('TASK_CYCLE') from None
-    return {'schema_version': 1, 'status': 'REPORT_PREPARED', 'snapshot_id': evidence['snapshot_id'],
+    report = {'schema_version': 1, 'status': 'REPORT_PREPARED', 'snapshot_id': evidence['snapshot_id'],
             'register_sha256': evidence['register_sha256'], 'criteria': evidence['criteria'],
             'criterion_counts': evidence['counts'], 'requirements': links['requirements'],
             'links_sha256': links['links_sha256'], 'coverage': coverage,
             'findings': [findings[k] for k in sorted(findings)], 'tasks': [tasks[k] for k in order],
             'audit_complete': False, 'source_authenticity': 'NOT_VERIFIED',
             'content_integrity': 'NOT_VERIFIED', 'execution': 'NOT_RUN'}
+    if 'expected_requirements' in data:
+        report['requirement_coverage'] = reconcile_requirements(data['register'], data['links'], data['expected_requirements'])
+    return report
 
 
 def escape(value):
@@ -86,6 +90,14 @@ def markdown(report):
     lines.extend('- ' + escape(row['requirement']) + ' ' + escape(row['links']) + ' ' +
                  escape(', '.join(row['criteria']))
                  for row in report['requirements'])
+    requirement_coverage = report.get('requirement_coverage')
+    if requirement_coverage is not None:
+        lines += ['', 'Declared requirement links ' + str(requirement_coverage['declared_count']) +
+                  ' / ' + str(requirement_coverage['expected_count'])]
+        for key in ('missing', 'incomplete', 'unexpected'):
+            lines.append('- ' + key + ' ' + escape(', '.join(requirement_coverage[key])))
+    else:
+        lines += ['', 'Requirement inventory NOT_VERIFIED. Denominator unknown.']
     lines += ['', '## Findings', '']
     lines.extend('- ' + ' '.join(escape(row[k]) for k in ('id', 'priority', 'status', 'criterion',
                                                          'description', 'acceptance'))
