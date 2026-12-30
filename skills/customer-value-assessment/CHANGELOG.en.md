@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.4
+
+- Added demand-constrained incremental contribution calculation.
+
 ## 0.0.3
 
 - Exposed scenario comparison and linear break-even through the CLI.

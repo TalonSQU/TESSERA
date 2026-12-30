@@ -195,6 +195,42 @@ def scenario_document(data):
             "scenarios": results, "decision_authorized": False}
 
 
+def contribution_document(data):
+    """Estimate demand-constrained incremental contribution for one declared period."""
+    fields(data, {"schema_version", "currency", "minor_unit_exponent", "period", "unit",
+                  "capacity", "demand", "margin_per_unit_minor"})
+    require(type(data["schema_version"]) is int and data["schema_version"] == 1, "SCHEMA_INVALID")
+    require(type(data["currency"]) is str and CURRENCY.fullmatch(data["currency"]), "CURRENCY_INVALID")
+    integer(data["minor_unit_exponent"], 4)
+    evidence(data["period"])
+    evidence(data["unit"])
+    assumed = False
+    values = {}
+    for key in ("capacity", "demand", "margin_per_unit_minor"):
+        item = data[key]
+        fields(item, {"value", "basis", "evidence_ref"})
+        evidence(item["evidence_ref"])
+        value, basis = item["value"], item["basis"]
+        require(basis in ("MEASURED", "ASSUMPTION", "UNKNOWN")
+                and (basis == "UNKNOWN") == (value is None), "BASIS_INVALID")
+        if value is not None:
+            if key == "margin_per_unit_minor":
+                require(type(value) is int and abs(value) <= MAX_AMOUNT, "NUMBER_INVALID")
+            else:
+                integer(value, 10**9)
+        assumed |= basis == "ASSUMPTION"
+        values[key] = value
+    complete = all(value is not None for value in values.values())
+    units = min(values["capacity"], values["demand"]) if complete else None
+    contribution = units * values["margin_per_unit_minor"] if complete else None
+    return {"status": "CALCULATED" if complete else "INSUFFICIENT_DATA",
+            "currency": data["currency"], "minor_unit_exponent": data["minor_unit_exponent"],
+            "period": data["period"], "unit": data["unit"], "incremental_units": units,
+            "contribution_minor": contribution, "assumption_present": assumed,
+            "evidence_authenticity": "NOT_VERIFIED", "cashflow_posted": False,
+            "decision_authorized": False}
+
+
 def unique(pairs):
     result = {}
     for key, value in pairs:
@@ -208,12 +244,15 @@ def main():
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--compare-scenarios", action="store_true")
     modes.add_argument("--linear-break-even", action="store_true")
+    modes.add_argument("--incremental-contribution", action="store_true")
     args = parser.parse_args()
     try:
         raw = sys.stdin.buffer.read(MAX_BYTES + 1)
         require(len(raw) <= MAX_BYTES, "INPUT_LIMIT")
         data = json.loads(raw.decode("utf-8"), object_pairs_hook=unique)
-        if args.linear_break_even:
+        if args.incremental_contribution:
+            result = contribution_document(data)
+        elif args.linear_break_even:
             result = break_even_document(data)
         elif args.compare_scenarios:
             result = scenario_document(data)

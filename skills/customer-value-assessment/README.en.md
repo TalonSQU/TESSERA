@@ -3,4 +3,4 @@
 [Русский — оригинал](README.md) | **English — translation**
 
 
-Version 0.0.3 exposes monthly calculations, scenario comparison and linear break-even through the [CLI contract](references/VALUE_MODEL.en.md). Actual customer inputs and pilot acceptance remain unverified. [Instructions](references/SKILL.en.md) · [History](CHANGELOG.en.md) · [MIT](LICENSE.txt).
+Version 0.0.4 exposes monthly calculations, scenario comparison and linear break-even through the [CLI contract](references/VALUE_MODEL.en.md). Actual customer inputs and pilot acceptance remain unverified. [Instructions](references/SKILL.en.md) · [History](CHANGELOG.en.md) · [MIT](LICENSE.txt).
