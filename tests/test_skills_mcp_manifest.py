@@ -47,6 +47,18 @@ class ManifestTests(unittest.TestCase):
         with self.assertRaisesRegex(contract.ContractError, "(SIZE|DIGEST)_MISMATCH"):
             contract.check(data, SERVER, FILE)
 
+    def test_approved_manifest_pin_detects_later_changes(self):
+        data = fixture()
+        pin = contract.check(data, SERVER, FILE)["manifest_sha256"]
+        self.assertEqual(contract.check(data, SERVER, FILE, pin)["manifest_pin"], "DECLARED_MATCH")
+        data["skill_result"]["skill"]["resources"].reverse()
+        self.assertEqual(contract.check(data, SERVER, FILE, pin)["manifest_sha256"], pin)
+        data["skill_result"]["skill"]["frontmatter"]["description"] = "Changed"
+        with self.assertRaisesRegex(contract.ContractError, "MANIFEST_CHANGED"):
+            contract.check(data, SERVER, FILE, pin)
+        with self.assertRaisesRegex(contract.ContractError, "MANIFEST_PIN_INVALID"):
+            contract.check(fixture(), SERVER, FILE, "bad")
+
     def test_equal_size_substitution_is_detected(self):
         data = fixture()
         content = data["read_result"]["contents"][0]
