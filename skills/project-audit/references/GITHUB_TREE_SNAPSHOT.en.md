@@ -16,3 +16,7 @@ The default result contains aggregate counts and a SHA-256 of normalized metadat
 API references — [Git commits](https://docs.github.com/en/rest/git/commits), [Git trees](https://docs.github.com/en/rest/git/trees).
 
 Tree hashes bind names, modes and object IDs to the supplied root tree ID. Blob sizes and the commit object itself are not independently verified. SHA-1 is used for Git object compatibility.
+
+## Supplied blob bytes
+
+Use `--verify-blobs` with an envelope containing `snapshot` (the metadata input above) and `blobs` (records with `path` and canonical `base64`). Decode GitHub's base64 line wrapping before supplying it. Only regular files are accepted. Each supplied file is limited to 1 MiB and the total to 8 MiB, within the 16 MiB input limit. The Git blob ID and declared size are checked against the bytes. Missing files produce PARTIAL and exit 1. Complete regular-file matches exit 0. Invalid input exits 2. A tree with no regular files exits 1 in this mode. This does not verify symlink targets, gitlinks, commit authenticity or audit execution.

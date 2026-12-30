@@ -1,3 +1,4 @@
+import base64
 import copy
 import hashlib
 import json
@@ -32,6 +33,18 @@ def fixture():
                 {"path": "link", "mode": "120000", "type": "blob", "sha": "f" * 40, "size": 4},
                 {"path": "vendor", "mode": "160000", "type": "commit", "sha": "1" * 40}]}}
 
+
+
+def blob_fixture():
+    raw = b"hello"
+    blob = hashlib.sha1(b"blob 5\0" + raw, usedforsecurity=False).hexdigest()
+    root = tree_id(b"100644 file.txt\0" + bytes.fromhex(blob))
+    commit = "a" * 40
+    snapshot = {"schema_version": 1, "commit_sha": commit,
+                "commit": {"sha": commit, "tree": {"sha": root}},
+                "tree": {"sha": root, "truncated": False, "tree": [
+                    {"path": "file.txt", "mode": "100644", "type": "blob", "sha": blob, "size": len(raw)}]}}
+    return snapshot, [{"path": "file.txt", "base64": base64.b64encode(raw).decode("ascii")}]
 
 
 class TreeSnapshotTests(unittest.TestCase):
@@ -95,6 +108,42 @@ class TreeSnapshotTests(unittest.TestCase):
                 entries[0]["sha"] = "2" * 40
             with self.subTest(mutation=mutation), self.assertRaisesRegex(snapshot.LedgerError, "TREE_OBJECT_MISMATCH"):
                 snapshot.inspect(data)
+
+    def test_supplied_blob_bytes(self):
+        data, blobs = blob_fixture()
+        result = snapshot.verify_blobs(data, blobs)
+        self.assertEqual(result["blob_content_integrity"], "SUPPLIED_BYTES_MATCH")
+        self.assertEqual((result["matched_blobs"], result["missing_blobs"], result["matched_bytes"]), (1, 0, 5))
+        self.assertNotIn("file.txt", json.dumps(result))
+        partial = snapshot.verify_blobs(data, [])
+        self.assertEqual((partial["blob_content_integrity"], partial["missing_blobs"]), ("PARTIAL", 1))
+        empty = fixture()
+        self.assertEqual(snapshot.verify_blobs(empty, [])["missing_blobs"], 2)
+
+    def test_reject_bad_supplied_blobs(self):
+        for mutation in ("duplicate", "foreign", "encoding", "bytes", "size"):
+            data, blobs = blob_fixture()
+            if mutation == "duplicate":
+                blobs.append(blobs[0])
+            elif mutation == "foreign":
+                blobs[0]["path"] = "other"
+            elif mutation == "encoding":
+                blobs[0]["base64"] = "aGVsbG8=\n"
+            elif mutation == "bytes":
+                blobs[0]["base64"] = base64.b64encode(b"other").decode("ascii")
+            else:
+                data["tree"]["tree"][0]["size"] += 1
+            with self.subTest(mutation=mutation), self.assertRaises(snapshot.LedgerError):
+                snapshot.verify_blobs(data, blobs)
+
+    def test_blob_cli_exit_codes(self):
+        data, blobs = blob_fixture()
+        for supplied, expected in ((blobs, 0), ([], 1), (blobs + blobs, 2)):
+            raw = json.dumps({"snapshot": data, "blobs": supplied}).encode()
+            run = subprocess.run([sys.executable, "-B", str(SCRIPT), "--verify-blobs"], input=raw,
+                                 capture_output=True, check=False)
+            self.assertEqual(run.returncode, expected)
+            self.assertEqual(run.stderr, b"")
 
     def test_cli_and_duplicate_keys(self):
         def run(raw):

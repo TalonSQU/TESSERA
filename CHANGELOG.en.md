@@ -1,5 +1,9 @@
 # TESSERA changelog
 
+## 0.2.75
+
+- Added supplied Git blob byte verification to Project Audit (#160).
+
 ## 0.2.74
 
 - Added a bounded GitHub tree metadata check to Project Audit (#160).

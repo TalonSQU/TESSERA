@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import argparse
+import base64
+import binascii
 import hashlib
 import json
 import re
 import sys
 
 from coverage_ledger import LedgerError, MAX_BYTES, MAX_FILES, count, fields, path_valid, require, unique
+from verify_coverage_bytes import MAX_FILE_BYTES, MAX_CONTENT_BYTES
 
 OID = re.compile(r"[0-9a-f]{40}\Z")
 MODES = {"100644": "blob", "100755": "blob", "120000": "blob",
@@ -87,15 +90,54 @@ def inspect(data, include_paths=False):
     return result
 
 
+def verify_blobs(data, blobs, include_paths=False):
+    """Check supplied regular-file bytes against the validated Git tree."""
+    result = inspect(data, include_paths=True)
+    entries = result.pop("entries")
+    expected = {row["path"]: row for row in entries if row["mode"] in ("100644", "100755")}
+    require(type(blobs) is list and len(blobs) <= MAX_FILES, "BLOB_LIMIT")
+    seen, total = set(), 0
+    for row in blobs:
+        fields(row, {"path", "base64"})
+        path, encoded = row["path"], row["base64"]
+        require(path_valid(path) and path in expected and path not in seen, "BLOB_PATH_INVALID")
+        require(type(encoded) is str and len(encoded) <= 4 * ((MAX_FILE_BYTES + 2) // 3), "BLOB_LIMIT")
+        try:
+            raw = base64.b64decode(encoded, validate=True)
+        except (ValueError, binascii.Error):
+            raise LedgerError("BLOB_ENCODING_INVALID") from None
+        require(base64.b64encode(raw).decode("ascii") == encoded, "BLOB_ENCODING_INVALID")
+        total += len(raw)
+        require(len(raw) <= MAX_FILE_BYTES and total <= MAX_CONTENT_BYTES, "BLOB_LIMIT")
+        header = ("blob " + str(len(raw))).encode("ascii") + b"\0"
+        actual = hashlib.sha1(header + raw, usedforsecurity=False).hexdigest()
+        require(len(raw) == expected[path]["size"] and actual == expected[path]["sha"], "BLOB_MISMATCH")
+        seen.add(path)
+    missing = len(expected) - len(seen)
+    result.update(blob_content_integrity="PARTIAL" if missing else
+                  "SUPPLIED_BYTES_MATCH" if expected else "NO_REGULAR_FILES",
+                  matched_blobs=len(seen), missing_blobs=missing, matched_bytes=total)
+    if include_paths:
+        result["entries"] = entries
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--include-paths", action="store_true", help="include supplied paths in output")
+    parser.add_argument("--verify-blobs", action="store_true", help="verify supplied regular-file bytes")
     args = parser.parse_args()
     try:
         raw = sys.stdin.buffer.read(MAX_BYTES + 1)
         require(len(raw) <= MAX_BYTES, "INPUT_LIMIT")
-        result = inspect(json.loads(raw.decode("utf-8"), object_pairs_hook=unique), args.include_paths)
-        code = 0
+        data = json.loads(raw.decode("utf-8"), object_pairs_hook=unique)
+        if args.verify_blobs:
+            fields(data, {"snapshot", "blobs"})
+            result = verify_blobs(data["snapshot"], data["blobs"], args.include_paths)
+            code = int(result["blob_content_integrity"] != "SUPPLIED_BYTES_MATCH")
+        else:
+            result = inspect(data, args.include_paths)
+            code = 0
     except LedgerError as exc:
         result, code = {"status": "BLOCKED", "reason": str(exc)}, 2
     except (ValueError, UnicodeError, RecursionError, OSError):
