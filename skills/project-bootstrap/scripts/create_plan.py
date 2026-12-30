@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import argparse
+import base64
+import binascii
 import hashlib
 import json
 import re
@@ -11,6 +13,7 @@ import sys
 MAX_BYTES = 256 * 1024
 MAX_EXISTING = 4096
 MAX_CREATE = 256
+MAX_ARTIFACT_BYTES = 64 * 1024
 PART = re.compile(r"[A-Za-z0-9._-]{1,128}\Z")
 DEVICES = {"con", "prn", "aux", "nul"} | {
     f"{prefix}{n}" for prefix in ("com", "lpt") for n in range(1, 10)
@@ -48,9 +51,9 @@ def normalized(path):
 
 
 def check(document):
-    require(type(document) is dict and set(document) == {
-        "schema_version", "mode", "snapshot_complete", "existing", "create"
-    }, "SCHEMA_INVALID")
+    keys = {"schema_version", "mode", "snapshot_complete", "existing", "create"}
+    require(type(document) is dict and set(document) in (keys, keys | {"artifacts"}),
+            "SCHEMA_INVALID")
     require(type(document["schema_version"]) is int
             and document["schema_version"] == 1, "SCHEMA_INVALID")
     require(document["mode"] in ("NEW", "EXTENSION"), "MODE_INVALID")
@@ -97,8 +100,29 @@ def check(document):
     snapshot = {"schema_version": 1, "mode": document["mode"], "snapshot_complete": True,
                 "existing": sorted(existing, key=lambda row: row["path"])}
     plan = {"snapshot": snapshot, "create": create}
+    extra = {}
+    if "artifacts" in document:
+        artifacts = document["artifacts"]
+        require(type(artifacts) is dict and set(artifacts) == set(create), "ARTIFACT_SET")
+        manifest = []
+        total = 0
+        for path in create:
+            encoded = artifacts[path]
+            require(type(encoded) is str and len(encoded) <= 4 * ((MAX_ARTIFACT_BYTES + 2) // 3),
+                    "ARTIFACT_INVALID")
+            try:
+                raw = base64.b64decode(encoded, validate=True)
+            except (ValueError, binascii.Error):
+                raise PlanError("ARTIFACT_INVALID") from None
+            require(len(raw) <= MAX_ARTIFACT_BYTES and base64.b64encode(raw).decode("ascii") == encoded,
+                    "ARTIFACT_INVALID")
+            total += len(raw)
+            manifest.append({"path": path, "size": len(raw), "sha256": hashlib.sha256(raw).hexdigest()})
+        plan["artifacts"] = manifest
+        extra = {"artifact_manifest_sha256": digest(manifest), "artifact_bytes": total,
+                 "artifact_content": "SUPPLIED_BYTES_ONLY"}
     return report("NO_COLLISION_IN_SUPPLIED_SNAPSHOT", planned_files=len(desired),
-                  snapshot_sha256=digest(snapshot), plan_sha256=digest(plan))
+                  snapshot_sha256=digest(snapshot), plan_sha256=digest(plan), **extra)
 
 
 def digest(value):

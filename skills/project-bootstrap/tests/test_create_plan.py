@@ -1,5 +1,6 @@
 """Test the supplied-snapshot guard and two actual disposable vertical slices."""
 import importlib.util
+import base64
 import json
 from pathlib import Path
 import subprocess
@@ -50,6 +51,26 @@ class CreatePlanTests(unittest.TestCase):
         other = PLAN.check(document(["src/a.py", "src/b.py"],
                            [entry("src", "dir"), entry("src/old.py", "other")], "EXTENSION"))
         self.assertNotEqual(first["snapshot_sha256"], other["snapshot_sha256"])
+
+    def test_supplied_artifacts_bind_bytes_and_order(self):
+        value = document(["a.py", "b.py"])
+        value["artifacts"] = {"a.py": base64.b64encode(b"alpha").decode(), "b.py": ""}
+        original = PLAN.check(value)
+        self.assertEqual(original["artifact_bytes"], 5)
+        self.assertEqual(original["artifact_content"], "SUPPLIED_BYTES_ONLY")
+        value["artifacts"] = dict(reversed(list(value["artifacts"].items())))
+        self.assertEqual(PLAN.check(value)["plan_sha256"], original["plan_sha256"])
+        value["artifacts"]["a.py"] = base64.b64encode(b"bravo").decode()
+        self.assertNotEqual(PLAN.check(value)["plan_sha256"], original["plan_sha256"])
+        self.assertEqual(PLAN.check(value)["snapshot_sha256"], original["snapshot_sha256"])
+
+    def test_artifact_set_and_encoding_are_strict(self):
+        value = document(["a.py"])
+        value["artifacts"] = {}
+        self.blocked(value, "ARTIFACT_SET")
+        for encoded in ("%%%", "YQ", "YR==", "YQ==\\n"):
+            value["artifacts"] = {"a.py": encoded}
+            self.blocked(value, "ARTIFACT_INVALID")
 
     def test_cli_rejects_stale_or_invalid_plan_fingerprint(self):
         value = document(["README.md"])
