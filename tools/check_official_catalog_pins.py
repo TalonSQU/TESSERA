@@ -16,6 +16,7 @@ import tempfile
 
 from catalog_index import (CatalogError, REPO, decode, gh_transport, resolve,
                            require, oid, gh_failure_code)
+from catalog_http_diagnostics import reported_cli_rate_reason
 from check_official_local_install import (VERSION, InstallCheckError, fixture_env, run_command,
                                           safe_destination, tree_fingerprint)
 from check_official_remote_install import git_bytes, MAX_FILES, MAX_BYTES, observe_core_quota
@@ -131,6 +132,8 @@ def install_failure_context(fixture, row, result):
                "failure": failure, "blob_kind": kind}
     if blob_error is not None:
         context["blob_error"] = blob_error
+    if failure.endswith(("_HTTP_REPORTED_403", "_HTTP_REPORTED_429")):
+        context["rate_or_access"] = reported_cli_rate_reason(stderr)
     if failure.endswith("_PHASE_REPORTED_DISCOVERY"):
         reports = set()
         if isinstance(stderr, str) and len(stderr) <= 65536:

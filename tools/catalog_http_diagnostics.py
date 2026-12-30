@@ -59,3 +59,19 @@ def classify(status, headers):
     else:
         result["classification"] = "RATE_OR_ACCESS_UNKNOWN"
     return result
+
+
+def reported_cli_rate_reason(stderr):
+    """Classify only bounded, explicitly reported CLI messages. Never authorize a retry."""
+    if isinstance(stderr, bytes) and len(stderr) <= 65536:
+        stderr = stderr.decode("ascii", errors="replace")
+    if not isinstance(stderr, str) or len(stderr) > 65536:
+        return "UNKNOWN"
+    text = stderr.casefold()
+    markers = {
+        "SECONDARY_LIMIT_REPORTED": "secondary rate limit",
+        "PRIMARY_LIMIT_REPORTED": "api rate limit exceeded",
+        "ACCESS_REPORTED": "resource not accessible by integration",
+    }
+    found = [category for category, marker in markers.items() if marker in text]
+    return found[0] if len(found) == 1 else "UNKNOWN"

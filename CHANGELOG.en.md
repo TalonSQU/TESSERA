@@ -1,5 +1,9 @@
 # TESSERA changelog
 
+## 0.2.72
+
+- Added bounded HTTP 403/429 diagnostics to installation checks (#165).
+
 ## 0.2.71
 
 - Fixed Project Audit reconciliation of excluded nested Git checkouts (#160).
