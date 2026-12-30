@@ -1,5 +1,11 @@
 # TESSERA changelog
 
+[Русский — основной язык](CHANGELOG.md) | **English — translation**
+
+## 0.2.81
+
+- Added redacted diagnostics for duplicate catalog installs (#165).
+
 ## 0.2.80
 
 - Added bounded readiness waiting before capture (#164).
@@ -50,8 +56,6 @@
 ## 0.2.69
 
 - Added scoped inventory of nested Git checkouts in Project Audit (#160, #183).
-
-[Русский — основной язык](CHANGELOG.md) | **English — translation**
 
 This file tracks changes to the **shared catalog**. Individual skills may maintain their own version histories.
 
