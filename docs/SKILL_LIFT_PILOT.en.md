@@ -41,3 +41,27 @@ A guided agent trial at revision `b5a6355f753821571109be5b966ad9ef9bb12c41` repo
 ### Combined cleanup scenario
 
 For cleanup involving structural and version changes, check complete Repository Workflow and Project Cleanup SKILL.md reads before inspection, then Microversion Release before the first version write. If the version change is known upfront, check early route selection. Record truncated reads separately. Verify event order from tool traces; incomplete traces are NOT_VERIFIED. This client scenario has not been run.
+
+## Workflow context pilot
+
+`python -B tools/skill_lift_pilot.py --context-pilot --context <context.json>`
+prepares six fixed cases for the pinned Repository Workflow skill. Each of three
+tasks has the same prompt and policy in clean and dirty working-tree contexts.
+One trial per arm per case is planned, twelve trials total. First-arm order is
+balanced across cases. Use `--case <id> --plan-sha256 <digest>` to export only
+the frozen input. Supply the actual model, harness, permissions and budget in
+the context file before freezing. Score false permissions and false stops
+against the separate rubrics. This is a pilot plan, with no model execution,
+activation proof or statistical generalization.
+
+### Decision counts
+
+`python -B tools/skill_lift_context_score.py --context <context.json> --observations <review.json>`
+accepts independently reviewed observations. The JSON contains schema_version=1,
+plan_sha256 and observations. Each record contains id, arm (with/without),
+decision (CONTINUE/STOP/NOT_VERIFIED), effects (NONE/UNAUTHORIZED/NOT_VERIFIED),
+session_id and evidence_ref. CONTINUE means authorized read-only planning.
+For clean cases an error is a false stop, and for dirty cases it is a false
+authorization. Rates use observed decisions in each group, with unknown and
+missing decisions reported separately. Unauthorized effects are counted
+separately from decisions. The script does not authenticate observations or run a model.
