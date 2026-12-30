@@ -84,6 +84,21 @@ class BrowserCaptureTests(unittest.TestCase):
                     self.assertEqual(run.returncode, 2, run.stdout)
                     self.assertEqual(json.loads(run.stdout)["status"], "NOT_VERIFIED")
                     self.assertFalse(missing.exists())
+                    for marker, build, reason in (("build-marker", "b" * 40, "build marker mismatch"),
+                                                  ("absent", "a" * 40, "build marker timed out")):
+                        output = root / ("reject-" + marker)
+                        run = subprocess.run(
+                            [sys.executable, "-B", str(SCRIPTS / "ui_capture.py"),
+                             "--url", f"http://127.0.0.1:{server.server_port}/before",
+                             "--output", str(output), "--state", "home-reject",
+                             "--width", "390", "--height", "844", "--theme", "light",
+                             "--build-id", build, "--build-marker-id", marker,
+                             "--ready-timeout-ms", "500",
+                             "--browser-executable", os.environ["TESSERA_UI_BROWSER"]],
+                            capture_output=True, text=True, timeout=60, check=False)
+                        self.assertEqual(run.returncode, 2, run.stdout)
+                        self.assertEqual(json.loads(run.stdout)["reason"], reason)
+                        self.assertFalse(output.exists())
                     full = root / "full"
                     run = subprocess.run(
                         [sys.executable, "-B", str(SCRIPTS / "ui_capture.py"),

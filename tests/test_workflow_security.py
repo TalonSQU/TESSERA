@@ -15,6 +15,16 @@ WORKFLOW = (ROOT / ".github" / "workflows" / "validate.yml").read_text(encoding=
 
 
 class WorkflowSecurityTests(unittest.TestCase):
+    def test_visual_browser_pilot_cannot_bypass_hashes_or_execution(self):
+        for old, new in (("--require-hashes --index-url https://pypi.org/simple -r tools/visual-browser-requirements.txt",
+                          "--index-url https://pypi.org/simple -r tools/visual-browser-requirements.txt"),
+                         ('TESSERA_UI_BROWSER="$browser"', 'TESSERA_UI_BROWSER=""'),
+                         ("-p test_visual_browser.py -v", "-p absent.py -v")):
+            with self.subTest(old=old):
+                changed = WORKFLOW.replace(old, new, 1)
+                self.assertNotEqual(changed, WORKFLOW)
+                self.assertIn("PARALLEL_CATALOG_COMMAND_INVALID", module.validate_workflow(changed))
+
     def test_semgrep_requirements_download_retries_without_weakening_pins(self):
         line = next(line for line in WORKFLOW.splitlines()
                     if 'raw.githubusercontent.com/NVIDIA/SkillEvaluator/' in line

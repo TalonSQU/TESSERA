@@ -95,3 +95,7 @@ trimmed text must match before the screenshot is taken. A mismatch or timeout
 produces no screenshot. The artifact includes `build_id` for
 `visual_review.py --require-build`. This is a match to a page-declared marker.
 It does not authenticate the running code or make the screenshot atomic.
+
+## Linux browser pilot
+
+CI runs the loopback fixture in the runner-provided Chrome with sandboxing enabled and hash-pinned Python wheels. It checks matching, mismatched and missing build markers. This covers the fixture only, not a real product or visual quality. Browser version follows the runner image.
