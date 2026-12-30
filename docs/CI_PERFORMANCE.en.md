@@ -74,3 +74,11 @@ The candidate divides the sorted skill list into two disjoint parts. Each part
 runs the existing checks and controls in a separate job. The required validate
 gate checks both results. CI must measure elapsed time and runner minutes. The
 provisional 0.2.51 profile boundary must match the integration version.
+
+## GitHub transport timeout
+
+A process timeout emits a fixed endpoint category and PROCESS_TIMEOUT in
+`GH_TRANSPORT_DIAGNOSTIC`. It does not expose commands, paths or ref values.
+No HTTP status was observed, and no retry is authorized by this diagnostic.
+The separate rate-limit overview is not evidence that the timed-out request
+could have succeeded. Check the exact job and attempt before deciding recovery.

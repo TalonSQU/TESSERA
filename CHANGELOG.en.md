@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.2.98
+
+- Added a request category for GitHub CLI timeouts (#165).
+
 ## 0.2.97
 
 - Added build marker checks before visual capture (#164).

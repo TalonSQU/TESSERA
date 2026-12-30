@@ -258,6 +258,19 @@ class GhDiagnosticTests(unittest.TestCase):
                 with self.assertRaisesRegex(c.CatalogError, "^CATALOG_API_FAILED_" + suffix + "$"):
                     c.gh_transport(pathlib.Path(sys.executable).absolute())("")
 
+    def test_transport_timeout_diagnostic_is_redacted(self):
+        output = io.StringIO()
+        failure = subprocess.TimeoutExpired(["private-path"], 20)
+        with mock.patch.object(c.subprocess, "run", side_effect=failure), contextlib.redirect_stderr(output):
+            with self.assertRaisesRegex(c.CatalogError, "^CATALOG_API_FAILED_TIMEOUT$"):
+                c.gh_transport(pathlib.Path(sys.executable).absolute())("git/ref/heads/main")
+        line = output.getvalue().strip()
+        self.assertNotIn("private-path", line)
+        self.assertTrue(line.startswith("GH_TRANSPORT_DIAGNOSTIC: "))
+        data = json.loads(line.split(": ", 1)[1])
+        self.assertEqual(data, {"status": "PROCESS_TIMEOUT", "endpoint": "REF",
+                                "retry_authorized": False})
+
     def test_native_command_timeout_is_distinct(self):
         with tempfile.TemporaryDirectory() as folder:
             runner = mock.Mock(side_effect=subprocess.TimeoutExpired(["private-path"], 60))
