@@ -51,3 +51,13 @@ EXPERIMENT создаёт девять обязательных областей
 [Метаданные](https://docs.github.com/en/rest/repos/repos) ·
 [Коммиты](https://docs.github.com/en/rest/commits/commits) ·
 [Лимиты](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api).
+
+## Подготовка решения по проверкам
+
+Сохрани JSON-вывод доверенного Evidence Core в `report.json` для того же
+реестра. Запусти `python -B scripts/adoption_review.py --plan plan.json --register register.json --report report.json`.
+Помощник сверяет хеш реестра, критерии, ссылки и прямые PASS. При FAIL,
+конфликте, устаревшем, косвенном или отсутствующем доказательстве возвращает
+REVIEW_REQUIRED (код 2). READY_FOR_REVIEW (код 0) означает готовность к
+человеческому рассмотрению. Отчёт и источники нужно проверить независимо.
+Ни один результат не выдаёт полномочия на установку или внедрение.
