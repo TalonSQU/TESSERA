@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.2.101
+
+- Recorded independent-development source boundaries (#156).
+
 ## 0.2.100
 
 - Exposed customer-value scenario and break-even calculations in the CLI (#139).

@@ -328,3 +328,12 @@ The trace flags missing decisions, missing claims and claims without current
 uncontested full-source support for review. It fingerprints the complete input.
 A recorded support state does not establish semantic support, source
 authenticity or search completeness. No decision is executed.
+
+## 2026-12-30 — #156 independent development boundaries
+
+**Facts and source limits.** [CMU SEI](https://sei.cmu.edu/library/cleanroom-software-engineering-reference/) describes Cleanroom Software Engineering as a specification, correctness verification and statistical testing process. Organizational isolation for independent implementation is a separate concept. [WIPO](https://www.wipo.int/en/web/copyright/activities/software) distinguishes expression from ideas and notes differences in patent regimes. [WIPO on trade secrets](https://www.wipo.int/en/web/trade-secrets) describes independent acquisition and the dependence of protection on applicable law and circumstances.
+[EU Directive 2009/24/EC](https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX%3A32009L0024) covers program protection and conditions for interoperability actions. The [Rospatent guide](https://rospatent.gov.ru/ru/documents/ruc_evm_bd/download) concerns software registration in Russia and cites protection and exceptions. Check the law in force at the decision date. The [US Copyright Office](https://www.copyright.gov/ai/) discusses human contribution to copyrightability of AI outputs in the US. [WIPO on trademarks](https://www.wipo.int/en/web/trademarks) covers separate protection for signs.
+
+**Process inference.** Before development, record permitted sources, access terms and licenses, functional requirements without copying expression, handoff restrictions and independent decisions. Review patents, marks, contracts, confidentiality and attribution separately. Public access and independent implementation alone do not establish permission to use a result.
+
+**Limits.** This CR01 source review provides no legal opinion or component-specific jurisdiction assessment. CR02 needs an agreed contract with #140. CR03–CR09 remain on hold until then. Stop the handoff and seek qualified review when rights are unclear. Verify technical isolation and authorship separately.
