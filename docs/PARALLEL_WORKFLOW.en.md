@@ -38,3 +38,22 @@ requires reconciliation. Exit 3 means RECONCILE and no next action is offered.
 Exit 2 means invalid input. A match is advisory and does not authenticate the
 checkpoint, reserve work or authorize execution. Reobserve before any action.
 Only the goal fingerprint is emitted. Keep secrets out of supplied records.
+
+## Declared ownership and read scopes
+
+`python -B tools/plan_coordination.py --tasks <tasks.json> --fingerprint`
+validates the snapshot with the existing planner and prints its SHA-256.
+With `--coordination <context.json>`, supply schema_version=1, actor,
+snapshot_sha256, observed_snapshot_sha256, authorized (task IDs) and tasks
+(with owner and read_scope for each ID). Use null for an unknown owner.
+The second digest must come from a fresh observation of the task source.
+A mismatch blocks the proposal. Include all paths read, including shared schemas.
+Path comparison accounts for nesting and case.
+
+The planner preserves held slots, excludes tasks without declared ownership or
+authority and checks read/write conflicts with held and selected tasks.
+Concurrent reads of the same path are allowed. The pilot supports up to 100 tasks
+and 100 read paths per task, with 512 read/write paths in total. This projects supplied data only. The tool does not
+verify the supplied fingerprints, owners or authority. Reobserve the source,
+permissions and state before acting. No reservation, atomic assignment or
+execution authorization takes place.

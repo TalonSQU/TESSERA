@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.2.104
+
+- Added declared ownership and read-conflict checks to the work plan (#162).
+
 ## 0.2.103
 
 - Added paired working-tree context plans for Skill Lift (#141).
