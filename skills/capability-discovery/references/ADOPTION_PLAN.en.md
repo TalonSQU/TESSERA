@@ -37,3 +37,18 @@ Exit 2 means BLOCKED. Then run the original register through the trusted
 Evidence Core, for example `python -B skills/project-audit/scripts/evidence_core.py --register register.json`
 from the repository root. Verify source authenticity and authorization separately.
 This helper does not evaluate evidence or authorize integration.
+
+## Public GitHub observation
+
+`python -B scripts/github_public.py --repo owner/repository` reads metadata
+and one commit/tree for an explicitly named public repository using anonymous
+GETs. Add `--ref <branch-tag-or-sha>` to select a ref. A full SHA is checked
+against the response. Redirects are rejected. Each response is limited to
+1 MiB, the socket timeout is 10 seconds per request, and at most two requests
+are made. Respect reset/retry-after without bypassing limits. Exit 2 means
+NOT_VERIFIED. Private, deleted or renamed repositories are not confirmed by
+this route. It does not inspect repository contents or verify license,
+security or authorization.
+[Repository metadata](https://docs.github.com/en/rest/repos/repos) ·
+[Commits](https://docs.github.com/en/rest/commits/commits) ·
+[Rate limits](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api).

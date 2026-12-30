@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.2.84
+
+- Added anonymous public repository and commit observation (#166).
+
 ## 0.2.83
 
 - Added an end-to-end adoption register and Evidence Core pilot (#166).

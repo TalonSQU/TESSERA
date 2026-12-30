@@ -33,7 +33,7 @@ Codex сверяет проверенный тег каталога и верс�
 
 | Навык | Назначение | Версия каталога и поддержка |
 | --- | --- | --- |
-| [Capability Discovery](skills/capability-discovery/README.md) | Исследование внешних возможностей, gap matrix и план доказательств внедрения | 0.0.2 — кандидат; реальный внешний эксперимент не подтверждён |
+| [Capability Discovery](skills/capability-discovery/README.md) | Исследование внешних возможностей, gap matrix и план доказательств внедрения | 0.0.3 — кандидат; реальный внешний эксперимент не подтверждён |
 | [Customer Value Assessment](skills/customer-value-assessment/README.md) | Денежные потоки, TCO, ROI и доказательный пилот | 0.0.2 — кандидат; реальная клиентская приёмка ожидается |
 | [Commercial Readiness](skills/commercial-readiness/README.md) | Проверка коммерческой готовности и сценариев роста | 0.0.9 — кандидат |
 | [Deep Research](skills/deep-research/README.md) | Исследование источников, карта тезисов и противоречий | 0.0.2 — кандидат; фактическое исследование и native требуют приёмки |
