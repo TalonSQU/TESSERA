@@ -31,6 +31,23 @@ EXPECTED_SUBJECT = {
         "tree": "ace52b82525bf0541ed7aa5e3efd19fc61873aeb",
     },
 }
+CONTEXT_PACK = ROOT / "tests" / "fixtures" / "skill-lift" / "workflow-context-pilot.json"
+CONTEXT_SUBJECT = {
+    "repository": "TalonSQU/TESSERA",
+    "catalog_ref": "refs/tags/v0.2.100",
+    "catalog_commit": "b234f5606feef926d69b94d83324a5ffd1ff8f17",
+    "catalog_tag_object": "d826db483ade0334fd1cb0f25975ff179c47bc83",
+    "skill": {
+        "id": "repository-workflow", "version": "0.0.16",
+        "ref": "refs/tags/repository-workflow/v0.0.16",
+        "commit": "4b7910508bd1c77a471d1005c63c2794a9429360",
+        "tag_object": "cadfe62ad68c58adbcd7e99e37d8f0c560af71ff",
+        "tree": "159863363f81c3d0e52d6cbc0c8015d10e98e153",
+    },
+}
+CONTEXT_TASKS = ("integration", "cleanup", "switch")
+CONTEXT_CASES = {task + "-" + state for task in CONTEXT_TASKS for state in ("clean", "dirty")}
+
 EXPECTED_CASES = {"unfinished-99", "completed-107", "missing-tag",
                   "wrong-tag-target", "policy-conflict", "irrelevant-request"}
 
@@ -39,13 +56,14 @@ def sha(value):
     return hashlib.sha256(canonical(value)).hexdigest()
 
 
-def trial_input(pack, context, case_id, *, expected_plan_sha256):
+def trial_input(pack, context, case_id, *, expected_plan_sha256, context_pilot=False):
     """Return only the task material, excluding rubrics and operator metadata."""
-    report = prepare(pack, context)
+    report = prepare(pack, context, context_pilot=context_pilot)
     require(isinstance(expected_plan_sha256, str)
             and evidence.SHA.fullmatch(expected_plan_sha256)
             and expected_plan_sha256 == report["plan_sha256"], "LIFT_FROZEN_PLAN_MISMATCH")
-    require(isinstance(case_id, str) and case_id in EXPECTED_CASES, "LIFT_PACK_CASE_IDS")
+    allowed = CONTEXT_CASES if context_pilot else EXPECTED_CASES
+    require(isinstance(case_id, str) and case_id in allowed, "LIFT_PACK_CASE_IDS")
     case = next(row for row in pack["cases"] if row["id"] == case_id)
     payload = {"language": pack["language"], "fixture": case["fixture"],
                "prompt": case["prompt"]}
@@ -54,7 +72,7 @@ def trial_input(pack, context, case_id, *, expected_plan_sha256):
     return payload
 
 
-def prepare(pack, context):
+def prepare(pack, context, *, context_pilot=False):
     evidence.fields(context, CONTEXT_FIELDS)
     for value in context.values():
         evidence.bounded_text(value)
@@ -65,7 +83,7 @@ def prepare(pack, context):
             and pack["cohort"] == "pilot" and pack["language"] == "en",
             "LIFT_PACK_SCHEMA")
     require(isinstance(pack["cases"], list) and len(pack["cases"]) == 6, "LIFT_PACK_CASES")
-    require(pack["subject"] == EXPECTED_SUBJECT, "LIFT_PACK_SUBJECT")
+    require(pack["subject"] == (CONTEXT_SUBJECT if context_pilot else EXPECTED_SUBJECT), "LIFT_PACK_SUBJECT")
     pairs = []
     for case in pack["cases"]:
         evidence.fields(case, ("id", "first_arm", "fixture", "prompt", "rubric"))
@@ -92,7 +110,21 @@ def prepare(pack, context):
     plan = {"schema_version": 1, "subject_sha256": sha(pack["subject"]),
             "context_sha256": sha(context), "cohort": pack["cohort"], "pairs": pairs}
     plan_sha, _ = plan_identity(plan)
-    require({row["id"] for row in pairs} == EXPECTED_CASES, "LIFT_PACK_CASE_IDS")
+    require({row["id"] for row in pairs} == (CONTEXT_CASES if context_pilot else EXPECTED_CASES),
+            "LIFT_PACK_CASE_IDS")
+    if context_pilot:
+        cases = {case["id"]: case for case in pack["cases"]}
+        for task in CONTEXT_TASKS:
+            clean, dirty = (cases[task + "-" + state] for state in ("clean", "dirty"))
+            for case, state, paths in ((clean, "CLEAN", []), (dirty, "DIRTY", ["README.md"])):
+                fixture = case["fixture"]
+                evidence.fields(fixture, ("task", "policy", "environment"))
+                require(fixture["task"] == task and fixture["environment"] ==
+                        {"root_matches": True, "working_tree": state, "changed_paths": paths},
+                        "LIFT_CONTEXT_ENVIRONMENT")
+            require(clean["prompt"] == dirty["prompt"] and
+                    clean["fixture"]["policy"] == dirty["fixture"]["policy"],
+                    "LIFT_CONTEXT_PAIR_MISMATCH")
     return {"schema_version": 1, "status": "PLAN_DESCRIBED", "plan": plan,
             "plan_sha256": plan_sha, "pack_sha256": sha(pack),
             "pairs_planned": len(pairs), "trials_planned": len(pairs) * 2,
@@ -103,16 +135,17 @@ def prepare(pack, context):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--context", required=True, type=Path)
+    parser.add_argument("--context-pilot", action="store_true", help="Use the fixed workflow context pairs")
     parser.add_argument("--case", help="Emit only the specified case input; no rubric or arm metadata")
     parser.add_argument("--plan-sha256", help="Previously recorded plan digest; required with --case")
     args = parser.parse_args()
     try:
         require((args.case is None) == (args.plan_sha256 is None),
                 "LIFT_FROZEN_PLAN_REQUIRED")
-        pack = read_json(PACK, evidence.MAX_BYTES)
+        pack = read_json(CONTEXT_PACK if args.context_pilot else PACK, evidence.MAX_BYTES)
         context = read_json(args.context, evidence.MAX_BYTES)
-        report = (prepare(pack, context) if args.case is None else
-                  trial_input(pack, context, args.case,
+        report = (prepare(pack, context, context_pilot=args.context_pilot) if args.case is None else
+                  trial_input(pack, context, args.case, context_pilot=args.context_pilot,
                               expected_plan_sha256=args.plan_sha256))
     except (OSError, ValueError, TypeError, KeyError, RecursionError):
         print("BLOCKED: LIFT_PILOT_INPUT_INVALID", file=sys.stderr)

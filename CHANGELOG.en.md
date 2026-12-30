@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.2.103
+
+- Added paired working-tree context plans for Skill Lift (#141).
+
 ## 0.2.102
 
 - Proposed the independent-development composition contract (#156, #140).
