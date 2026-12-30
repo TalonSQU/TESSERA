@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.2.96
+
+- Added a disposable pinned-file Bootstrap pilot (#163).
+
 ## 0.2.95
 
 - Added research-to-requirement tracing for Project Bootstrap (#163).

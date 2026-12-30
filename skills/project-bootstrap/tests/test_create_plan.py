@@ -175,6 +175,29 @@ class DisposableVerticalTests(unittest.TestCase):
             self.assertEqual(bad.stdout, "")
             self.assertEqual(set(p.name for p in root.iterdir()), {"total.py"})
 
+    def test_pinned_artifact_vertical_in_disposable_root(self):
+        content = b"import sys\nprint(int(sys.argv[1]) * 2)\n"
+        value = document(["double.py"])
+        value["artifacts"] = {"double.py": base64.b64encode(content).decode("ascii")}
+        pin = PLAN.check(value)["plan_sha256"]
+        command = [sys.executable, "-B", str(SOURCE), "--expect-plan-sha256", pin]
+        checked = subprocess.run(command, input=json.dumps(value), text=True, capture_output=True, timeout=15)
+        self.assertEqual(checked.returncode, 0)
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            self.assertEqual(list(root.iterdir()), [])
+            # Only the test writes this fixed fixture to its own disposable directory.
+            with (root / "double.py").open("xb") as output:
+                output.write(base64.b64decode(value["artifacts"]["double.py"], validate=True))
+            self.assertEqual((root / "double.py").read_bytes(), content)
+            result = self.run_program(root, "double.py", "21")
+            self.assertEqual((result.returncode, result.stdout.strip()), (0, "42"))
+            value["artifacts"]["double.py"] = base64.b64encode(content + b"# changed\n").decode("ascii")
+            rejected = subprocess.run(command, input=json.dumps(value), text=True, capture_output=True, timeout=15)
+            self.assertEqual(rejected.returncode, 2)
+            self.assertEqual(json.loads(rejected.stdout)["reason"], "PLAN_CHANGED")
+            self.assertEqual((root / "double.py").read_bytes(), content)
+
     def test_static_html_vertical_and_escaped_input(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)

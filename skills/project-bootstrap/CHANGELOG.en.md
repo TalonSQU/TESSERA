@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.5
+
+- Added a disposable CLI test using pinned artifact bytes.
+
 ## 0.0.4
 
 - Bound supplied artifact bytes to the plan fingerprint.
