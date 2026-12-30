@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.2.102
+
+- Proposed the independent-development composition contract (#156, #140).
+
 ## 0.2.101
 
 - Recorded independent-development source boundaries (#156).
