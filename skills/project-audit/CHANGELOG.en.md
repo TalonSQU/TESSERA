@@ -1,5 +1,9 @@
 # Project Audit changelog
 
+## 0.0.26
+
+- Added bounded verification of supplied regular-file bytes against Git blob IDs.
+
 ## 0.0.25
 
 - Added validation of supplied GitHub commit/tree metadata.
