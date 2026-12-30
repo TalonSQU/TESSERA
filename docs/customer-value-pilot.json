@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "scope": "TESSERA_PUBLIC_CI_OBSERVATION",
+  "observations": [
+    {
+      "run_id": 52644144891,
+      "head_sha": "7d7adaa225b44ced9a7429832422c86c985f65ec",
+      "attempt": 1,
+      "successful_jobs": 15,
+      "total_jobs": 15,
+      "windows_skill_seconds": 247,
+      "history_shard_seconds": [
+        492,
+        612,
+        644,
+        665
+      ],
+      "job_span_seconds": 730
+    },
+    {
+      "run_id": 52648397132,
+      "head_sha": "42d27f6e9b4b0431a0823acf8c707ac39e10b042",
+      "attempt": 1,
+      "successful_jobs": 15,
+      "total_jobs": 15,
+      "windows_skill_seconds": 272,
+      "history_shard_seconds": [
+        389,
+        444,
+        487,
+        624
+      ],
+      "job_span_seconds": 691
+    },
+    {
+      "run_id": 52654397768,
+      "head_sha": "3de11d49310d5810567768c59482c810b3672de4",
+      "attempt": 1,
+      "successful_jobs": 15,
+      "total_jobs": 15,
+      "windows_skill_seconds": 270,
+      "history_shard_seconds": [
+        380,
+        446,
+        456,
+        484
+      ],
+      "job_span_seconds": 566
+    }
+  ],
+  "scenario": {
+    "schema_version": 1,
+    "currency": "RUB",
+    "minor_unit_exponent": 2,
+    "cashflow_complete": false,
+    "opening_costs": [
+      {
+        "effect_id": "implementation",
+        "kind": "implementation",
+        "amount_minor": null,
+        "basis": "UNKNOWN",
+        "evidence_ref": "not-collected"
+      }
+    ],
+    "months": [
+      {
+        "month": 1,
+        "volume": null,
+        "affected": null,
+        "before_minutes": null,
+        "after_minutes": null,
+        "capacity_basis": "UNKNOWN",
+        "capacity_evidence_ref": "not-collected",
+        "benefits": [
+          {
+            "effect_id": "benefit",
+            "kind": "other_cash_benefit",
+            "amount_minor": null,
+            "basis": "UNKNOWN",
+            "evidence_ref": "not-collected"
+          }
+        ],
+        "costs": [
+          {
+            "effect_id": "maintenance",
+            "kind": "maintenance",
+            "amount_minor": null,
+            "basis": "UNKNOWN",
+            "evidence_ref": "not-collected"
+          }
+        ]
+      }
+    ]
+  }
+}
