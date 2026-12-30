@@ -315,3 +315,16 @@ On Windows Claude Code 2.1.260 validated 15/15 catalog entry points at c651c672 
 Two gh calls reported 403 in [CI 52630471481](https://github.com/TalonSQU/TESSERA/actions/runs/52630471481). The failed jobs passed on the second attempt. The cause remains unknown. Observed primary quota headroom does not rule out secondary limits or access denial. [GitHub documentation](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api) describes waiting according to response headers and bounded backoff for confirmed limits. The gh text can only identify an explicitly reported reason. Do not treat it as response headers or automatically authorize retries.
 
 PR CI 52638934485 reported `PRIMARY_LIMIT_REPORTED` on Linux. In CI 52640840052 Windows reported core remaining 0 of 5000 and reset 1798588981. This response establishes exhaustion for that request, not the cause of earlier failures. Retain the existing workflow order. Retry only after reset and verify the full gate.
+
+## Bootstrap research trace
+
+`python -B tools/plan_bootstrap_research.py` reads a bounded JSON object from
+stdin. Supply `research` in the existing citation map format, an explicit
+`max_age_days`, `requirements` with id, claim_ids and acceptance, and
+`decisions` with id, requirement_ids, outcome and reason. Set schema_version
+to 1. Outcomes are ADOPT, INTEGRATE, ADAPT, BUILD, DEFER or REJECT.
+
+The trace flags missing decisions, missing claims and claims without current
+uncontested full-source support for review. It fingerprints the complete input.
+A recorded support state does not establish semantic support, source
+authenticity or search completeness. No decision is executed.
