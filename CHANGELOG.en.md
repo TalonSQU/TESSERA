@@ -1,5 +1,9 @@
 # TESSERA changelog
 
+## 0.2.77
+
+- Rejected invisible and control characters in planner write scopes (#162).
+
 ## 0.2.76
 
 - Recorded a bounded customer-value pilot on public CI observations (#139).

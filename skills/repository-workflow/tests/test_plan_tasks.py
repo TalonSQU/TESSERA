@@ -78,6 +78,11 @@ class PlannerTests(unittest.TestCase):
         with self.assertRaisesRegex(PlanError, "SCOPE_UNKNOWN"):
             run(task("a", scope=[]))
 
+    def test_scope_rejects_control_and_invisible_characters(self):
+        for char in ("\x7f", "\x85", "\u200b", "\u202e", "\ud800", "\ue000"):
+            with self.subTest(char=ascii(char)), self.assertRaises(PlanError):
+                run(task("a", scope=["src/name" + char + ".py"]))
+
     def test_unicode_normalization_conflict(self):
         result = run(task("a", status="IN_PROGRESS", scope=["src/Café"]),
                      task("b", "skill-a", scope=["src/Cafe\u0301/file.py"]))

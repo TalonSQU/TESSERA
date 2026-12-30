@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.15
+
+- Rejected Unicode category C characters in declared write scopes.
+
 ## 0.0.14
 
 - Clarified the purpose for bilingual search.
