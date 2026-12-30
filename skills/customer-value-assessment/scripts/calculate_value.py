@@ -2,6 +2,7 @@
 """Compare supplied incremental cash flows; do not monetize freed time automatically."""
 from __future__ import annotations
 
+import argparse
 import json
 import re
 import sys
@@ -174,6 +175,26 @@ def compare_scenarios(scenarios):
     return results
 
 
+def break_even_document(data):
+    fields(data, {"schema_version", "currency", "minor_unit_exponent", "fixed_cost_minor",
+                  "benefit_per_unit_minor", "cost_per_unit_minor"})
+    require(type(data["schema_version"]) is int and data["schema_version"] == 1, "SCHEMA_INVALID")
+    require(type(data["currency"]) is str and CURRENCY.fullmatch(data["currency"]), "CURRENCY_INVALID")
+    integer(data["minor_unit_exponent"], 4)
+    threshold = linear_break_even(data["fixed_cost_minor"], data["benefit_per_unit_minor"],
+                                  data["cost_per_unit_minor"])
+    return {**threshold, "currency": data["currency"], "minor_unit_exponent": data["minor_unit_exponent"],
+            "model": "LINEAR_UNDISCOUNTED", "evidence_authenticity": "NOT_VERIFIED",
+            "decision_authorized": False}
+
+
+def scenario_document(data):
+    results = compare_scenarios(data)
+    complete = all(row["status"] == "CALCULATED" for row in results.values())
+    return {"status": "CALCULATED" if complete else "INSUFFICIENT_DATA",
+            "scenarios": results, "decision_authorized": False}
+
+
 def unique(pairs):
     result = {}
     for key, value in pairs:
@@ -183,11 +204,22 @@ def unique(pairs):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--compare-scenarios", action="store_true")
+    modes.add_argument("--linear-break-even", action="store_true")
+    args = parser.parse_args()
     try:
         raw = sys.stdin.buffer.read(MAX_BYTES + 1)
         require(len(raw) <= MAX_BYTES, "INPUT_LIMIT")
-        result = calculate(json.loads(raw.decode("utf-8"), object_pairs_hook=unique))
-        code = 0 if result["status"] == "CALCULATED" else 1
+        data = json.loads(raw.decode("utf-8"), object_pairs_hook=unique)
+        if args.linear_break_even:
+            result = break_even_document(data)
+        elif args.compare_scenarios:
+            result = scenario_document(data)
+        else:
+            result = calculate(data)
+        code = 1 if result["status"] == "INSUFFICIENT_DATA" else 0
     except ValueErrorInput as exc:
         result, code = {"status": "BLOCKED", "reason": str(exc), "decision_authorized": False}, 2
     except (ValueError, UnicodeError, RecursionError, OSError):
