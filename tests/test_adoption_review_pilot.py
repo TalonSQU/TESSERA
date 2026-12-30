@@ -49,6 +49,13 @@ class AdoptionReviewPilot(unittest.TestCase):
             self.assertEqual(first["state"], "CONFLICTING")
             self.assertEqual(first["stale"], ["old"])
             self.assertEqual(report["implementation_status"], "NOT_VERIFIED")
+            report_path = root / "report.json"
+            report_path.write_text(json.dumps(report), encoding="utf-8")
+            review = self.call(ROOT / "skills/capability-discovery/scripts/adoption_review.py",
+                               "--plan", plan_path, "--register", register_path,
+                               "--report", report_path, expected=2)
+            self.assertEqual(review["status"], "REVIEW_REQUIRED")
+            self.assertIn(scope, review["unresolved_criteria"])
             register["criteria"][0]["evidence_ids"].remove("negative")
             register_path.write_text(json.dumps(register), encoding="utf-8")
             rejected = self.call(BIND, "--plan", plan_path, "--register", register_path, expected=2)

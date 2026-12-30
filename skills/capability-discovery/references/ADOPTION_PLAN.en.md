@@ -52,3 +52,13 @@ security or authorization.
 [Repository metadata](https://docs.github.com/en/rest/repos/repos) ·
 [Commits](https://docs.github.com/en/rest/commits/commits) ·
 [Rate limits](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api).
+
+## Prepare an adoption review
+
+Save the trusted Evidence Core JSON output for the same register as
+`report.json`. Run `python -B scripts/adoption_review.py --plan plan.json --register register.json --report report.json`.
+The helper checks the register hash, criteria, references and direct PASS
+records. FAIL, conflict, stale, indirect or missing evidence produces
+REVIEW_REQUIRED (exit 2). READY_FOR_REVIEW (exit 0) means ready for human
+review only. Verify the report and sources independently. No result grants
+installation or integration authority.

@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.4
+
+- Added review preparation from Evidence Core reports.
+
 ## 0.0.3
 
 - Added bounded anonymous GitHub metadata observation.

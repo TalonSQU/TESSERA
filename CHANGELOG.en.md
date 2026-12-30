@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.2.86
+
+- Added adoption review preparation from Evidence Core reports (#166).
+
 ## 0.2.85
 
 - Added a live anonymous public repository observation pilot (#166).
