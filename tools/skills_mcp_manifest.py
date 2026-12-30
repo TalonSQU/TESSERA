@@ -51,7 +51,7 @@ def unique(pairs):
     return result
 
 
-def check(data, expected_server, requested_uri):
+def check(data, expected_server, requested_uri, expected_manifest=None):
     require(type(data) is dict and set(data) == {"server_id", "skill_result", "read_result"},
             "INPUT_INVALID")
     require(type(expected_server) is str and 0 < len(expected_server) <= 512
@@ -81,6 +81,16 @@ def check(data, expected_server, requested_uri):
         require(entry["uri"] not in entries, "MANIFEST_DUPLICATE_URI")
         entries[entry["uri"]] = entry
     require(skill["uri"] in entries and requested_uri in entries, "RESOURCE_NOT_DECLARED")
+    manifest_subject = {"server_id": expected_server, "skill_uri": skill["uri"],
+                        "frontmatter": skill["frontmatter"],
+                        "resources": [entries[key] for key in sorted(entries)]}
+    encoded = json.dumps(manifest_subject, sort_keys=True, ensure_ascii=True,
+                         separators=(",", ":"), allow_nan=False).encode("ascii")
+    manifest_sha256 = hashlib.sha256(encoded).hexdigest()
+    if expected_manifest is not None:
+        require(type(expected_manifest) is str and re.fullmatch(r"[0-9a-f]{64}", expected_manifest),
+                "MANIFEST_PIN_INVALID")
+        require(manifest_sha256 == expected_manifest, "MANIFEST_CHANGED")
     require(type(read) is dict and read.get("resultType") == "complete"
             and type(read.get("contents")) is list and len(read["contents"]) == 1
             and type(read["contents"][0]) is dict, "READ_RESULT_INVALID")
@@ -101,6 +111,8 @@ def check(data, expected_server, requested_uri):
     require("sha256:" + hashlib.sha256(raw).hexdigest() == entry["digest"], "DIGEST_MISMATCH")
     return {"status": "RESOURCE_INTEGRITY_MATCH", "resource_bytes": len(raw),
             "manifest_resources": len(entries), "server_identity": "DECLARED_MATCH",
+            "manifest_sha256": manifest_sha256,
+            "manifest_pin": "DECLARED_MATCH" if expected_manifest is not None else "NOT_PROVIDED",
             "source_authenticity": "NOT_VERIFIED", "activation": "NOT_VERIFIED",
             "authorization_granted": False}
 
@@ -110,12 +122,13 @@ def main():
     parser.add_argument("--expected-server-id", required=True,
                         help="Server identity from the trusted host connection")
     parser.add_argument("--resource-uri", required=True, help="Previously selected resource URI")
+    parser.add_argument("--expected-manifest-sha256", help="Previously approved manifest fingerprint")
     args = parser.parse_args()
     try:
         raw = sys.stdin.buffer.read(MAX_INPUT + 1)
         require(len(raw) <= MAX_INPUT, "INPUT_LIMIT")
         data = json.loads(raw.decode("utf-8"), object_pairs_hook=unique)
-        result, code = check(data, args.expected_server_id, args.resource_uri), 0
+        result, code = check(data, args.expected_server_id, args.resource_uri, args.expected_manifest_sha256), 0
     except ContractError as exc:
         result, code = {"status": "NOT_VERIFIED", "reason": str(exc),
                         "authorization_granted": False}, 2

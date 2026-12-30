@@ -20,3 +20,11 @@ compare the resource with the approved manifest and connection identity.
 Avoid fetching resources in advance. This is a narrow contract based on the
 [Skills specification](https://modelcontextprotocol.io/extensions/skills),
 with no claim of full client compatibility.
+
+## Recheck the manifest
+
+The output includes `manifest_sha256` over the connection identity, skill URI,
+frontmatter and sorted resource entries. Preserve this fingerprint in a trusted
+context after independent review. Pass `--expected-manifest-sha256 <sha256>`
+on a later read. A changed declaration returns MANIFEST_CHANGED. A matching
+fingerprint does not authenticate the server or authorize activation.

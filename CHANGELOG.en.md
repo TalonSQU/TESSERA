@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.2.89
+
+- Added pinned Skills-over-MCP manifest checks (#140).
+
 ## 0.2.88
 
 - Added a bounded Skills-over-MCP resource manifest check (#140).
