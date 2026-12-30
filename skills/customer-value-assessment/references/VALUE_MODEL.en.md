@@ -47,3 +47,16 @@ is 101. This undiscounted linear model assumes constant per-unit amounts.
 Unknown inputs return exit 1. A nonpositive margin with positive fixed cost is
 UNREACHABLE. Zero fixed cost is reached at zero units, with no promise of
 positive margin at higher volume. The result grants no decision authority.
+
+
+## Incremental contribution
+
+The --incremental-contribution mode reads a separate JSON document with
+schema_version=1, currency, minor_unit_exponent, period, unit, capacity, demand
+and margin_per_unit_minor. The last three fields contain value, basis
+(MEASURED, ASSUMPTION or UNKNOWN) and evidence_ref. Capacity and incremental
+demand use the same unit and period. Units equal the smaller of capacity and
+demand. Contribution equals units times unit margin after variable costs.
+Negative margins retain their sign. Unknown inputs produce INSUFFICIENT_DATA.
+The calculation does not post cash flows or verify demand. Check for double
+counting when transferring results into a scenario.

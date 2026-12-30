@@ -143,5 +143,48 @@ class ValueTests(unittest.TestCase):
         self.assertEqual(invoke(b" " * (cv.MAX_BYTES + 1))[1]["reason"], "INPUT_LIMIT")
 
 
+class ContributionTests(unittest.TestCase):
+    def fixture(self):
+        def measured(value):
+            return {"value": value, "basis": "MEASURED", "evidence_ref": "synthetic"}
+        return {"schema_version": 1, "currency": "RUB", "minor_unit_exponent": 2,
+                "period": "month", "unit": "order", "capacity": measured(100),
+                "demand": measured(40), "margin_per_unit_minor": measured(2500)}
+
+    def test_demand_and_capacity_limit_contribution(self):
+        data = self.fixture()
+        result = cv.contribution_document(data)
+        self.assertEqual((result["incremental_units"], result["contribution_minor"]), (40, 100000))
+        data["capacity"]["value"] = 20
+        self.assertEqual(cv.contribution_document(data)["contribution_minor"], 50000)
+        data["margin_per_unit_minor"]["value"] = -100
+        self.assertEqual(cv.contribution_document(data)["contribution_minor"], -2000)
+
+
+    def test_cli_reports_unknown_without_posting_cash(self):
+        data = self.fixture()
+        data["capacity"].update(value=None, basis="UNKNOWN")
+        script = SCRIPTS / "calculate_value.py"
+        run = subprocess.run([sys.executable, "-B", str(script), "--incremental-contribution"],
+                             input=json.dumps(data), text=True, capture_output=True, check=False)
+        self.assertEqual(run.returncode, 1)
+        result = json.loads(run.stdout)
+        self.assertEqual(result["status"], "INSUFFICIENT_DATA")
+        self.assertFalse(result["cashflow_posted"])
+
+    def test_unknown_zero_and_assumption_remain_distinct(self):
+        data = self.fixture()
+        data["demand"].update(value=None, basis="UNKNOWN")
+        self.assertIsNone(cv.contribution_document(data)["contribution_minor"])
+        data["demand"].update(value=0, basis="ASSUMPTION")
+        result = cv.contribution_document(data)
+        self.assertEqual(result["contribution_minor"], 0)
+        self.assertTrue(result["assumption_present"])
+        self.assertFalse(result["cashflow_posted"])
+        data["demand"]["basis"] = "UNKNOWN"
+        with self.assertRaises(cv.ValueErrorInput):
+            cv.contribution_document(data)
+
+
 if __name__ == "__main__":
     unittest.main()

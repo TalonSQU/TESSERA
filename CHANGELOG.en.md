@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.2.109
+
+- Added demand-constrained contribution calculation (#139).
+
 ## 0.2.108
 
 - Recorded a scoped team planning audit (#160, #162).
