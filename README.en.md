@@ -33,7 +33,7 @@ for details and limitations.
 
 | Skill | Purpose | Catalog version and support |
 | --- | --- | --- |
-| [Capability Discovery](skills/capability-discovery/README.en.md) | External capability research, gap matrix and adoption evidence plan | 0.0.2 — candidate; actual external experiment unverified |
+| [Capability Discovery](skills/capability-discovery/README.en.md) | External capability research, gap matrix and adoption evidence plan | 0.0.3 — candidate; actual external experiment unverified |
 | [Customer Value Assessment](skills/customer-value-assessment/README.en.md) | Cash flow, TCO, ROI and evidence-based pilot | 0.0.2 — candidate; actual customer acceptance pending |
 | [Commercial Readiness](skills/commercial-readiness/README.en.md) | Check commercial readiness and growth scenarios | 0.0.9 — candidate |
 | [Deep Research](skills/deep-research/README.en.md) | Source research, claim mapping and conflicting evidence | 0.0.2 — candidate; actual research and native acceptance pending |

@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.3
+
+- Added bounded anonymous GitHub metadata observation.
+
 ## 0.0.2
 
 - Added binding checks for completed adoption registers.
