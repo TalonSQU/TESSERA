@@ -66,6 +66,13 @@ class IntegrationReviewTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 review(contract, observed)
 
+    def test_impossible_merge_candidate_is_rejected(self):
+        contract, observed = fixture()
+        contract["candidate_sha"] = contract["head_sha"]
+        observed["candidate_sha"] = observed["head_sha"]
+        with self.assertRaisesRegex(ValueError, "INTEGRATION_CANDIDATE"):
+            review(contract, observed)
+
     def test_head_candidate_requires_exact_head(self):
         contract, observed = fixture()
         contract.update(candidate_kind="HEAD", candidate_sha="b" * 40)

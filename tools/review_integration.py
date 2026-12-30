@@ -66,12 +66,20 @@ def review(contract, observed):
                 and all(sha(row[k]) for k in ("base_sha", "head_sha", "candidate_sha")),
                 "INTEGRATION_IDENTITY")
     require(contract["candidate_kind"] in ("HEAD", "MERGE"), "INTEGRATION_CANDIDATE")
+    require(contract["base_sha"] != contract["head_sha"] and
+            (contract["candidate_kind"] != "MERGE" or
+             contract["candidate_sha"] not in (contract["base_sha"], contract["head_sha"])),
+            "INTEGRATION_CANDIDATE")
     required = policy(contract["policy"])
     policy(observed["policy"])
     reasons = set()
     if any(contract[k] != observed[k] for k in
            ("repository_id", "base_ref", "base_sha", "head_sha", "candidate_sha", "policy")):
         reasons.add("SOURCE_OR_POLICY_CHANGED")
+    if observed["base_sha"] == observed["head_sha"] or (
+            contract["candidate_kind"] == "MERGE" and
+            observed["candidate_sha"] in (observed["base_sha"], observed["head_sha"])):
+        reasons.add("CANDIDATE_MISMATCH")
     parents = observed["candidate_parents"]
     require(type(parents) is list and len(parents) <= 2 and all(sha(p) for p in parents),
             "INTEGRATION_CANDIDATE")
