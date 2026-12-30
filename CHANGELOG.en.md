@@ -1,5 +1,9 @@
 # TESSERA changelog
 
+## 0.2.81
+
+- Added redacted diagnostics for duplicate catalog installs (#165).
+
 ## 0.2.80
 
 - Added bounded readiness waiting before capture (#164).

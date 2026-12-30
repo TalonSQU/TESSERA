@@ -80,6 +80,18 @@ class ImmutableGitObservations:
         return fetch
 
 
+def duplicate_observation(result, stage_unchanged, lock_unchanged):
+    """Report only bounded categories for a disposable duplicate-install check."""
+    stderr = result.stderr
+    if isinstance(stderr, bytes) and len(stderr) <= 65536:
+        stderr = stderr.decode("ascii", errors="replace")
+    reported = isinstance(stderr, str) and len(stderr) <= 65536 and "already installed" in stderr.lower()
+    return {"command": ("SUCCESS" if result.returncode == 0 else
+                        gh_failure_code("CATALOG_DUPLICATE", result)),
+            "already_installed_reported": reported,
+            "stage_unchanged": stage_unchanged, "lock_unchanged": lock_unchanged}
+
+
 def install_failure_context(fixture, row, result):
     """Return only fixed fixture, public skill and reported file categories."""
     require(fixture in INSTALL_FIXTURES and result.returncode != 0, "CATALOG_INSTALL_CONTEXT")
@@ -610,10 +622,14 @@ def accept(repo, cli, token, *, windows_ci=False, observe_quota=False):
         for row in release["skills"]:
             duplicate = gh(release_home, release_env, "skill", "install", REPO,
                            row["path"], "--pin", row["ref"], "--dir", str(release_stage))
-            require(duplicate.returncode != 0 and "already installed" in duplicate.stderr.lower()
-                    and tree_fingerprint(release_stage) == release_before
-                    and release_lock.read_bytes() == release_lock_before,
-                    "CATALOG_RELEASE_DUPLICATE")
+            observation = duplicate_observation(
+                duplicate, tree_fingerprint(release_stage) == release_before,
+                release_lock.read_bytes() == release_lock_before)
+            passed = (duplicate.returncode != 0 and observation["already_installed_reported"]
+                      and observation["stage_unchanged"] and observation["lock_unchanged"])
+            if not passed:
+                print("GH_CATALOG_DUPLICATE_DIAGNOSTIC: " + json.dumps(observation, sort_keys=True))
+            require(passed, "CATALOG_RELEASE_DUPLICATE")
         verify_lock(release_lock, release)
 
         # R02.1: live quality-card pilot at independently recorded 0.1.4.

@@ -16,6 +16,18 @@ from check_official_catalog_pins import install_failure_context
 
 
 class CatalogLockTests(unittest.TestCase):
+    def test_duplicate_observation_redacts_command_output(self):
+        from types import SimpleNamespace
+        failed = SimpleNamespace(returncode=1, stderr="gh: already installed SECRET")
+        report = pins.duplicate_observation(failed, True, False)
+        self.assertTrue(report["already_installed_reported"])
+        self.assertFalse(report["lock_unchanged"])
+        self.assertNotIn("SECRET", json.dumps(report))
+        success = SimpleNamespace(returncode=0, stderr="")
+        self.assertEqual(pins.duplicate_observation(success, True, True)["command"], "SUCCESS")
+        oversized = SimpleNamespace(returncode=1, stderr="already installed" + "x" * 65536)
+        self.assertFalse(pins.duplicate_observation(oversized, True, True)["already_installed_reported"])
+
     def test_shared_immutable_observations_reduce_calls_but_recheck_refs(self):
         import catalog_index as catalog
         import test_catalog_index
