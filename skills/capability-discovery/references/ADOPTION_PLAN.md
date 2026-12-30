@@ -24,3 +24,16 @@ EXPERIMENT создаёт девять обязательных областей
 Источники: [GitHub REST rate limits](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api), [REST best practices](https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api), [OpenSSF Scorecard](https://openssf.org/projects/scorecard/), [SLSA v1.2 artifact verification](https://slsa.dev/spec/v1.2/verifying-artifacts). Используем соответствующие контракты и сигналы, не реализуем новый scanner или SLSA verifier и не утверждаем соответствие стандартам.
 
 Адресная Linux fixture: 9/9 PASS, Python 3.13.5, 3.656 с. Дополнительное композиционное испытание 6/6 PASS с точным принятым Evidence Core blob f57005206950aa4a4cc19e6ef463ba81b490cb44: для обеих стадий пустой register даёт только NOT_VERIFIED; синтетический старый fingerprint даёт STALE, пара PASS/FAIL сохраняется как CONFLICTING. Это проверка формата и отрицательных контролей, не реальная оценка внешнего инструмента. Windows, полный CI, native, сетевой acquisition и практический CD08 остаются открытыми. #166 #183.
+
+## Сверка заполненного реестра
+
+Сохрани исходный вывод `adoption_plan.py` отдельно от заполненного register.
+Запусти `python -B scripts/adoption_binding.py --plan plan.json --register register.json`.
+Помощник пересоздаёт план из его параметров, сверяет snapshot, полный набор
+критериев и scope, проверяет ссылки на все записи evidence. Каждая запись должна иметь одну ссылку из соответствующего scope. Неучтённые или неверно назначенные записи отклоняются, чтобы не скрыть отрицательный результат.
+Код 0 означает только BINDING_VALIDATED и возвращает SHA-256 реестра.
+Код 2 означает BLOCKED. Затем проверь исходный register через
+`skills/project-audit/scripts/evidence_core.py --register register.json` из
+корня репозитория и отдельно подтверди подлинность источников и полномочия.
+Помощник не оценивает доказательства и не разрешает внедрение. При отдельно
+установленных навыках используй доверенную копию Evidence Core.

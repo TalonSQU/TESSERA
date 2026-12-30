@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.2.82
+
+- Added binding checks between adoption plans and completed registers (#166).
+
 ## 0.2.81
 
 - Added redacted diagnostics for duplicate catalog installs (#165).

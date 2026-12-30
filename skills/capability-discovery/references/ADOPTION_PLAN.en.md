@@ -24,3 +24,16 @@ Exit 0 PLAN_PREPARED means template prepared; pass the separate register object 
 Sources: [GitHub REST rate limits](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api), [REST best practices](https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api), [OpenSSF Scorecard](https://openssf.org/projects/scorecard/), [SLSA v1.2 artifact verification](https://slsa.dev/spec/v1.2/verifying-artifacts). Reuse applicable contracts and signals, not a new scanner or SLSA verifier; no compliance claim.
 
 Targeted Linux fixture: 9/9 PASS, Python 3.13.5, 3.656 s. Additional composition test 6/6 PASS with exact accepted Evidence Core blob f57005206950aa4a4cc19e6ef463ba81b490cb44: for both stages an empty register reports only NOT_VERIFIED; synthetic stale fingerprint reports STALE, and paired PASS/FAIL remains CONFLICTING. Format and negative controls only, not actual external-tool evaluation. Windows, full CI, native, network acquisition and practical CD08 remain open. #166 #183.
+
+## Bind the completed register
+
+Keep the original `adoption_plan.py` output separate from the filled register.
+Run `python -B scripts/adoption_binding.py --plan plan.json --register register.json`.
+The helper regenerates the plan from its parameters, checks the snapshot,
+complete criteria and scopes, and references to every evidence record.
+Each record must be referenced once by its matching scope. Unreferenced or misassigned records are rejected to avoid hiding negative results.
+Exit 0 means BINDING_VALIDATED only and returns the register SHA-256.
+Exit 2 means BLOCKED. Then run the original register through the trusted
+Evidence Core, for example `python -B skills/project-audit/scripts/evidence_core.py --register register.json`
+from the repository root. Verify source authenticity and authorization separately.
+This helper does not evaluate evidence or authorize integration.
