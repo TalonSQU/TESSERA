@@ -65,6 +65,14 @@ class ContractTests(unittest.TestCase):
             self.assertIn("STALE", text)
         self.assertTrue((ROOT / "scripts" / "git_inspector.py").is_file())
 
+    def test_optional_github_tree_contract(self):
+        for file, reference in (("SKILL.md", "references/GITHUB_TREE_SNAPSHOT.md"),
+                                ("references/SKILL.en.md", "GITHUB_TREE_SNAPSHOT.en.md")):
+            text = (ROOT / file).read_text(encoding="utf-8")
+            self.assertIn("scripts/github_tree_snapshot.py", text)
+            self.assertIn(reference, text)
+        self.assertTrue((ROOT / "scripts" / "github_tree_snapshot.py").is_file())
+
     def test_roadmap(self):
         for file in ("ROADMAP.md", "ROADMAP.en.md"):
             body = (ROOT / "references" / file).read_text(encoding="utf-8")
