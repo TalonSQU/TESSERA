@@ -89,3 +89,6 @@ provide actor, brief_sha256, state (ACKNOWLEDGED or DECLINED) and evidence_ref.
 Changing the brief invalidates the old receipt. Independently observe the
 participant and acknowledgment. The tool sends no messages, changes no assignment
 and grants no execution authority.
+
+A MERGE candidate must differ from both base and head. Equal base and head
+are rejected as an invalid integration contract.

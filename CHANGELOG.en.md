@@ -2,6 +2,11 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.2.107
+
+- Added requirement revision comparison to Project Audit (#160).
+- Rejected impossible integration candidate graphs (#162).
+
 ## 0.2.106
 
 - Added participant handoff review (#162).

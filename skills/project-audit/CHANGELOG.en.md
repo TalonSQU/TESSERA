@@ -1,5 +1,9 @@
 # Project Audit changelog
 
+## 0.0.29
+
+- Added requirement revision comparison for pinned links.
+
 ## 0.0.28
 
 - Added optional requirement inventory coverage to the report.
