@@ -19,3 +19,18 @@ Limits: 256 KiB input, 512 sources and claims of each kind, 64 references per si
 Method references: [PRISMA-S](https://www.prisma-statement.org/prisma-search) — adapted transparent search reporting, not formal systematic review compliance; [Agent Skills evals](https://developers.openai.com/blog/eval-skills) — independent agent behavior evaluation, not replaced by validator tests.
 
 Exact duplicate locators are rejected. Different URLs for the same publication require manual origin grouping. Optional `--max-age-days N` (0–36500) excludes observations older than N calendar days relative to as_of from full support. Stale links appear in stale and unresolved. Without the option age is not assessed. This is a local policy, not verification of actual freshness.
+
+
+## Plan before searching
+
+`python -B skills/deep-research/scripts/research_plan.py` reads JSON from stdin.
+Fields are schema_version=1, question, subquestions (id and question),
+assumptions, include, exclude, source_classes and stop. Classes are
+PRIMARY_RESEARCH, OFFICIAL_DOC, STANDARD, SOURCE_CODE and SECONDARY. Stop contains
+condition, max_queries and max_sources. Inclusion and exclusion criteria must
+be distinct. The --expect-plan-sha256 option compares a previously pinned plan.
+The tool checks structure and fingerprint. It does not search or verify coverage.
+
+[PRISMA-P](https://www.prisma-statement.org/s/PRISMA-P-checklist.pdf) provides
+an example of specifying eligibility and sources in advance. This short plan
+does not claim full systematic-review protocol compliance.

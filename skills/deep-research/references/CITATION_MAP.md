@@ -19,3 +19,18 @@
 Источники метода: [PRISMA-S](https://www.prisma-statement.org/prisma-search) — адаптация прозрачного описания поиска, не формальное соответствие систематическому обзору; [Agent Skills evals](https://developers.openai.com/blog/eval-skills) — независимая оценка поведения агента, не замена тестами валидатора.
 
 Точные дубликаты locator отклоняются. Разные адреса одной публикации требуют ручной группировки по origin. Опциональный `--max-age-days N` (0–36500) исключает из полной опоры наблюдения старше N календарных дней относительно as_of. Просроченные ссылки отражаются в stale и unresolved. Без параметра возраст не оценивается. Это локальная политика, не проверка фактической актуальности.
+
+
+## План до поиска
+
+`python -B skills/deep-research/scripts/research_plan.py` читает JSON из stdin.
+Поля — schema_version=1, question, subquestions (id и question), assumptions,
+include, exclude, source_classes и stop. Классы — PRIMARY_RESEARCH, OFFICIAL_DOC,
+STANDARD, SOURCE_CODE, SECONDARY. Stop содержит condition, max_queries и
+max_sources. Критерии включения и исключения должны быть различимы.
+Опция --expect-plan-sha256 сверяет ранее закреплённый план. Инструмент проверяет
+структуру и отпечаток, поиск не выполняет и полноту не подтверждает.
+
+[PRISMA-P](https://www.prisma-statement.org/s/PRISMA-P-checklist.pdf) служит
+примером предварительного описания критериев и источников. Этот краткий план
+не заявляет соответствия полному протоколу систематического обзора.

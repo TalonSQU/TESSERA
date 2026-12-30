@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.2.111
+
+- Added a Deep Research preregistration plan (#181).
+
 ## 0.2.110
 
 - Added an isolated runnable Bootstrap pilot (#163).
