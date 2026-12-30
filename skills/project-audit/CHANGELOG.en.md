@@ -1,5 +1,9 @@
 # Project Audit changelog
 
+## 0.0.27
+
+- Added reconciliation of declared links against a separate requirement inventory.
+
 ## 0.0.26
 
 - Added bounded verification of supplied regular-file bytes against Git blob IDs.

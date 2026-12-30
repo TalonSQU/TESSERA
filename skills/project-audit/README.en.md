@@ -2,7 +2,7 @@
 
 [Русский — оригинал](README.md) | **English — translation**
 
-**Source version: [0.0.22](VERSION).** Catalog 0.1.0 boundary: manual evidence-based audit of the selected project, without automatic fixes. Start with [SKILL.md](SKILL.md) or [English translation](references/SKILL.en.md), then [directions](references/DIRECTIONS.en.md), [evidence](references/EVIDENCE.en.md), [report](references/REPORT.en.md), [acceptance](references/ACCEPTANCE.en.md) and [roadmap](references/ROADMAP.en.md). New version requires CI and annotated tag.
+**Source version: [0.0.27](VERSION).** Catalog 0.1.0 boundary: manual evidence-based audit of the selected project, without automatic fixes. Start with [SKILL.md](SKILL.md) or [English translation](references/SKILL.en.md), then [directions](references/DIRECTIONS.en.md), [evidence](references/EVIDENCE.en.md), [report](references/REPORT.en.md), [acceptance](references/ACCEPTANCE.en.md) and [roadmap](references/ROADMAP.en.md). New version requires CI and annotated tag.
 
 Install the entire skill directory according to your Agent Skills host. P04 explicitly applied in Codex CLI at catalog 0.0.172 (pin 0.0.7); automatic activation and full client acceptance NOT_VERIFIED; no mandatory third-party libraries.
 
