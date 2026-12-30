@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.2.105
+
+- Added a supplied-evidence integration review (#162).
+
 ## 0.2.104
 
 - Added freshness and declared-authority review to team planning (#162).

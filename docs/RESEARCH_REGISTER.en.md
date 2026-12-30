@@ -341,3 +341,7 @@ authenticity or search completeness. No decision is executed.
 ### 30 December 2026 — limits of GitHub quota observations (#165, #176)
 
 [GitHub documentation](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api) states that different processing regions can report different remaining quotas within the same window. This may explain a discrepancy, but does not establish the cause of a specific failure. In [CI 52812744719](https://github.com/TalonSQU/TESSERA/actions/runs/52812744719), a REF failure reported 0/5000 and reset 18:36:30 UTC. A separate later probe reported 4562/5000. Only HTTP_403 was retained for the second tag lookup failure. The first response headers govern waiting. Do not infer the second classification from a neighboring request. Record the rerun outcome separately.
+
+### 30 December 2026 — integration candidate checks (#162)
+
+[GitHub required status checks](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks) distinguish the latest head from the test merge commit and describe the expected check source. Earlier commits do not satisfy the requirement. The pilot records the exact candidate, check app and current rules. Its success-only policy can be stricter than GitHub settings. Native rules, merge queues and complex review requirements need separate observation. Synthetic comparison does not authenticate authority.
