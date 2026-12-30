@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.2.95
+
+- Added research-to-requirement tracing for Project Bootstrap (#163).
+
 ## 0.2.94
 
 - Added supplied artifact byte binding to Project Bootstrap (#163).
