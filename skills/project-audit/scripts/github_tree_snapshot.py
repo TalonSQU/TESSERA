@@ -19,6 +19,33 @@ def oid(value):
     return type(value) is str and OID.fullmatch(value) is not None and value != "0" * 40
 
 
+def verify_tree_objects(indexed, root_sha):
+    """Rebuild Git tree objects from child metadata and compare their object IDs."""
+    children = {"": []}
+    for path, row in indexed.items():
+        parent, _, name = path.rpartition("/")
+        children.setdefault(parent, []).append((name, row))
+        if row["type"] == "tree":
+            children.setdefault(path, [])
+    for parent, rows in children.items():
+        try:
+            def sort_key(pair):
+                name, row = pair
+                return name.encode("utf-8") + (b"/" if row["type"] == "tree" else b"")
+
+            body = bytearray()
+            for name, row in sorted(rows, key=sort_key):
+                mode = "40000" if row["mode"] == "040000" else row["mode"]
+                body.extend((mode + " " + name).encode("utf-8") + b"\0")
+                body.extend(bytes.fromhex(row["sha"]))
+        except UnicodeError:
+            raise LedgerError("ENTRY_ENCODING_INVALID") from None
+        header = ("tree " + str(len(body))).encode("ascii") + b"\0"
+        actual = hashlib.sha1(header + bytes(body), usedforsecurity=False).hexdigest()
+        expected = indexed[parent]["sha"] if parent else root_sha
+        require(actual == expected, "TREE_OBJECT_MISMATCH")
+
+
 def inspect(data, include_paths=False):
     fields(data, {"schema_version", "commit_sha", "commit", "tree"})
     require(type(data["schema_version"]) is int and data["schema_version"] == 1, "SCHEMA_INVALID")
@@ -42,6 +69,7 @@ def inspect(data, include_paths=False):
     for path in indexed:
         parent = path.rpartition("/")[0]
         require(not parent or (parent in indexed and indexed[parent]["type"] == "tree"), "PARENT_MISSING")
+    verify_tree_objects(indexed, tree["sha"])
     normalized = [indexed[path] for path in sorted(indexed)]
     payload = {"commit_sha": data["commit_sha"], "tree_sha": tree["sha"], "entries": normalized}
     encoded = json.dumps(payload, sort_keys=True, ensure_ascii=True, separators=(",", ":")).encode("ascii")
@@ -53,7 +81,7 @@ def inspect(data, include_paths=False):
               "directories": sum(row["type"] == "tree" for row in normalized),
               "symlinks": sum(row["mode"] == "120000" for row in normalized),
               "gitlinks": sum(row["mode"] == "160000" for row in normalized),
-              "source_authenticity": "NOT_VERIFIED", "content_integrity": "NOT_VERIFIED"}
+              "tree_objects": "HASH_MATCHED", "blob_sizes": "NOT_VERIFIED", "source_authenticity": "NOT_VERIFIED", "content_integrity": "NOT_VERIFIED"}
     if include_paths:
         result["entries"] = normalized
     return result
