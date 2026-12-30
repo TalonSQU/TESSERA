@@ -43,8 +43,21 @@ def validate(url, output, state, width, height, theme):
     return target_origin
 
 
+def validate_ready_id(value):
+    if value is not None and not re.fullmatch(r'[A-Za-z][A-Za-z0-9_-]{0,63}', value):
+        raise ValueError('invalid ready id')
+
+
+def wait_for_ready(page, ready_id, timeout_ms):
+    if ready_id is not None:
+        page.locator('#' + ready_id).wait_for(state='visible', timeout=timeout_ms)
+
+
 def capture(args):
     target = validate(args.url, args.output, args.state, args.width, args.height, args.theme)
+    validate_ready_id(args.ready_id)
+    if not 100 <= args.ready_timeout_ms <= 15000:
+        raise ValueError('invalid readiness timeout')
     if args.scroll_lazy and not args.full_page:
         raise ValueError("scroll-lazy requires full-page")
     executable = args.browser_executable
@@ -53,7 +66,7 @@ def capture(args):
             raise ValueError('browser executable must be an existing absolute file')
         direct(executable)
     try:
-        from playwright.sync_api import sync_playwright
+        from playwright.sync_api import sync_playwright, TimeoutError as PlaywrightTimeoutError
     except ImportError:
         return {'status': 'NOT_VERIFIED', 'reason': 'Playwright unavailable; no installation attempted'}, 2
     viewport = {'width': args.width, 'height': args.height}
@@ -99,6 +112,10 @@ def capture(args):
             response = page.goto(args.url, wait_until='domcontentloaded', timeout=15000)
             if not response or not response.ok or origin(page.url) != target:
                 raise ValueError('page unavailable')
+            try:
+                wait_for_ready(page, args.ready_id, args.ready_timeout_ms)
+            except PlaywrightTimeoutError:
+                return {'status': 'NOT_VERIFIED', 'reason': 'readiness marker timed out'}, 2
             page_info = None
             if args.full_page:
                 page_info = page.evaluate('''async (scroll) => {
@@ -129,6 +146,8 @@ def capture(args):
     metadata = {'state_id': args.state, 'viewport': viewport, 'theme': args.theme,
                 'artifact': {'path': 'capture.png', 'sha256': hashlib.sha256(png).hexdigest()},
                 'activity': activity}
+    if args.ready_id is not None:
+        metadata['ready_id'] = args.ready_id
     if page_info is not None:
         metadata['full_page'] = page_info
     direct(args.output)
@@ -148,6 +167,8 @@ def main(argv=None):
     parser.add_argument('--width', type=int, required=True)
     parser.add_argument('--height', type=int, required=True)
     parser.add_argument('--theme', choices=('light', 'dark', 'system'), required=True)
+    parser.add_argument('--ready-id', help='Wait for a visible element with this HTML id')
+    parser.add_argument('--ready-timeout-ms', type=int, default=5000)
     parser.add_argument('--full-page', action='store_true')
     parser.add_argument('--scroll-lazy', action='store_true')
     parser.add_argument('--browser-executable', type=Path,

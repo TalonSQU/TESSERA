@@ -3,6 +3,7 @@ import importlib.util
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import Mock
 
 SCRIPT = Path(__file__).resolve().parents[1] / 'scripts/ui_capture.py'
 spec = importlib.util.spec_from_file_location('ui_capture', SCRIPT)
@@ -32,3 +33,16 @@ class CaptureArguments(unittest.TestCase):
                                   (Path(tmp) / 'new', '../escape')):
                 with self.subTest(output=output), self.assertRaises(ValueError):
                     capture.validate('http://127.0.0.1/', output, state, 390, 844, 'light')
+
+    def test_ready_id_validation_and_wait(self):
+        for value in (None, 'screen-ready', 'Ready_1'):
+            capture.validate_ready_id(value)
+        for value in ('', '#ready', 'a b', 'x' * 65, '1ready'):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                capture.validate_ready_id(value)
+        page = Mock()
+        capture.wait_for_ready(page, None, 1000)
+        page.locator.assert_not_called()
+        capture.wait_for_ready(page, 'screen-ready', 1000)
+        page.locator.assert_called_once_with('#screen-ready')
+        page.locator.return_value.wait_for.assert_called_once_with(state='visible', timeout=1000)

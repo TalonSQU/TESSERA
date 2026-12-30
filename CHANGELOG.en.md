@@ -1,5 +1,9 @@
 # TESSERA changelog
 
+## 0.2.80
+
+- Added bounded readiness waiting before capture (#164).
+
 ## 0.2.79
 
 - Added declared build identity checks for visual evidence (#164).
