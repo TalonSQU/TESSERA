@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.2.83
+
+- Added an end-to-end adoption register and Evidence Core pilot (#166).
+
 ## 0.2.82
 
 - Added binding checks between adoption plans and completed registers (#166).
