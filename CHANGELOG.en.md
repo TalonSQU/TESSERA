@@ -1,5 +1,9 @@
 # TESSERA changelog
 
+## 0.2.74
+
+- Added a bounded GitHub tree metadata check to Project Audit (#160).
+
 ## 0.2.73
 
 - Fixed Project Audit snapshot digest for nested Git exclusion (#160).

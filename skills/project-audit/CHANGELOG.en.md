@@ -1,5 +1,9 @@
 # Project Audit changelog
 
+## 0.0.25
+
+- Added validation of supplied GitHub commit/tree metadata.
+
 ## 0.0.24
 
 - Bound the nested Git exclusion option to the inventory digest during reconciliation.
