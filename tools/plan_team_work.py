@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import hashlib
 from pathlib import Path
 import sys
 
@@ -91,16 +92,61 @@ def plan_team_work(data, max_active=2):
             "reservation": "NOT_ACQUIRED", "execution_authorized": False}
 
 
+def fingerprint(data):
+    raw = json.dumps(data, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    return hashlib.sha256(raw).hexdigest()
+
+
+def review_team_work(data, review, max_active=2):
+    """Check supplied freshness and authority before using the existing team planner."""
+    require(isinstance(review, dict) and set(review) ==
+            {"schema_version", "snapshot_sha256", "observed_snapshot_sha256", "authorized"}
+            and type(review["schema_version"]) is int and review["schema_version"] == 1,
+            "TEAM_REVIEW_SCHEMA")
+    require(review["snapshot_sha256"] == fingerprint(data)
+            and review["observed_snapshot_sha256"] == review["snapshot_sha256"],
+            "TEAM_REVIEW_STALE")
+    authorized = set(identifiers(review["authorized"]))
+    # Validate the original input before projecting any authority changes.
+    plan_team_work(data, max_active)
+    names = set(data["assignments"])
+    require(authorized <= names, "TEAM_REVIEW_AUTHORITY")
+    withheld = {name for name, owner in data["assignments"].items()
+                if owner == data["actor"] and name not in authorized}
+    projected = {**data, "assignments": {
+        name: None if name in withheld else owner for name, owner in data["assignments"].items()}}
+    result = plan_team_work(projected, max_active)
+    for row in data["plan"]["tasks"]:
+        if row["id"] in withheld and row["status"] in {"READY", "CI_FAILED"}:
+            result["assignment_deferred"][row["id"]] = "AUTHORITY_NOT_DECLARED"
+    return {**result, "snapshot_comparison": "MATCH_SUPPLIED",
+            "authority_source": "SUPPLIED_NOT_VERIFIED"}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--tasks", type=Path, required=True)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--review", type=Path, help="Optional supplied authority and freshness review")
+    mode.add_argument("--fingerprint", action="store_true", help="Print the supplied snapshot digest")
     parser.add_argument("--max-active", type=int, default=2)
     args = parser.parse_args()
     try:
         with args.tasks.open("rb") as source:
             raw = source.read(MAX_BYTES + 1)
         require(len(raw) <= MAX_BYTES, "PLAN_SIZE")
-        result = plan_team_work(json.loads(raw, object_pairs_hook=unique_pairs), args.max_active)
+        data = json.loads(raw, object_pairs_hook=unique_pairs)
+        if args.fingerprint:
+            plan_team_work(data, args.max_active)
+            result = {"snapshot_sha256": fingerprint(data), "authenticity": "NOT_VERIFIED"}
+        elif args.review:
+            with args.review.open("rb") as source:
+                review_raw = source.read(MAX_BYTES + 1)
+            require(len(review_raw) <= MAX_BYTES, "PLAN_SIZE")
+            review = json.loads(review_raw, object_pairs_hook=unique_pairs)
+            result = review_team_work(data, review, args.max_active)
+        else:
+            result = plan_team_work(data, args.max_active)
     except (OSError, UnicodeError, ValueError, TypeError) as exc:
         print(str(exc) if isinstance(exc, PlanError) else "TEAM_INPUT_INVALID", file=sys.stderr)
         return 1

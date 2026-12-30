@@ -11,7 +11,7 @@ import unittest
 from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "tools"))
-from plan_team_work import PlanError, plan_team_work
+from plan_team_work import PlanError, plan_team_work, review_team_work, fingerprint
 
 
 def task(name, stream, status="READY", write=None, resources=None, deps=None):
@@ -139,6 +139,44 @@ class TeamPlanTests(unittest.TestCase):
             self.assertEqual(exc.exception.code, 0)
             self.assertEqual(chosen(json.loads(output.getvalue())), ["own"])
             self.assertEqual(json.loads(path.read_text(encoding="utf-8")), data)
+
+
+class TeamReviewTests(unittest.TestCase):
+    def review(self, data, authorized):
+        digest = fingerprint(data)
+        return {"schema_version": 1, "snapshot_sha256": digest,
+                "observed_snapshot_sha256": digest, "authorized": authorized}
+
+    def test_only_declared_authority_is_selected(self):
+        data = snapshot(task("a", "one"), task("b", "two"), task("c", "three"),
+                        owners={"c": "human"})
+        original = copy.deepcopy(data)
+        result = review_team_work(data, self.review(data, ["b", "c"]))
+        self.assertEqual(chosen(result), ["b"])
+        self.assertEqual(result["assignment_deferred"]["a"], "AUTHORITY_NOT_DECLARED")
+        self.assertEqual(result["assignment_deferred"]["c"], "OTHER_ASSIGNEE")
+        self.assertEqual(result["snapshot_comparison"], "MATCH_SUPPLIED")
+        self.assertFalse(result["execution_authorized"])
+        self.assertEqual(data, original)
+
+    def test_stale_snapshot_and_unknown_authority_are_rejected(self):
+        data = snapshot(task("a", "one"))
+        review = self.review(data, ["a"])
+        review["observed_snapshot_sha256"] = "0" * 64
+        with self.assertRaisesRegex(PlanError, "TEAM_REVIEW_STALE"):
+            review_team_work(data, review)
+        review = self.review(data, ["unknown"])
+        with self.assertRaisesRegex(PlanError, "TEAM_REVIEW_AUTHORITY"):
+            review_team_work(data, review)
+
+    def test_withheld_failed_ci_keeps_held_scope(self):
+        data = snapshot(task("failed", "one", "CI_FAILED", write=["src"]),
+                        task("reader", "two", write=[]),
+                        reads={"reader": ["src/file.py"]})
+        result = review_team_work(data, self.review(data, ["reader"]))
+        self.assertEqual(chosen(result), [])
+        self.assertEqual(result["write_budget"]["held"], 1)
+        self.assertEqual(result["assignment_deferred"]["failed"], "AUTHORITY_NOT_DECLARED")
 
 
 if __name__ == "__main__":
