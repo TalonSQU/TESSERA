@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.2.88
+
+- Added a bounded Skills-over-MCP resource manifest check (#140).
+
 ## 0.2.87
 
 - Raised the global blob count cap to four-shard capacity, retaining shard, byte and time limits (#165).
