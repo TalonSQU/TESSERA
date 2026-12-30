@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.2.106
+
+- Added participant handoff review (#162).
+
 ## 0.2.105
 
 - Added a supplied-evidence integration review (#162).
