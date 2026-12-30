@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.4
+
+- Bound supplied artifact bytes to the plan fingerprint.
+
 ## 0.0.3
 
 - Added snapshot and plan fingerprints for repeat checks.

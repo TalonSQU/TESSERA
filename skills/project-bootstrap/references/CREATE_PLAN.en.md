@@ -27,3 +27,17 @@ escaping. Obtain a fresh authorized snapshot before handoff and pass the
 previous hash to `python -B scripts/create_plan.py --expect-plan-sha256 <sha256>`.
 A mismatch returns PLAN_CHANGED. The hashes exclude file contents and do not
 authenticate the snapshot or authorize writes.
+
+## Optional supplied artifact bytes
+
+An optional `artifacts` object maps each exact create path to canonical base64
+bytes. The set must match `create` exactly. Each decoded artifact is limited
+to 64 KiB and the entire input remains limited to 256 KiB. When supplied,
+the plan fingerprint also binds ordered paths, byte sizes and SHA-256 digests.
+Changing or omitting the artifacts changes the plan fingerprint. Output does
+not include contents. This verifies supplied bytes only, with no filesystem
+comparison or authorization to write.
+
+[Python base64](https://docs.python.org/3/library/base64.html) documents strict
+alphabet validation with validate. The tool also re-encodes the bytes to
+require one canonical representation.
