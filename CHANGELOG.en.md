@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.2.108
+
+- Recorded a scoped team planning audit (#160, #162).
+
 ## 0.2.107
 
 - Added requirement revision comparison to Project Audit (#160).

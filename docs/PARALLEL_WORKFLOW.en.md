@@ -92,3 +92,5 @@ and grants no execution authority.
 
 A MERGE candidate must differ from both base and head. Equal base and head
 are rejected as an invalid integration contract.
+
+See the [scoped team planning audit](TEAM_WORK_AUDIT.en.md).

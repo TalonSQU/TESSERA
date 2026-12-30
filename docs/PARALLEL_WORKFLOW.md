@@ -93,3 +93,5 @@ receipt с actor, brief_sha256, state (ACKNOWLEDGED или DECLINED) и evidence
 
 Кандидат MERGE должен отличаться от base и head. Совпадающие base и head
 отклоняются как некорректный контракт интеграции.
+
+См. [ограниченный аудит планирования команды](TEAM_WORK_AUDIT.md).
