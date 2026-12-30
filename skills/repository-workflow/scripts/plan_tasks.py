@@ -43,7 +43,7 @@ def path_scope(value):
         return value
     parts = [unicodedata.normalize("NFC", p.casefold()) for p in value.split("/")]
     require(all(p not in ("", ".", "..") and not p.endswith((".", " ")) and
-                not any(ord(c) < 32 or unicodedata.category(c) == "Cs" or c in '\\:*?"<>|' for c in p) for p in parts), "PLAN_SCOPE")
+                not any(unicodedata.category(c).startswith("C") or c in '\\:*?"<>|' for c in p) for p in parts), "PLAN_SCOPE")
     require(all(not DEVICE.fullmatch(p.split(".", 1)[0].rstrip(" ")) for p in parts), "PLAN_SCOPE")
     return "/".join(parts)
 
