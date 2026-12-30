@@ -17,3 +17,13 @@ Exit 0 NO_COLLISION_IN_SUPPLIED_SNAPSHOT means no identified collision in the su
 Self-use: apply to the next authorized new TESSERA component; do not add automatic writes for the sake of testing. Test scenarios use temporary empty roots and fixed synthetic code; tests verify useful CLI output and safely escaped static HTML. They do not prove client activation, authority, concurrent filesystem safety or a complete web UI.
 
 Compared [Copier](https://copier.readthedocs.io/en/stable/configuring/) and [Cookiecutter](https://cookiecutter.readthedocs.io/en/stable/advanced/hooks.html): templates can run tasks/hooks; for the minimal foundation choose an explicit plan check without a template engine. No speed superiority claimed without measurements.
+
+## Compare the plan before handoff
+
+A successful check returns `snapshot_sha256` and `plan_sha256`. The first
+covers the mode and sorted path/type entries. The second also covers the
+order of creation paths. Hashes use compact JSON with sorted keys and ASCII
+escaping. Obtain a fresh authorized snapshot before handoff and pass the
+previous hash to `python -B scripts/create_plan.py --expect-plan-sha256 <sha256>`.
+A mismatch returns PLAN_CHANGED. The hashes exclude file contents and do not
+authenticate the snapshot or authorize writes.

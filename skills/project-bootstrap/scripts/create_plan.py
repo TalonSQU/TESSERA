@@ -2,6 +2,8 @@
 """Check a bounded supplied create-only plan; no project I/O or authority."""
 from __future__ import annotations
 
+import argparse
+import hashlib
 import json
 import re
 import sys
@@ -92,7 +94,17 @@ def check(document):
                 require(observed[parent_key] == (parent, "dir"), "TARGET_PARENT_CONFLICT")
         desired[key] = path
 
-    return report("NO_COLLISION_IN_SUPPLIED_SNAPSHOT", planned_files=len(desired))
+    snapshot = {"schema_version": 1, "mode": document["mode"], "snapshot_complete": True,
+                "existing": sorted(existing, key=lambda row: row["path"])}
+    plan = {"snapshot": snapshot, "create": create}
+    return report("NO_COLLISION_IN_SUPPLIED_SNAPSHOT", planned_files=len(desired),
+                  snapshot_sha256=digest(snapshot), plan_sha256=digest(plan))
+
+
+def digest(value):
+    raw = json.dumps(value, ensure_ascii=True, sort_keys=True, separators=(",", ":"),
+                     allow_nan=False).encode("ascii")
+    return hashlib.sha256(raw).hexdigest()
 
 
 def report(status, **extra):
@@ -109,11 +121,18 @@ def unique(pairs):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--expect-plan-sha256", help="Require a previously observed plan fingerprint")
+    args = parser.parse_args()
     try:
+        if args.expect_plan_sha256 is not None:
+            require(bool(re.fullmatch(r"[0-9a-f]{64}", args.expect_plan_sha256)), "FINGERPRINT_INVALID")
         raw = sys.stdin.buffer.read(MAX_BYTES + 1)
         require(len(raw) <= MAX_BYTES, "INPUT_LIMIT")
         document = json.loads(raw.decode("utf-8"), object_pairs_hook=unique)
         result = check(document)
+        if args.expect_plan_sha256 is not None:
+            require(result["plan_sha256"] == args.expect_plan_sha256, "PLAN_CHANGED")
         code = 0
     except PlanError as exc:
         result, code = report("BLOCKED", reason=str(exc)), 2

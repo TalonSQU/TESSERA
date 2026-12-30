@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.3
+
+- Added snapshot and plan fingerprints for repeat checks.
+
 ## 0.0.2
 
 - Clarified the English purpose for bilingual search.

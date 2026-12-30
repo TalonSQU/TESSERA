@@ -38,6 +38,30 @@ class CreatePlanTests(unittest.TestCase):
             self.assertEqual(result["live_state"], "NOT_VERIFIED")
             self.assertEqual(result["execution"], "NOT_RUN")
 
+    def test_fingerprints_bind_snapshot_and_ordered_plan(self):
+        existing = [entry("src", "dir"), entry("src/old.py", "file")]
+        first = PLAN.check(document(["src/a.py", "src/b.py"], existing, "EXTENSION"))
+        reordered = PLAN.check(document(["src/a.py", "src/b.py"], list(reversed(existing)), "EXTENSION"))
+        changed = PLAN.check(document(["src/b.py", "src/a.py"], existing, "EXTENSION"))
+        self.assertEqual(first["snapshot_sha256"], reordered["snapshot_sha256"])
+        self.assertEqual(first["plan_sha256"], reordered["plan_sha256"])
+        self.assertEqual(first["snapshot_sha256"], changed["snapshot_sha256"])
+        self.assertNotEqual(first["plan_sha256"], changed["plan_sha256"])
+        other = PLAN.check(document(["src/a.py", "src/b.py"],
+                           [entry("src", "dir"), entry("src/old.py", "other")], "EXTENSION"))
+        self.assertNotEqual(first["snapshot_sha256"], other["snapshot_sha256"])
+
+    def test_cli_rejects_stale_or_invalid_plan_fingerprint(self):
+        value = document(["README.md"])
+        fingerprint = PLAN.check(value)["plan_sha256"]
+        for expected, code, reason in ((fingerprint, 0, None), ("a" * 64, 2, "PLAN_CHANGED"),
+                                       ("bad", 2, "FINGERPRINT_INVALID")):
+            run = subprocess.run([sys.executable, "-B", str(SOURCE), "--expect-plan-sha256", expected],
+                                 input=json.dumps(value), capture_output=True, text=True, timeout=15)
+            self.assertEqual(run.returncode, code)
+            if reason:
+                self.assertEqual(json.loads(run.stdout)["reason"], reason)
+
     def test_unknown_scope_and_nonempty_new(self):
         value = document(["app.py"])
         value["snapshot_complete"] = False
