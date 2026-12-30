@@ -347,7 +347,7 @@ requirement_ids, outcome и reason. Значение schema_version равно 1
 [GitHub: required status checks](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks) различает проверки последнего head и test merge commit, а также ожидаемый источник проверки. Проверки старых коммитов не удовлетворяют требованию. Для пилота фиксируем точный кандидат, приложение проверки и актуальные правила. Политика пилота требует success и может быть строже настроек GitHub. Нативные правила, очереди и сложные требования к ревью требуют отдельного наблюдения. Синтетическая сверка не подтверждает полномочия.
 
 
-### 30.12.2026 — маржинальный вклад (#139)
+### 31.12.2026 — маржинальный вклад (#139)
 
 [U.S. Small Business Administration](https://www.sba.gov/counseling/plan-your-business/break-even-point-calculator/)
 использует разницу цены и переменных затрат при расчёте порога окупаемости.

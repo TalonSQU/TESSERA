@@ -347,7 +347,7 @@ authenticity or search completeness. No decision is executed.
 [GitHub required status checks](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks) distinguish the latest head from the test merge commit and describe the expected check source. Earlier commits do not satisfy the requirement. The pilot records the exact candidate, check app and current rules. Its success-only policy can be stricter than GitHub settings. Native rules, merge queues and complex review requirements need separate observation. Synthetic comparison does not authenticate authority.
 
 
-### 30 December 2026 — contribution margin (#139)
+### 31 December 2026 — contribution margin (#139)
 
 The [U.S. Small Business Administration](https://www.sba.gov/counseling/plan-your-business/break-even-point-calculator/)
 uses price minus variable cost in its break-even calculation. The #139 pilot
