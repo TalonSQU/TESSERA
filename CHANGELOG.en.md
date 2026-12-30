@@ -1,5 +1,9 @@
 # TESSERA changelog
 
+## 0.2.76
+
+- Recorded a bounded customer-value pilot on public CI observations (#139).
+
 ## 0.2.75
 
 - Added supplied Git blob byte verification to Project Audit (#160).
