@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.4
+
+- Added research-result reconciliation against the pinned plan.
+
 ## 0.0.3
 
 - Added preregistered research-plan validation.

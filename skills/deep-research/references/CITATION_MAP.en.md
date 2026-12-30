@@ -34,3 +34,15 @@ The tool checks structure and fingerprint. It does not search or verify coverage
 [PRISMA-P](https://www.prisma-statement.org/s/PRISMA-P-checklist.pdf) provides
 an example of specifying eligibility and sources in advance. This short plan
 does not claim full systematic-review protocol compliance.
+
+
+## Reconcile results with the plan
+
+`research_coverage.py` reads JSON with schema_version=1, plan, plan_sha256,
+citation_map, question_claims, search_log and stop_reason. Map subquestion IDs
+to claim IDs. Each log row contains id, question and sources. Stop reasons are
+CONDITION_REPORTED, BUDGET_REPORTED or INTERRUPTED. A reported budget stop
+requires reaching the query or source limit. The check rejects a changed plan,
+unknown references and exceeded limits. Missing links and unlogged sources are
+shown separately. Logs and claims are caller supplied. Search execution, source
+independence and completeness remain NOT_VERIFIED.
