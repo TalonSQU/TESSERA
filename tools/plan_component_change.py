@@ -3,6 +3,7 @@
 import json
 import sys
 from plan_resolved_components import bind
+from plan_profiled_components import plan as plan_profiled
 from plan_release_manager import CompositionError, MAX_BYTES, fields, require, unique
 
 
@@ -10,6 +11,20 @@ def compare(data):
     fields(data, {"schema_version", "before", "after"})
     require(type(data["schema_version"]) is int and data["schema_version"] == 1, "SCHEMA_INVALID")
     before, after = data["before"], data["after"]
+    if any(isinstance(side, dict) and "profile" in side for side in (before, after)):
+        # Both sides must use the profile contract. Validate each ceiling before
+        # comparing components, including when the component pins are unchanged.
+        old_profile, new_profile = plan_profiled(before), plan_profiled(after)
+        old_caps = old_profile["profile"]["effective_capabilities"]
+        new_caps = new_profile["profile"]["effective_capabilities"]
+        def resolved(side, caps):
+            return {**side["components"], "host_capabilities": caps}
+        result = compare({"schema_version": 1, "before": resolved(before, old_caps),
+                          "after": resolved(after, new_caps)})
+        return {**result, "capabilities_added": sorted(set(new_caps) - set(old_caps)),
+                "capabilities_removed": sorted(set(old_caps) - set(new_caps)),
+                "profile_review_required": before["profile"] != after["profile"],
+                "host_capabilities_verified": False}
     old, new = bind(before), bind(after)
     require(before["catalog"]["repository"] == after["catalog"]["repository"], "REPOSITORY_MISMATCH")
 
