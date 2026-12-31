@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.2.144
+
+- Added declared theme checks before Design Direction screenshots (#164).
+
 ## 0.2.143
 
 - Fixed unresolved source handling in Project Bootstrap (#163).

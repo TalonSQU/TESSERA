@@ -63,3 +63,82 @@ class CaptureArguments(unittest.TestCase):
         capture.wait_for_ready(page, 'screen-ready', 1000)
         page.locator.assert_called_once_with('#screen-ready')
         page.locator.return_value.wait_for.assert_called_once_with(state='visible', timeout=1000)
+
+class CaptureThemeTests(unittest.TestCase):
+    def run_capture(self, root, theme, declared=None, marker=False, timeout=False):
+        import contextlib
+        import io
+        import json
+        import sys
+        import types
+        from types import SimpleNamespace
+        from unittest.mock import MagicMock, patch
+
+        page = MagicMock()
+        page.url = 'http://127.0.0.1:3000/'
+        page.goto.return_value = SimpleNamespace(ok=True)
+        page.screenshot.return_value = b'synthetic screenshot'
+        page.locator.return_value.inner_text.return_value = declared
+        if timeout:
+            page.locator.return_value.wait_for.side_effect = TimeoutError()
+        context = MagicMock()
+        context.new_page.return_value = page
+        browser = MagicMock()
+        browser.new_context.return_value = context
+        playwright = MagicMock()
+        playwright.chromium.launch.return_value = browser
+        manager = MagicMock()
+        manager.__enter__.return_value = playwright
+        module = types.ModuleType('playwright.sync_api')
+        module.sync_playwright = lambda: manager
+        module.TimeoutError = TimeoutError
+        output = root / 'capture'
+        argv = ['--url', page.url, '--output', str(output), '--state', 'home',
+                '--width', '390', '--height', '844', '--theme', theme]
+        if marker:
+            argv += ['--theme-marker-id', 'theme-id']
+        stdout = io.StringIO()
+        with patch.dict(sys.modules, {'playwright': types.ModuleType('playwright'),
+                                      'playwright.sync_api': module}), contextlib.redirect_stdout(stdout):
+            code = capture.main(argv)
+        return code, json.loads(stdout.getvalue()), output, page
+
+    def test_declared_theme_mismatch_blocks_capture(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            code, result, output, page = self.run_capture(Path(tmp), 'dark', 'light', marker=True)
+            self.assertEqual((code, result['status']), (2, 'NOT_VERIFIED'))
+            page.screenshot.assert_not_called()
+            self.assertFalse(output.exists())
+
+    def test_declared_theme_matches_before_capture(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            code, result, output, page = self.run_capture(Path(tmp), 'dark', ' dark\n', marker=True)
+            self.assertEqual((code, result['theme_status'], result['declared_theme']),
+                             (0, 'DECLARED_MATCH', 'dark'))
+            self.assertTrue((output / 'capture.png').is_file())
+            page.locator.assert_called_once_with('#theme-id')
+            page.locator.return_value.wait_for.assert_called_once_with(state='visible', timeout=5000)
+            page.screenshot.assert_called_once()
+
+    def test_system_theme_accepts_declared_light_or_dark(self):
+        for declared in ('light', 'dark'):
+            with self.subTest(declared=declared), tempfile.TemporaryDirectory() as tmp:
+                code, result, _, _ = self.run_capture(Path(tmp), 'system', declared, marker=True)
+                self.assertEqual((code, result['theme_status'], result['declared_theme']),
+                                 (0, 'DECLARED_OBSERVED', declared))
+
+    def test_unchecked_theme_is_not_verified(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            code, result, _, page = self.run_capture(Path(tmp), 'light')
+            self.assertEqual((code, result['theme_status']), (0, 'NOT_VERIFIED'))
+            self.assertNotIn('declared_theme', result)
+            page.locator.assert_not_called()
+
+    def test_invalid_or_missing_visible_theme_blocks_capture(self):
+        for declared, timeout in (('system', False), ('', False), ('dark', True)):
+            with self.subTest(declared=declared, timeout=timeout), tempfile.TemporaryDirectory() as tmp:
+                code, result, output, page = self.run_capture(Path(tmp), 'dark', declared,
+                                                              marker=True, timeout=timeout)
+                self.assertEqual((code, result['status']), (2, 'NOT_VERIFIED'))
+                page.screenshot.assert_not_called()
+                self.assertFalse(output.exists())

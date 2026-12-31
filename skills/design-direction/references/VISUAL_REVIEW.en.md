@@ -41,6 +41,19 @@ It requires Python Playwright and `TESSERA_UI_BROWSER` set to the absolute path
 of a trusted Chromium. Without the variable it is skipped. The test checks two
 captures, POST blocking, hashes and coverage. It does not establish the quality
 of the real TESSERA interface.
+A separate test checks matching and mismatching theme markers on a local page.
+
+## Theme marker during capture
+
+Pass `--theme-marker-id <html-id>` if the application exposes its current
+theme in a visible element. Before capture, the tool waits for the element
+and reads its trimmed text. Only `light` and `dark` are accepted. For a
+specific requested theme, a mismatch or timeout returns NOT_VERIFIED without
+a screenshot. A match records `theme_status: DECLARED_MATCH`. For `system`,
+either declared theme is accepted with `DECLARED_OBSERVED`. Without a marker,
+the theme status is `NOT_VERIFIED`. The `--theme` option emulates the browser's
+preference and alone cannot confirm the application's theme. The marker is
+page-declared information and provides no independent evidence of styling.
 
 ## Check supplied captures
 

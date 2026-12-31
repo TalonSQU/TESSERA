@@ -52,6 +52,21 @@ class BuildMismatch(ValueError):
     pass
 
 
+class ThemeMismatch(ValueError):
+    pass
+
+
+def check_theme_marker(page, theme, marker_id, timeout_ms):
+    if marker_id is None:
+        return None
+    marker = page.locator('#' + marker_id)
+    marker.wait_for(state='visible', timeout=timeout_ms)
+    declared = marker.inner_text(timeout=timeout_ms).strip()
+    if declared not in ('light', 'dark') or (theme != 'system' and declared != theme):
+        raise ThemeMismatch('theme marker mismatch')
+    return declared
+
+
 def validate_build_marker(build_id, marker_id):
     if (build_id is None) != (marker_id is None):
         raise ValueError('build id and marker id must be supplied together')
@@ -76,6 +91,7 @@ def wait_for_ready(page, ready_id, timeout_ms):
 def capture(args):
     target = validate(args.url, args.output, args.state, args.width, args.height, args.theme)
     validate_ready_id(args.ready_id)
+    validate_ready_id(args.theme_marker_id)
     validate_build_marker(args.build_id, args.build_marker_id)
     if not 100 <= args.ready_timeout_ms <= 15000:
         raise ValueError('invalid readiness timeout')
@@ -143,6 +159,12 @@ def capture(args):
                 return {'status': 'NOT_VERIFIED', 'reason': 'build marker mismatch'}, 2
             except PlaywrightTimeoutError:
                 return {'status': 'NOT_VERIFIED', 'reason': 'build marker timed out'}, 2
+            try:
+                declared_theme = check_theme_marker(page, args.theme, args.theme_marker_id, args.ready_timeout_ms)
+            except ThemeMismatch:
+                return {'status': 'NOT_VERIFIED', 'reason': 'theme marker mismatch'}, 2
+            except PlaywrightTimeoutError:
+                return {'status': 'NOT_VERIFIED', 'reason': 'theme marker timed out'}, 2
             page_info = None
             if args.full_page:
                 page_info = page.evaluate('''async (scroll) => {
@@ -172,7 +194,11 @@ def capture(args):
             browser.close()
     metadata = {'state_id': args.state, 'viewport': viewport, 'theme': args.theme,
                 'artifact': {'path': 'capture.png', 'sha256': hashlib.sha256(png).hexdigest()},
-                'activity': activity}
+                'activity': activity, 'theme_status': 'NOT_VERIFIED'}
+    if declared_theme is not None:
+        metadata['theme_status'] = 'DECLARED_OBSERVED' if args.theme == 'system' else 'DECLARED_MATCH'
+        metadata['declared_theme'] = declared_theme
+        metadata['theme_marker_id'] = args.theme_marker_id
     if args.build_id is not None:
         metadata['artifact']['build_id'] = args.build_id
         metadata['build_marker_id'] = args.build_marker_id
@@ -199,6 +225,7 @@ def main(argv=None):
     parser.add_argument('--height', type=int, required=True)
     parser.add_argument('--theme', choices=('light', 'dark', 'system'), required=True)
     parser.add_argument('--ready-id', help='Wait for a visible element with this HTML id')
+    parser.add_argument('--theme-marker-id', help='Visible element declaring light or dark')
     parser.add_argument('--ready-timeout-ms', type=int, default=5000)
     parser.add_argument('--build-id', help='Expected lowercase commit or build digest')
     parser.add_argument('--build-marker-id', help='Visible HTML id containing the declared build ID')
