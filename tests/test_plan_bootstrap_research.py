@@ -36,6 +36,19 @@ class BootstrapResearchTests(unittest.TestCase):
         data["decisions"] = []
         self.assertTrue(trace_research(data)["requirements"][0]["review_required"])
 
+    def test_unresolved_sources_require_review(self):
+        for relation in ('support', 'counter'):
+            for access, observed in (('PARTIAL', '2026-12-29'), ('UNAVAILABLE', '2026-12-29'),
+                                     ('FULL', '2025-01-01')):
+                with self.subTest(relation=relation, access=access, observed=observed):
+                    data = fixture()
+                    data['research']['sources'].append(dict(data['research']['sources'][0],
+                        id='s2', origin='origin2', locator='fixture2', access=access, observed_on=observed))
+                    data['research']['claims'][0][relation].append('s2')
+                    result = trace_research(data)['requirements'][0]
+                    self.assertTrue(result['review_required'])
+                    self.assertEqual(result['unresolved_sources'], {'c1': ['s2']})
+
     def test_unknown_and_duplicate_references_are_rejected(self):
         data = fixture()
         data["requirements"][0]["claim_ids"] = ["unknown"]

@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.2.143
+
+- Fixed unresolved source handling in Project Bootstrap (#163).
+
 ## 0.2.142
 
 - Fixed snapshot binding in Project Audit reports (#160).

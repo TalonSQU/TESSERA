@@ -334,6 +334,8 @@ The trace flags missing decisions, missing claims and claims without current
 uncontested full-source support for review. It fingerprints the complete input.
 A recorded support state does not establish semantic support, source
 authenticity or search completeness. No decision is executed.
+Partial, unavailable and stale support or counter sources also require review.
+The unresolved_sources field lists them by claim ID.
 
 ## 2026-12-30 — #156 independent development boundaries
 
