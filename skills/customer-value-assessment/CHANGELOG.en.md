@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.5
+
+- Added a price ceiling for a solution after accounting for other costs over the full period.
+
 ## 0.0.4
 
 - Added demand-constrained incremental contribution calculation.

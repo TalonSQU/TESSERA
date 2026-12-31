@@ -195,6 +195,48 @@ def scenario_document(data):
             "scenarios": results, "decision_authorized": False}
 
 
+def price_document(data):
+    """Total price for one cost ID at zero net cash flow over the horizon."""
+    fields(data, {"scenario", "cost_effect_id"})
+    scenario = data["scenario"]
+    key = data["cost_effect_id"]
+    require(type(key) is str and ID.fullmatch(key), "EFFECT_INVALID")
+    key = key.casefold()
+    calculate(scenario)  # Validate even the price entries before excluding them.
+    selected = []
+
+    def other_costs(items):
+        kept = []
+        for item in items:
+            if item["effect_id"].casefold() == key:
+                selected.append(item)
+            else:
+                kept.append(item)
+        return kept
+
+    opening = other_costs(scenario["opening_costs"])
+    months = [{**row, "costs": other_costs(row["costs"])} for row in scenario["months"]]
+    require(selected, "PRICE_NOT_FOUND")
+    require(len({item["kind"] for item in selected}) == 1
+            and all(item["effect_id"].casefold() != key for row in months for item in row["benefits"]),
+            "PRICE_AMBIGUOUS")
+    result = calculate({**scenario, "opening_costs": opening, "months": months})
+    financial = result["financial"]
+    other = ceiling = None
+    status = result["status"]
+    if status == "CALCULATED":
+        other = financial["tco_minor"]
+        ceiling = financial["net_minor"]
+        if ceiling < 0:
+            status, ceiling = "UNREACHABLE", None
+    return {"status": status, "currency": result["currency"],
+            "minor_unit_exponent": result["minor_unit_exponent"], "months": len(scenario["months"]),
+            "other_costs_minor": other, "max_total_price_minor": ceiling,
+            "price_entries": len(selected), "overlap_review": "NOT_VERIFIED",
+            "assumption_present": result["assumption_present"], "evidence_authenticity": "NOT_VERIFIED",
+            "decision_authorized": False}
+
+
 def contribution_document(data):
     """Estimate demand-constrained incremental contribution for one declared period."""
     fields(data, {"schema_version", "currency", "minor_unit_exponent", "period", "unit",
@@ -245,12 +287,15 @@ def main():
     modes.add_argument("--compare-scenarios", action="store_true")
     modes.add_argument("--linear-break-even", action="store_true")
     modes.add_argument("--incremental-contribution", action="store_true")
+    modes.add_argument("--price-ceiling", action="store_true")
     args = parser.parse_args()
     try:
         raw = sys.stdin.buffer.read(MAX_BYTES + 1)
         require(len(raw) <= MAX_BYTES, "INPUT_LIMIT")
         data = json.loads(raw.decode("utf-8"), object_pairs_hook=unique)
-        if args.incremental_contribution:
+        if args.price_ceiling:
+            result = price_document(data)
+        elif args.incremental_contribution:
             result = contribution_document(data)
         elif args.linear_break_even:
             result = break_even_document(data)

@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.2.132
+
+- Added a price ceiling for a solution after accounting for other costs over the full period. (#139)
+
 ## 0.2.131
 
 - Bound commit statuses to task planning (#162).
