@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.2.134
+
+- Bound audit requirements to file bytes (#160, #183).
+
 ## 0.2.133
 
 - Added bounded HTTP diagnostics for GitHub reads.

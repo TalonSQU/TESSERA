@@ -1,5 +1,9 @@
 # Project Audit changelog
 
+## 0.0.30
+
+- Added supplied byte checks for implementation and test file bindings.
+
 ## 0.0.29
 
 - Added requirement revision comparison for pinned links.
