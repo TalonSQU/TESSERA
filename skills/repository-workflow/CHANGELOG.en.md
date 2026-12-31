@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.21
+
+- Bound PR checks to task snapshots without granting integration authority.
+
 ## 0.0.20
 
 - Added PR check collection with repeated repository and SHA checks.

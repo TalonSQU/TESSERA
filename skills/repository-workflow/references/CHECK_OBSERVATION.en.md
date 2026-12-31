@@ -23,3 +23,7 @@ Sources are the [GitHub Check Runs API](https://docs.github.com/en/rest/checks/r
 The two reads do not establish atomicity. A test merge SHA can be unavailable while GitHub computes it. Check runs omit commit statuses and branch protection rules. The collector never authorizes integration. Tests use a fake transport; live gh acceptance remains separate.
 
 An opt-in Linux CI pilot observes the running catalog check on the current PR head through gh. It uses a selected test expectation, not branch protection policy. On main or without opt-in it skips. Transport failure or observed drift is reported as NOT_VERIFIED. Check the log for GITHUB_CHECKS_OBSERVED before claiming a live observation.
+
+## Task planning
+
+`python -B scripts/task_check_binding.py < input.json` accepts schema_version 1, an existing `snapshot` for task_snapshot and a `checks` list. Each binding contains `pr_number`, `base_sha` and `data` for the supplied check classifier. Repository, PR head and base must match the two-scan snapshot. Only head checks are supported here. A pending check can mark a PR WAIT_CI. Every other outcome, including missing checks or success, leaves it BLOCKED for separate reconciliation. No check result authorizes integration. The planner still needs explicit task scopes and independently verified policy.

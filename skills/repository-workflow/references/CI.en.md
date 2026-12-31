@@ -19,3 +19,9 @@ GitHub Actions keeps one pending run per group by default and replaces it with t
 In gh v2.106.1, `FetchBlob` issues a Git Blobs API GET per invocation and `walkTree` fetches trees separately. This can explain request consumption during installation. It does not establish the cause of a particular 403. Main CI on 31 Dec 2026 reported `api rate limit exceeded` during installation, while separate core quota probes before and after showed a nonzero balance. Headers from the failed response were not retained, so its resource and reset time remain unconfirmed. A retry after the expected reset is a separate decision.
 
 [gh v2.106.1 source](https://github.com/cli/cli/blob/v2.106.1/internal/skills/discovery/discovery.go).
+
+## Rate-limit evidence
+
+Main CI for v0.2.124 recorded a blob GET 403 with core remaining 0, used 5000, limit 5000 and reset 1798698316. A separate quota probe reported a nonzero balance. These observations cannot establish that both requests used the same rate-limit bucket. Windows reported a tag lookup failure without response headers, so its cause remains unknown.
+
+GitHub documents a 1,000 requests/hour per-repository limit for GITHUB_TOKEN. The observed 5,000 limit must be investigated independently before attributing it to that token. Use headers from the failed request for diagnosis, and retry failed jobs only after a justified cooldown. [GitHub rate limits](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api).
