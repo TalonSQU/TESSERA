@@ -30,3 +30,9 @@ when reviewing the links. A mismatch blocks reconciliation. Changed and removed
 requirements appear in stale_links, new ones in added_requirements.
 current_declared contains only unchanged declared links. Text authenticity and
 link semantics require separate verification. Exit 0 can include discovered gaps.
+
+## File byte bindings
+
+`python -B scripts/trace_artifact_bindings.py < input.json` combines requirement revision checks with supplied byte verification. The register, links, baseline, observed and links_baseline_sha256 fields retain their meanings. Add ledger and contents for verify_coverage_bytes.py and artifacts, a mapping from implementation or test IDs to relative inventory paths. The register snapshot fingerprint must match inventory_sha256.
+
+BYTES_MATCH means supplied bytes match the ledger hash. UNMAPPED, NOT_IN_INVENTORY, NOT_REVIEWED and BYTES_MISSING identify gaps. The report omits paths. Semantic linkage, source authenticity, test execution and audit completeness remain unverified. Inventory metadata does not replace content hashes.
