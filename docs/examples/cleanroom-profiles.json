@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "host_capabilities": [
+    "read-sources",
+    "network",
+    "write-evidence",
+    "read-evidence",
+    "write-spec",
+    "read-spec",
+    "write-workspace",
+    "run-tests",
+    "read-workspace",
+    "write-review"
+  ],
+  "selected": [
+    "research"
+  ],
+  "profiles": {
+    "research": {
+      "allow": [
+        "read-sources",
+        "network",
+        "write-evidence"
+      ],
+      "deny": [],
+      "requires": [
+        "read-sources",
+        "network"
+      ],
+      "conflicts_with": [
+        "specification",
+        "implementation",
+        "review"
+      ]
+    },
+    "specification": {
+      "allow": [
+        "read-evidence",
+        "write-spec"
+      ],
+      "deny": [],
+      "requires": [
+        "read-evidence",
+        "write-spec"
+      ],
+      "conflicts_with": [
+        "research",
+        "implementation",
+        "review"
+      ]
+    },
+    "implementation": {
+      "allow": [
+        "read-spec",
+        "write-workspace",
+        "run-tests"
+      ],
+      "deny": [],
+      "requires": [
+        "read-spec",
+        "write-workspace"
+      ],
+      "conflicts_with": [
+        "research",
+        "specification",
+        "review"
+      ]
+    },
+    "review": {
+      "allow": [
+        "read-spec",
+        "read-workspace",
+        "write-review"
+      ],
+      "deny": [],
+      "requires": [
+        "read-spec",
+        "read-workspace"
+      ],
+      "conflicts_with": [
+        "research",
+        "specification",
+        "implementation"
+      ]
+    }
+  }
+}

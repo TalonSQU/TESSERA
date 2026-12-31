@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.2.127
+
+- Added Cleanroom profile boundary examples (#156, #140).
+
 ## 0.2.126
 
 - Bound PR check observations to independent task planning (#162).
