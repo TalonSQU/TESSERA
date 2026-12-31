@@ -28,6 +28,10 @@ If authorized to save separate reports, use Markdown and JSON/JSONL. The bounded
 
 A finding has id, priority (P0/P1/P2), status (CONFIRMED/HYPOTHESIS/REFUTED), criterion, description and acceptance. CONFIRMED requires FAIL_RECORDED for the criterion. A task has id, finding, depends_on and acceptance. Unknown references, duplicates and cycles block processing. Exit 2 means BLOCKED. Independently assess sources and check quality. Remove secrets and personal data from finding and task text before supplying it.
 
+When coverage is supplied, the register snapshot fingerprint must match the
+verified ledger inventory_sha256. A missing or different fingerprint returns
+REPORT_SNAPSHOT_MISMATCH. With coverage=null the denominator remains unknown.
+
 JSON retains Evidence Core states and coverage summaries. Markdown explicitly shows an unknown denominator. REPORT_PREPARED confirms input processing only. Actual check execution and audit completeness remain unverified.
 
 An optional `expected_requirements` list adds declared requirement coverage to
