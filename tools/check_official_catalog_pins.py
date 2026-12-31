@@ -360,15 +360,24 @@ def accept(repo, cli, token, *, windows_ci=False, observe_quota=False):
         selected = resolve(observations.wrap(gh_transport(cli, env=env, cwd=new_home)), CURRENT,
                            skills=("repository-workflow",), operation="update")
         # Reuse the observed release pins for a read-only composition pilot.
-        from plan_resolved_components import bind
+        from plan_profiled_components import plan
         catalog = {"schema_version": 1, "repository": new["repository"],
                    "skills": [{key: row[key] for key in ("id", "path", "version", "ref")}
                               for row in new["skills"]]}
         component = selected["skills"][0]
         name = component["id"]
-        composed = bind({"schema_version": 1, "catalog": catalog, "resolution": selected,
-                         "contracts": {name: {"depends_on": {}, "requires": ["plan"]}},
-                         "roots": [name], "host_capabilities": ["plan"]})
+        # Host/profile declarations are synthetic; only the catalog resolution is observed.
+        profiled = plan({"schema_version": 1,
+                         "profile": {"schema_version": 1, "host_capabilities": ["plan", "write"],
+                                     "selected": ["readonly"], "profiles": {
+                                         "readonly": {"allow": ["plan"], "deny": ["write"],
+                                                      "requires": ["plan"], "conflicts_with": []}}},
+                         "components": {"schema_version": 1, "catalog": catalog, "resolution": selected,
+                                        "contracts": {name: {"depends_on": {}, "requires": ["plan"]}},
+                                        "roots": [name]}})
+        require(profiled["profile"]["effective_capabilities"] == ["plan"]
+                and profiled["authorization_granted"] is False, "PROFILED_COMPONENT_PILOT")
+        composed = profiled["component_plan"]
         require(composed["components"][0]["commit"] == component["commit"]
                 and composed["supplied_trees"][name]["tree"] == component["tree"]
                 and composed["authorization_granted"] is False, "COMPONENT_RESOLUTION_PILOT")

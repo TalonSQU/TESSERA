@@ -7,3 +7,9 @@
 The helper compares selected skill IDs, versions and refs with the catalog, checks counts and SHA shape, then passes pins to the existing dependency planner. It returns a fingerprint of the supplied resolution and retains tree details. Contracts must cover exactly the observed skills. Inconsistency blocks input. No write, installation or execution authority is granted.
 
 This is offline reconciliation of supplied data. It cannot verify response provenance, Git tag authenticity, current permissions or snapshot atomicity. Use the existing authorized read-only catalog_index route to obtain observations. CI reuses an existing catalog observation without additional network requests. Its one-skill example contract does not establish real composition behavior.
+
+## Profile restrictions
+
+`python -B tools/plan_profiled_components.py < input.json` combines the existing profile and component planners. Supply schema_version 1, a `profile` object for plan_profile_composition and a `components` object for plan_resolved_components without its host_capabilities field. The composed profile ceiling is the only supplied capability ceiling. Component requirements still apply. Unknown or denied capabilities block the plan.
+
+The caller supplies host capabilities and profile declarations. Neither is authenticated, and the result grants no execution authority. The catalog pilot uses real resolved pins with synthetic host and profile declarations. It cannot establish actual host capabilities.
