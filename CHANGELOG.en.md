@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.2.140
+
+- Added context-route and document-hash binding to continuity checkpoints (#162).
+
 ## 0.2.139
 
 - Added local verification of explicitly allowed Project Audit files (#160).

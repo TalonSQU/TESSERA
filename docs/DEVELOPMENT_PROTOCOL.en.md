@@ -64,3 +64,19 @@ The map only associates existing streams with additional documents. Locate the c
 ## Self-use evidence review
 
 For #183 DF03, supply `python tools/self_use_review.py --input review.json`. The JSON contains `register` in the existing Evidence Core v1 format and `dispositions`, one per declared criterion. Each row has `id`, `disposition` (USED, NOT_APPLICABLE, UNAVAILABLE or UNSAFE), `reason`, `fallback` (null for USED, text otherwise) and `next_step`. Use existing CHECK evidence bound to the exact snapshot and scope. PASS_RECORDED describes supplied evidence only. Enumerating all applicable components and proving actual execution, native activation and enforcement require independent verification. This local review does not install skills or authorize execution.
+## Bind the read route to the checkpoint
+
+`tools/plan_resume.py` retains the previous format without context. For version 2,
+add `context` in the plan_work map format and a `files` object to `goal`,
+`policy`, `observations` and `checkpoint`. The keys are exact relative paths
+of common and selected documents, plus `AGENTS.md` at the root and in each
+parent directory of those documents. Values are SHA-256 hashes of observed
+bytes or null for explicitly absent instruction files. Documents require hashes.
+Use checkpoint=null for the first observation, then supply the resulting
+checkpoint with fresh observations.
+
+A changed map or hash at the same HEAD requires RECONCILE without a next action.
+Incomplete lists, aliases and unsafe paths are rejected. The tool checks the
+consistency of supplied values and opens no files. The caller must verify hash
+authenticity, absence of nested instructions and observation freshness against
+a complete snapshot. The tool grants no authority or execution lock.
