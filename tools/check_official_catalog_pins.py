@@ -359,6 +359,23 @@ def accept(repo, cli, token, *, windows_ci=False, observe_quota=False):
         hits_before = observations.hits
         selected = resolve(observations.wrap(gh_transport(cli, env=env, cwd=new_home)), CURRENT,
                            skills=("repository-workflow",), operation="update")
+        # Reuse the observed release pins for a read-only composition pilot.
+        from plan_resolved_components import bind
+        catalog = {"schema_version": 1, "repository": new["repository"],
+                   "skills": [{key: row[key] for key in ("id", "path", "version", "ref")}
+                              for row in new["skills"]]}
+        component = selected["skills"][0]
+        name = component["id"]
+        composed = bind({"schema_version": 1, "catalog": catalog, "resolution": selected,
+                         "contracts": {name: {"depends_on": {}, "requires": ["plan"]}},
+                         "roots": [name], "host_capabilities": ["plan"]})
+        require(composed["components"][0]["commit"] == component["commit"]
+                and composed["supplied_trees"][name]["tree"] == component["tree"]
+                and composed["authorization_granted"] is False, "COMPONENT_RESOLUTION_PILOT")
+        print("COMPONENT_RESOLUTION_PILOT " + json.dumps(
+            {"skill": name, "commit": component["commit"], "tree": component["tree"],
+             "resolution_sha256": composed["resolution_sha256"],
+             "authorization_granted": False}, sort_keys=True))
         selected_calls = selected["api_calls"] - (observations.hits - hits_before)
         api_raw = temp / "api-raw"
         api_proof = prepare_raw(gh_transport(cli, env=env, cwd=new_home), selected, api_raw)
