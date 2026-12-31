@@ -410,3 +410,43 @@ The connected GitHub read does not prove anonymous access. The separate live
 anonymous pilot #400 observed TESSERA metadata and one commit in
 [PR CI](https://github.com/TalonSQU/TESSERA/actions/runs/52884200232).
 Revisit after a pin change or a measured gap.
+
+### 31.12.2026 — skill discovery and installation (#166, #159)
+
+**Sources.** The historical Astryx comparison dated 20 December was recovered
+from retained work. [Astryx](https://github.com/meta/astryx) and its
+[architecture](https://github.com/meta/astryx/wiki/System-Architecture) describe
+a React design system. [Closed issue #3373](https://github.com/meta/astryx/issues/3373)
+reported an undocumented compiler setup requirement after copying components.
+This was a user report for a specific version, and the current defect is unverified. The current architecture page describes precompiled CSS for normal consumption.
+[Codex Build skills](https://learn.chatgpt.com/docs/build-skills) describes
+instruction selection through metadata. [gh skill install](https://cli.github.com/manual/gh_skill_install)
+and [update](https://cli.github.com/manual/gh_skill_update) document source
+tracking, version pinning and skipping pinned skills during updates.
+
+**Decision.** ADAPT the catalog entry point, search, explicit scope and version
+selection, and conflict preflight. Reuse CATALOG and installation checks.
+REJECT mandatory npm, copying React components and overwriting AGENTS.md or
+the working profile. Discovering a skill does not prove its actual use.
+
+**Hypothesis test.** Compare the existing and proposed entry points in separate
+temporary profiles on the same 12 tasks, with four positive, four negative and
+four ambiguous cases. Measure time to correct use, false activations and
+preservation of local changes. The pilot target is 4/4 positive cases, 0/4
+false activations on negative cases and no overwrites. Assess ambiguous cases
+separately. The real client pilot and economic benefit are NOT_VERIFIED.
+Revisit when installation or selection behavior changes.
+
+At 19:34 UTC on 31 December 2026, the anonymous Capability Discovery GET
+observed [meta/astryx](https://github.com/meta/astryx) main
+`6cdd510c624005381b1c4584d6ee00a161d587b0`, tree
+`8eda39e079d344e7f26298b8db9c630daaef6c78`. Coverage is limited to metadata
+and one commit. License, source authenticity and practical benefit remain
+NOT_VERIFIED. No adoption authorization was granted.
+
+The connected GitHub route provided the
+[README](https://github.com/meta/astryx/blob/6cdd510c624005381b1c4584d6ee00a161d587b0/README.md)
+and [LICENSE](https://github.com/meta/astryx/blob/6cdd510c624005381b1c4584d6ee00a161d587b0/LICENSE)
+at the same commit. The root license is MIT. The README describes project
+and global CLI modes. Dependency licenses, CLI execution and benefit to
+TESSERA remain unverified.

@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.2.141
+
+- Added pinned Astryx source review to skill installation research (#166).
+
 ## 0.2.140
 
 - Added context-route and document-hash binding to continuity checkpoints (#162).
