@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.2.121
+
+- Added a live read-only GitHub observation pilot (#162).
+
 ## 0.2.120
 
 - Added a replay of two observed GitHub snapshots (#162).

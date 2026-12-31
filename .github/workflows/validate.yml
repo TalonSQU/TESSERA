@@ -120,6 +120,16 @@ jobs:
           echo "1bbab1a7006c882dcfb729ea48dd592958b0a681b38da26692018f941955266d  $archive" | sha256sum --check --
           tar --extract --gzip --file "$archive" --directory "$RUNNER_TEMP"
           "$RUNNER_TEMP/gh_2.106.1_linux_amd64/bin/gh" version
+      - name: Проверить два наблюдения GitHub через gh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TESSERA_GITHUB_OBSERVATION: '1'
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$RUNNER_TEMP/gh_2.106.1_linux_amd64/bin:$PATH"
+          python -B -m unittest discover -s skills/repository-workflow/tests -p test_live_github_observation.py -v
+
       - name: Проверить gh skill publish --dry-run без сети и публикации
         shell: bash
         run: |
