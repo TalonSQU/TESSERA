@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.2.136
+
+- Added a review plan for components affected by pin changes (#140).
+
 ## 0.2.135
 
 - Added UI component compatibility explanations for required features. (#164, #187)

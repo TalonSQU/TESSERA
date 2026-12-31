@@ -13,3 +13,9 @@ This is offline reconciliation of supplied data. It cannot verify response prove
 `python -B tools/plan_profiled_components.py < input.json` combines the existing profile and component planners. Supply schema_version 1, a `profile` object for plan_profile_composition and a `components` object for plan_resolved_components without its host_capabilities field. The composed profile ceiling is the only supplied capability ceiling. Component requirements still apply. Unknown or denied capabilities block the plan.
 
 The caller supplies host capabilities and profile declarations. Neither is authenticated, and the result grants no execution authority. The catalog pilot uses real resolved pins with synthetic host and profile declarations. It cannot establish actual host capabilities.
+
+## Comparing change plans
+
+`python -B tools/plan_component_change.py < input.json` accepts schema_version 1 and two inputs, `before` and `after`, for plan_resolved_components. Both plans undergo full contract validation. The repository must match. The result identifies added, removed and changed selected components, including changes to pins, trees, dependencies and required capabilities. review_order includes transitive consumers in dependency order, while retirement_order lists removed components in reverse order.
+
+The result supports change review. It does not verify input provenance, execute migration or authorize writes.
