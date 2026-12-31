@@ -8,7 +8,7 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from github_observation import collect_cli
 from plan_tasks import PlanError
-from task_snapshot import digest, scan
+from task_snapshot import build, digest, scan
 
 UNAVAILABLE = {"COLLECT_GH_RESPONSE", "COLLECT_GH_TIMEOUT"}
 DRIFT = {"COLLECT_COUNT_DRIFT", "SNAPSHOT_HEAD_DRIFT", "SNAPSHOT_COUNT_MISMATCH",
@@ -35,6 +35,34 @@ class LiveObservationTests(unittest.TestCase):
             self.skipTest("OBSERVATION_DRIFT")
         self.assertEqual(second["repository"], "TalonSQU/TESSERA")
         self.assertEqual(second["repository_id"], 1469133234)
+        # Only the repository identities are observed. Task status, ownership and
+        # scopes below are synthetic and must never authorize real work.
+        issues = [row for row in second["issues"] if row["kind"] == "issue"]
+        if issues:
+            chosen = min(row["number"] for row in issues)
+            assignments = []
+            for row in second["issues"]:
+                is_pr = row["kind"] == "pr"
+                task = {"id": f'{row["kind"]}-{row["number"]}',
+                        "stream": "delivery" if is_pr else "review",
+                        "priority": "P2",
+                        "status": "WAIT_CI" if is_pr else
+                                  ("READY" if row["number"] == chosen else "BACKLOG"),
+                        "depends_on": [], "write_scope": ["."] if is_pr else [],
+                        "resources": [], "read_only": not is_pr, "evidence": []}
+                assignments.append({"number": row["number"], "kind": row["kind"], "task": task})
+            result = build({"schema_version": 1, "first": a, "second": b,
+                            "streams": ["delivery", "review"],
+                            "assignments": assignments, "completed": []})
+            self.assertEqual(result["cycle"]["next_action"],
+                             {"id": f"issue-{chosen}", "stream": "review", "action": "START"})
+            self.assertFalse(result["execution_authorized"])
+            self.assertTrue(result["reobserve_before_action"])
+            print("GITHUB_PLANNING_PILOT " + json.dumps(
+                {"head": result["head"], "issue_count": result["issue_count"],
+                 "pr_count": result["pr_count"], "synthetic_assignments": True,
+                 "action": result["cycle"]["next_action"]["action"],
+                 "execution_authorized": False}, sort_keys=True))
         print("GITHUB_OBSERVATION_MATCHED " + json.dumps(
             {"head": second["head"], "issues_including_pr": len(second["issues"]),
              "pulls": len(second["pulls"]), "sha256": digest(second),

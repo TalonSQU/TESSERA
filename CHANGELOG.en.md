@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.2.122
+
+- Tested live GitHub snapshots through the planner with synthetic assignments (#162).
+
 ## 0.2.121
 
 - Added a live read-only GitHub observation pilot (#162).

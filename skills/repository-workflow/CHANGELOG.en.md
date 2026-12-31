@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.18
+
+- Added a live-snapshot planner pilot with synthetic assignments.
+
 ## 0.0.17
 
 - Added an opt-in live gh observation pilot with explicit unverified outcomes.
