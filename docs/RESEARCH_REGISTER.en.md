@@ -387,3 +387,20 @@ section, this supports the distinction between normalization and visual
 confusability. Both documents have one publisher, so they do not establish
 independent corroboration. The [retrospective example](../skills/deep-research/references/UNICODE_EXAMPLE.en.md)
 marks both sources PARTIAL and does not claim preregistration or complete search.
+
+### 31.12.2026 — Agent Skills reference validation (#166)
+
+**Facts.** The README, specification, root LICENSE and skills-ref README were
+inspected in [agentskills/agentskills](https://github.com/agentskills/agentskills)
+at commit `83021e2be457a9b6679148719c1f6074f0ad975e`. The root license is Apache-2.0.
+The README describes skills-ref as a demonstration library not intended for
+production. Existing CI uses pinned source and hashed dependencies to validate
+skills. This review did not execute candidate code.
+
+**Decision.** Keep the existing reference check in CI. Do not introduce the
+library into a production runtime without a measured gap and dependency review.
+Full dependency licensing, performance and native activation remain unverified.
+The connected GitHub read does not prove anonymous access. The separate live
+anonymous pilot #400 observed TESSERA metadata and one commit in
+[PR CI](https://github.com/TalonSQU/TESSERA/actions/runs/52884200232).
+Revisit after a pin change or a measured gap.

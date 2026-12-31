@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.2.118
+
+- Recorded the Agent Skills reference validation review (#166).
+
 ## 0.2.117
 
 - Added a live anonymous public metadata pilot (#166).
