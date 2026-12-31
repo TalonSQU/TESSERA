@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.22
+
+- Added FIX_CI recommendations for unambiguous completed failures.
+
 ## 0.0.21
 
 - Bound PR checks to task snapshots without granting integration authority.

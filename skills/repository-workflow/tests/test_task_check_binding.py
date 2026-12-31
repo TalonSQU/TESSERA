@@ -43,6 +43,31 @@ class TaskCheckBindingTests(unittest.TestCase):
         self.assertEqual(pr_status(result), "BLOCKED")
         self.assertEqual(result["unobserved_prs"], [2])
 
+    def test_terminal_failure_recommends_repair_only(self):
+        data = example()
+        run = data["checks"][0]["data"]["observation"]["runs"][0]
+        for conclusion in ("failure", "timed_out"):
+            run.update(status="completed", conclusion=conclusion)
+            result = plan(data)
+            self.assertEqual(pr_status(result), "CI_FAILED")
+            self.assertEqual(result["snapshot_plan"]["cycle"]["next_action"]["action"], "FIX_CI")
+            self.assertFalse(result["execution_authorized"])
+        for conclusion in ("neutral", "skipped", "cancelled", "startup_failure"):
+            run.update(status="completed", conclusion=conclusion)
+            self.assertEqual(pr_status(plan(data)), "BLOCKED")
+
+    def test_mixed_pending_failure_and_missing_do_not_suggest_repair(self):
+        data = example()
+        checks = data["checks"][0]["data"]
+        checks["observation"]["runs"][0].update(status="completed", conclusion="failure")
+        checks["expected"].append({"name": "other", "app_id": 7})
+        self.assertEqual(pr_status(plan(data)), "BLOCKED")
+        checks["observation"]["runs"].append({"id": 2, "name": "other", "app_id": 7,
+                                              "head_sha": "b" * 40, "status": "queued",
+                                              "conclusion": None})
+        checks["observation"]["total_count"] = 2
+        self.assertEqual(pr_status(plan(data)), "BLOCKED")
+
     def test_mismatched_and_duplicate_bindings_fail(self):
         for mutate in (lambda d: d["checks"][0].update(base_sha="c" * 40),
                        lambda d: d["checks"][0]["data"]["scope"].update(repository_id=10),
