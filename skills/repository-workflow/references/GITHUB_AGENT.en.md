@@ -74,3 +74,7 @@ short-lived validation token. It compares normalized projections. Drift or
 transport failure is reported as GITHUB_OBSERVATION_NOT_VERIFIED and skipped.
 Matching observations do not prove atomicity, authorization or agent activation.
 Local tests skip the live pilot unless TESSERA_GITHUB_OBSERVATION=1 is set.
+
+The same pilot passes the observed identities to the advisory planner with
+synthetic task assignments and scopes. These assignments do not describe
+actual issue readiness or grant authority to act.
