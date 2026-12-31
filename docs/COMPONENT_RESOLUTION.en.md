@@ -19,3 +19,9 @@ The caller supplies host capabilities and profile declarations. Neither is authe
 `python -B tools/plan_component_change.py < input.json` accepts schema_version 1 and two inputs, `before` and `after`, for plan_resolved_components. Both plans undergo full contract validation. The repository must match. The result identifies added, removed and changed selected components, including changes to pins, trees, dependencies and required capabilities. review_order includes transitive consumers in dependency order, while retirement_order lists removed components in reverse order.
 
 The result supports change review. It does not verify input provenance, execute migration or authorize writes.
+For profile-aware comparisons, supply `plan_profiled_components.py` inputs in
+both `before` and `after`. Both profiles and component plans are validated before
+comparison. The result also reports `capabilities_added`, `capabilities_removed`
+and `profile_review_required`. Profile changes require review even when components
+are unchanged. An injected ceiling inside `components` is rejected. Host
+capabilities remain caller-supplied.
