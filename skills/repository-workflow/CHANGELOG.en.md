@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.24
+
+- Added PR status collection and shared observation scope validation.
+
 ## 0.0.23
 
 - Added supplied commit status classification without integration authority.

@@ -13,6 +13,7 @@ permissions:
   contents: read
   issues: read
   pull-requests: read
+  statuses: read
 
 jobs:
   windows_collect_cli:
@@ -53,6 +54,8 @@ jobs:
             $env:PATH = "$($bins[0].DirectoryName);$env:PATH"
             python -B tools/check_collect_cli_pilot.py
             if ($LASTEXITCODE -ne 0) { throw 'Collector pilot blocked' }
+            python -B tools/check_pr_status_pilot.py
+            if ($LASTEXITCODE -ne 0) { throw 'Status pilot blocked' }
           } finally {
             Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction Stop
           }

@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.2.130
+
+- Added bounded read-only PR status collection via gh (#162).
+
 ## 0.2.129
 
 - Added classification of supplied commit statuses (#162).

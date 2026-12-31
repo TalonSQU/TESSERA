@@ -4,10 +4,10 @@ import argparse
 import json
 import sys
 
-from check_observation import classify, number, sha
+from check_observation import classify
+from github_pr_scope import observe_pr, validate_scope
 from github_observation import make_cli_get
 from plan_tasks import unique_pairs
-from task_snapshot import REPO
 
 MAX_PAGES = 11
 
@@ -20,40 +20,14 @@ def require(condition, reason):
 def collect_checks(get, request):
     require(isinstance(request, dict) and set(request) == {"scope", "expected"}, "PR_CHECK_REQUEST")
     scope = request["scope"]
-    require(isinstance(scope, dict) and set(scope) ==
-            {"repository", "repository_id", "pr_number", "pr_head", "base_sha", "target_sha"},
-            "PR_CHECK_SCOPE")
-    repo = scope["repository"]
-    require(isinstance(repo, str) and REPO.fullmatch(repo) and
-            all(part not in (".", "..") for part in repo.split("/")) and
-            number(scope["repository_id"]) and number(scope["pr_number"]) and
-            all(sha(scope[k]) for k in ("pr_head", "base_sha", "target_sha")), "PR_CHECK_SCOPE")
+    validate_scope(scope)
     simple = {k: scope[k] for k in ("repository_id", "pr_head", "target_sha")}
     # Validate the supplied expected policy before any network request.
     classify({"scope": simple, "expected": request["expected"],
               "observation": {"repository_id": scope["repository_id"],
                               "target_sha": scope["target_sha"], "total_count": 0, "runs": []}})
-    root = "/repos/" + repo
-
-    def metadata():
-        info = get(root)
-        require(info["id"] == scope["repository_id"] and
-                isinstance(info["full_name"], str) and info["full_name"].casefold() == repo.casefold(),
-                "PR_CHECK_REPOSITORY")
-        pr = get(root + "/pulls/" + str(scope["pr_number"]))
-        require(pr["number"] == scope["pr_number"] and pr["state"] == "open" and
-                pr["merged"] is False and pr["base"]["repo"]["id"] == scope["repository_id"] and
-                pr["head"]["sha"] == scope["pr_head"] and pr["base"]["sha"] == scope["base_sha"],
-                "PR_CHECK_PR_DRIFT")
-        if scope["target_sha"] == scope["pr_head"]:
-            relation = "HEAD"
-        else:
-            require(pr["mergeable"] is True and pr["merge_commit_sha"] == scope["target_sha"],
-                    "PR_CHECK_TARGET")
-            relation = "TEST_MERGE"
-        return relation, pr.get("merge_commit_sha")
-
-    before = metadata()
+    root = "/repos/" + scope["repository"]
+    before = observe_pr(get, scope)
     runs, total = [], None
     for page in range(1, MAX_PAGES + 1):
         raw = get(root + "/commits/" + scope["target_sha"] +
@@ -73,7 +47,7 @@ def collect_checks(get, request):
             break
     else:
         raise ValueError("PR_CHECK_PAGE_LIMIT")
-    require(len(runs) == total and metadata() == before, "PR_CHECK_DRIFT")
+    require(len(runs) == total and observe_pr(get, scope) == before, "PR_CHECK_DRIFT")
     result = classify({"scope": simple, "expected": request["expected"],
                        "observation": {"repository_id": scope["repository_id"],
                                        "target_sha": scope["target_sha"],
