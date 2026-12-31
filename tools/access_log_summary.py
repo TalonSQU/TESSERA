@@ -4,6 +4,7 @@ import argparse
 from collections import Counter
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import stat
@@ -15,17 +16,37 @@ LINE = re.compile(rb'^\S+ \S+ \S+ \[[^\]\r\n]+\] "([^"\r\n]*)" ([1-5][0-9]{2}) (
 METHODS = {b'GET', b'HEAD', b'POST', b'PUT', b'PATCH', b'DELETE', b'OPTIONS', b'CONNECT', b'TRACE'}
 
 
+def signature(info):
+    return (info.st_dev, info.st_ino, info.st_mode, info.st_nlink, info.st_size, info.st_mtime_ns)
+
+
+def redirected(info):
+    return stat.S_ISLNK(info.st_mode) or bool(getattr(info, 'st_file_attributes', 0) & 0x400)
+
+
+def directory_identities(path):
+    identities = []
+    for directory in reversed(path.parents):
+        info = directory.lstat()
+        if redirected(info) or not stat.S_ISDIR(info.st_mode):
+            raise ValueError('redirected path')
+        identities.append((info.st_dev, info.st_ino))
+    return identities
+
+
 def summarize(path):
     path = Path(path).absolute()
-    for part in (*reversed(path.parents), path):
-        info = part.lstat()
-        if stat.S_ISLNK(info.st_mode) or getattr(info, 'st_file_attributes', 0) & 0x400:
-            raise ValueError('redirected path')
-    if not stat.S_ISREG(info.st_mode) or info.st_size > MAX_BYTES:
+    parents = directory_identities(path)
+    info = path.lstat()
+    if redirected(info) or not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_size > MAX_BYTES:
         raise ValueError('invalid file')
     digest, status, methods = hashlib.sha256(), Counter(), Counter()
     total = malformed = size = response_bytes = unknown_bytes = 0
-    with path.open('rb') as stream:
+    flags = os.O_RDONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0)
+    flags |= getattr(os, 'O_NONBLOCK', 0)
+    with os.fdopen(os.open(path, flags), 'rb') as stream:
+        if signature(os.fstat(stream.fileno())) != signature(info):
+            raise ValueError('file changed')
         while line := stream.readline(MAX_LINE + 1):
             size += len(line)
             if len(line) > MAX_LINE or size > MAX_BYTES:
@@ -46,6 +67,11 @@ def summarize(path):
             else:
                 unknown_bytes += 1
             total += 1
+        if signature(os.fstat(stream.fileno())) != signature(info) or size != info.st_size:
+            raise ValueError('file changed')
+    after = path.lstat()
+    if redirected(after) or signature(after) != signature(info) or directory_identities(path) != parents:
+        raise ValueError('file changed')
     return {'schema_version': 1, 'source_sha256': digest.hexdigest(), 'parsed': total,
             'malformed': malformed, 'status': dict(sorted(status.items())),
             'methods': dict(sorted(methods.items())), 'response_bytes': response_bytes,

@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.2.145
+
+- Added access-log file identity checks while reading.
+
 ## 0.2.144
 
 - Added declared theme checks before Design Direction screenshots (#164).
