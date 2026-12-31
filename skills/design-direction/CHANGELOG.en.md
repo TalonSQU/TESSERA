@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.18
+
+- Added UI component compatibility explanations for required features.
+
 ## 0.0.17
 
 - Added a Linux Chrome CI pilot for real capture and build-marker rejection.

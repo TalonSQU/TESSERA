@@ -18,7 +18,12 @@
       "license": "MIT",
       "source": "TESSERA original example",
       "export_name": "SearchFilter",
-      "binding": "string"
+      "binding": "string",
+      "features": [
+        "search-input",
+        "clear-action",
+        "label"
+      ]
     },
     {
       "id": "empty-state",
@@ -38,7 +43,12 @@
       "sha256": "aa540ad4723897094da7824c7a468c6dc7450f62815ef312e9cc665c17f6bccc",
       "license": "MIT",
       "source": "TESSERA original example",
-      "export_name": "EmptyState"
+      "export_name": "EmptyState",
+      "features": [
+        "heading",
+        "optional-action",
+        "accessible-label"
+      ]
     },
     {
       "id": "disclosure",
@@ -57,7 +67,12 @@
       "sha256": "a7e92573b52557365f910f8457294764531ff204d0669fc62d228620750a6b41",
       "license": "MIT",
       "source": "TESSERA original example",
-      "export_name": "Disclosure"
+      "export_name": "Disclosure",
+      "features": [
+        "native-details",
+        "summary",
+        "expand-collapse"
+      ]
     },
     {
       "id": "action-button",
@@ -75,7 +90,11 @@
       "sha256": "65c1d64d2267288d2343866fce01bbd6744402592d762cc02b8875c5e19f6b12",
       "license": "MIT",
       "source": "TESSERA original example",
-      "export_name": "ActionButton"
+      "export_name": "ActionButton",
+      "features": [
+        "click-handler",
+        "disabled"
+      ]
     },
     {
       "id": "status-message",
@@ -93,7 +112,11 @@
       "sha256": "241fc0d6646c4fdb6c6d69b79ff6041d944ede92839f11a269b9d48c4e857214",
       "license": "MIT",
       "source": "TESSERA original example",
-      "export_name": "StatusMessage"
+      "export_name": "StatusMessage",
+      "features": [
+        "status-role",
+        "message"
+      ]
     },
     {
       "id": "stat-card",
@@ -111,7 +134,11 @@
       "sha256": "7a5467341a4b5f2635ccc15e080f37f394563ef573c63d05ee560cddae0a3582",
       "license": "MIT",
       "source": "TESSERA original example",
-      "export_name": "StatCard"
+      "export_name": "StatCard",
+      "features": [
+        "description-list",
+        "optional-detail"
+      ]
     }
   ],
   "templates": [

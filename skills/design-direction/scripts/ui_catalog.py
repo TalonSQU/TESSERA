@@ -71,6 +71,11 @@ class Catalog:
             if not isinstance(tags, list) or len(tags) > 50 or any(not isinstance(t, str) or len(t) > 100 for t in tags):
                 raise ValueError("invalid tags")
             self.entries[entry["id"]] = {k: entry[k] for k in ("id", "name", "description", "stack", "path", "sha256", "license", "source", "tags")}
+            features = entry.get("features", [])
+            if (not isinstance(features, list) or len(features) > 50
+                    or any(not isinstance(f, str) or not 0 < len(f) <= 100 for f in features)):
+                raise ValueError("invalid features")
+            self.entries[entry["id"]]["features"] = features
             if "export_name" in entry:
                 export = entry["export_name"]
                 if not isinstance(export, str) or not re.fullmatch(r"[A-Z][A-Za-z0-9_]{0,79}", export):
@@ -133,6 +138,33 @@ class Catalog:
                 matches.append((score, e))
         matches.sort(key=lambda pair: (-pair[0], pair[1]["id"]))
         return [dict(e, score=s) for s, e in matches[:limit]]
+
+    def search_compatible(self, query, *, stack, required=(), limit=10):
+        """Explain compatibility for matching local components, including unsupported ones."""
+        if not isinstance(stack, str) or not 0 < len(stack) <= 100:
+            raise ValueError("invalid stack")
+        if not isinstance(required, (list, tuple)) or len(required) > 50 or any(
+                not isinstance(f, str) or not 0 < len(f) <= 100 for f in required):
+            raise ValueError("invalid required features")
+        target = stack.casefold()
+        needs = {f.casefold() for f in required}
+        matches = self.search(query, limit=50)
+        results = []
+        for entry in matches:
+            features = {f.casefold() for f in entry["features"]}
+            missing = sorted(needs - features)
+            reasons = []
+            if entry["stack"].casefold() != target:
+                reasons.append(f"Stack {target} is unsupported")
+            if missing:
+                reasons.append("Missing features: " + ", ".join(missing))
+            tokens = set(words(entry["id"] + " " + entry["name"] + " " +
+                               entry["description"] + " " + " ".join(entry["tags"])))
+            results.append(dict(entry, compatible=not reasons, reasons=reasons,
+                                matched_terms=sorted((set(words(query)) - STOP_WORDS) & tokens)))
+        if type(limit) is not int or not 1 <= limit <= 50:
+            raise ValueError("invalid limit")
+        return sorted(results, key=lambda e: (-e["score"], not e["compatible"], e["id"]))[:limit]
 
     def get(self, id):
         if not isinstance(id, str) or id not in self.entries:

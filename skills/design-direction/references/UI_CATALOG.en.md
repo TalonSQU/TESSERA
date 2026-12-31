@@ -24,3 +24,7 @@ When the `tessera_ui` MCP server is connected, use `ui_search` to search by task
 Start the server from `scripts/ui_mcp.py` to use the installed skill's `assets/ui-workbench` catalog. Supply `--catalog` and `--root` together for a custom catalog. A version 1 JSON catalog contains `components` with `id`, `name`, `description`, `stack`, `tags`, `path`, `sha256`, `license` and `source`. Retrieval verifies the source against SHA-256. Supply a trusted catalog and root. The catalog author declares licensing and provenance. The tool executes no code and writes nothing to the project.
 
 Codex MCP connection requires separate configuration. The TESSERA repository includes an example and pilot in `docs/UI_WORKBENCH.en.md`. When MCP is unavailable, continue with existing design tools. Evaluate the selected component in actual flows and for accessibility.
+
+## Component compatibility
+
+`Catalog.search_compatible(query, stack="react", required=["focus"])` returns matches with scores, matched_terms, compatible and reasons. Incompatible components remain visible with explanations. Declare capabilities in the optional features array of each catalog entry. An absent array declares no capabilities. Ordinary search retains its stack filter.
