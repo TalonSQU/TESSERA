@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.2.142
+
+- Fixed snapshot binding in Project Audit reports (#160).
+
 ## 0.2.141
 
 - Added pinned Astryx source review to skill installation research (#166).

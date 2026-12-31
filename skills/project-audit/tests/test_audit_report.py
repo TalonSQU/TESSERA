@@ -32,6 +32,29 @@ class ReportTests(unittest.TestCase):
         self.assertNotIn('private locator', str(report))
         self.assertIn(r'FAIL\_RECORDED', markdown(report))
 
+    def test_rejects_coverage_from_a_different_snapshot(self):
+        from test_coverage_ledger import fixture as coverage_fixture
+        data = fixture()
+        data['coverage'] = coverage_fixture()
+        data['register']['evidence'][0]['result'] = 'PASS'
+        data['findings'], data['tasks'] = [], []
+        with self.assertRaisesRegex(EvidenceError, 'REPORT_SNAPSHOT_MISMATCH'):
+            build_report(data)
+
+    def test_binds_coverage_to_the_register_snapshot(self):
+        from test_coverage_ledger import fixture as coverage_fixture
+        data = fixture()
+        data['coverage'] = coverage_fixture()
+        digest = data['coverage']['inventory_sha256']
+        data['register']['snapshot']['fingerprint'] = digest
+        data['register']['evidence'][0]['fingerprint'] = digest
+        report = build_report(data)
+        self.assertEqual(report['coverage']['inventory_sha256'], digest)
+        self.assertEqual(report['criteria'][0]['state'], 'FAIL_RECORDED')
+        data['register']['snapshot']['fingerprint'] = None
+        with self.assertRaisesRegex(EvidenceError, 'REPORT_SNAPSHOT_MISMATCH'):
+            build_report(data)
+
     def test_rejects_stale_confirmed_finding(self):
         data = fixture()
         data['register']['snapshot']['fingerprint'] = 'b' * 64
@@ -69,6 +92,16 @@ class ReportTests(unittest.TestCase):
         data['expected_requirements'] = ['R1', 'R1']
         with self.assertRaisesRegex(EvidenceError, 'REQUIREMENT_BASELINE_DUPLICATE'):
             build_report(data)
+
+    def test_cli_blocks_cross_snapshot_coverage(self):
+        from test_coverage_ledger import fixture as coverage_fixture
+        data = fixture()
+        data['coverage'] = coverage_fixture()
+        script = Path(__file__).resolve().parents[1] / 'scripts/audit_report.py'
+        run = subprocess.run([sys.executable, '-B', str(script)], input=json.dumps(data),
+                             text=True, capture_output=True)
+        self.assertEqual(run.returncode, 2)
+        self.assertEqual(json.loads(run.stdout), {'status': 'BLOCKED', 'reason': 'REPORT_SNAPSHOT_MISMATCH'})
 
     def test_cli_formats_and_rejects_duplicate_keys(self):
         script = Path(__file__).resolve().parents[1] / 'scripts/audit_report.py'

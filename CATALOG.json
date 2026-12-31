@@ -65,8 +65,8 @@
     {
       "id": "project-audit",
       "path": "skills/project-audit",
-      "version": "0.0.31",
-      "ref": "refs/tags/project-audit/v0.0.31"
+      "version": "0.0.32",
+      "ref": "refs/tags/project-audit/v0.0.32"
     },
     {
       "id": "project-bootstrap",

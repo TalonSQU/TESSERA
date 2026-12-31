@@ -1,5 +1,9 @@
 # Project Audit changelog
 
+## 0.0.32
+
+- Fixed coverage binding to the report snapshot.
+
 ## 0.0.31
 
 - Added local byte verification for explicitly allowed files.

@@ -20,6 +20,9 @@ def build_report(data):
     evidence = evaluate(data['register'])
     links = trace(data['register'], data['links'])
     coverage = reconcile(data['coverage']) if data['coverage'] is not None else None
+    if coverage is not None:
+        require(data['register']['snapshot']['fingerprint'] == coverage['inventory_sha256'],
+                'REPORT_SNAPSHOT_MISMATCH')
     criteria = {row['id']: row for row in evidence['criteria']}
     findings, tasks = {}, {}
     for key in ('findings', 'tasks'):
