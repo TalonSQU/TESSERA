@@ -17,7 +17,7 @@ class Fixture(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         build = "a" * 40 if self.path == "/before" else "b" * 40
         body = ("<!doctype html><meta charset=utf-8><title>TESSERA catalog fixture</title>"
-                "<main><h1 id=screen-ready>Skill catalog</h1>" +
+                "<main><span id=theme-marker>light</span><h1 id=screen-ready>Skill catalog</h1>" +
                 "<span id=build-marker>" + build + "</span>" +
                 ("<button>Search</button>" if self.path == "/before" else
                  "<label>Search skills<input></label>") +
@@ -39,6 +39,37 @@ class Fixture(http.server.BaseHTTPRequestHandler):
 
 @unittest.skipUnless(os.environ.get("TESSERA_UI_BROWSER"), "native browser not requested")
 class BrowserCaptureTests(unittest.TestCase):
+    def test_theme_marker_on_real_page(self):
+        with http.server.ThreadingHTTPServer(("127.0.0.1", 0), Fixture) as server:
+            server.writes = 0
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            try:
+                with tempfile.TemporaryDirectory() as tmp:
+                    for theme, expected_code, expected_status in (
+                            ("light", 0, "CAPTURED"), ("dark", 2, "NOT_VERIFIED")):
+                        output = Path(tmp) / theme
+                        run = subprocess.run(
+                            [sys.executable, "-B", str(SCRIPTS / "ui_capture.py"),
+                             "--url", f"http://127.0.0.1:{server.server_port}/before",
+                             "--output", str(output), "--state", "home",
+                             "--width", "390", "--height", "844", "--theme", theme,
+                             "--theme-marker-id", "theme-marker",
+                             "--browser-executable", os.environ["TESSERA_UI_BROWSER"]],
+                            capture_output=True, text=True, timeout=60, check=False)
+                        self.assertEqual(run.returncode, expected_code, run.stdout)
+                        result = json.loads(run.stdout)
+                        self.assertEqual(result["status"], expected_status)
+                        self.assertEqual(output.exists(), expected_code == 0)
+                        if expected_code == 0:
+                            self.assertEqual(result["theme_status"], "DECLARED_MATCH")
+                            self.assertEqual(result["declared_theme"], "light")
+                        else:
+                            self.assertEqual(result["reason"], "theme marker mismatch")
+            finally:
+                server.shutdown()
+                thread.join(timeout=5)
+
     def test_capture_pair_and_verify(self):
         with http.server.ThreadingHTTPServer(("127.0.0.1", 0), Fixture) as server:
             server.writes = 0

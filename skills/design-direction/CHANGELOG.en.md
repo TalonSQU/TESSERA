@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.19
+
+- Added declared theme checks before capturing a screenshot.
+
 ## 0.0.18
 
 - Added UI component compatibility explanations for required features.
