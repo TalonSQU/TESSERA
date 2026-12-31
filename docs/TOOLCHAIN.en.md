@@ -21,7 +21,7 @@ python -B tools/access_log_summary.py --input <authorized-access.log>
 
 The first helper reads existing JSON. Lighthouse requires an LHR collection report. Exit 0 means a valid report or a requested threshold met, 1 means a threshold failed, and 2 means invalid input or insufficient evidence for the threshold. Without a threshold the result is not PASS. Incomplete axe checks need review. The hash binds the report to input bytes and does not authenticate the source.
 
-The log analyzer counts statuses, methods and response bytes. It omits addresses, URLs, headers and usernames. It supports the usual Nginx combined format and marks unparsed lines PARTIAL. Use a separately authorized analyzer for time series and detailed analytics.
+The log analyzer counts statuses, methods and response bytes. It omits addresses, URLs, headers and usernames. It supports the usual Nginx combined format and marks unparsed lines PARTIAL. Use a separately authorized analyzer for time series and detailed analytics. The helper rejects links and detected file identity changes during reading. It does not establish an atomic snapshot or source authenticity.
 
 ## Tool map
 
