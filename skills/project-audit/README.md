@@ -2,7 +2,7 @@
 
 [**Русский — оригинал**](README.md) | [English — перевод](README.en.md)
 
-**Версия исходников: [0.0.30](VERSION).** Граница каталога 0.1.0: ручной доказательный аудит выбранного проекта без автоматических исправлений. Начать с [SKILL.md](SKILL.md), затем [направления](references/DIRECTIONS.md), [доказательства](references/EVIDENCE.md), [отчёт](references/REPORT.md), [приёмка](references/ACCEPTANCE.md) и [дорожная карта](references/ROADMAP.md). Новая версия требует CI и аннотированного тега.
+**Версия исходников: [0.0.31](VERSION).** Граница каталога 0.1.0: ручной доказательный аудит выбранного проекта без автоматических исправлений. Начать с [SKILL.md](SKILL.md), затем [направления](references/DIRECTIONS.md), [доказательства](references/EVIDENCE.md), [отчёт](references/REPORT.md), [приёмка](references/ACCEPTANCE.md) и [дорожная карта](references/ROADMAP.md). Новая версия требует CI и аннотированного тега.
 
 Устанавливается вся папка навыка по правилам конкретной Agent Skills-системы. P04 явно применён в Codex CLI на каталоге 0.0.172 (pin 0.0.7); автоактивация и полная клиентская приёмка NOT_VERIFIED; нет обязательных сторонних библиотек.
 
@@ -26,6 +26,6 @@
 
 Опциональный [Coverage Ledger](references/COVERAGE_LEDGER.md) сверяет предъявленные пофайловые декларации с Inventory Engine. 8/8 адресных Linux тестов и 3/3 проверок композиции; не доказывает содержательный аудит, Windows и native ожидаются.
 
-Сверка переданных байтов доступна через `scripts/verify_coverage_bytes.py`. Контракт и ограничения описаны в [Coverage Ledger](references/COVERAGE_LEDGER.md).
+Сверка переданных байтов доступна через `scripts/verify_coverage_bytes.py`. Для явно разрешённых локальных путей доступен `scripts/local_coverage_bytes.py`. Контракт и ограничения описаны в [Coverage Ledger](references/COVERAGE_LEDGER.md).
 
 Опциональный синтаксический анализ Python описан в [Python stub analysis](references/PYTHON_STUB_ANALYSIS.md).
