@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.2.120
+
+- Added a replay of two observed GitHub snapshots (#162).
+
 ## 0.2.119
 
 - Bound supplied catalog resolutions to component plans (#140).
