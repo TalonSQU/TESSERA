@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.26
+
+- Added bounded HTTP diagnostics for GitHub reads.
+
 ## 0.0.25
 
 - Added commit status binding alongside PR checks.

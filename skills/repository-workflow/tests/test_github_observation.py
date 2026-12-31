@@ -219,3 +219,15 @@ class ObservationTests(unittest.TestCase):
         self.assertEqual(output.getvalue(), "")
         self.assertNotIn("private token", error.getvalue())
         self.assertEqual(json.loads(error.getvalue())["status"], "BLOCKED")
+
+class TransportDiagnosticTests(unittest.TestCase):
+    def test_http_diagnostics_do_not_expose_stderr(self):
+        from github_observation import _run_gh_bounded
+        for message, code in [("secret (HTTP 403) rate limit", "COLLECT_GH_RATE_LIMIT"),
+                              ("secret (HTTP 503)", "COLLECT_GH_HTTP_503"),
+                              ("secret other failure", "COLLECT_GH_FAILED")]:
+            with self.subTest(code=code):
+                command = [sys.executable, "-c", "import sys; sys.stderr.write(" + repr(message) + "); sys.exit(1)"]
+                with self.assertRaises(PlanError) as caught:
+                    _run_gh_bounded(command, None, 5, 1024)
+                self.assertEqual(str(caught.exception), code)

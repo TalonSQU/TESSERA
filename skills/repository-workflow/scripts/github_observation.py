@@ -75,11 +75,12 @@ def _run_gh_bounded(command, env, timeout, limit):
     started = time.monotonic()
     try:
         process = subprocess.Popen(command, env=env, stdin=subprocess.DEVNULL,
-                                   stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+                                   stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     except OSError:
         raise PlanError("COLLECT_GH_RESPONSE") from None
     output = []
     errors = []
+    diagnostics = []
 
     def read():
         try:
@@ -87,6 +88,14 @@ def _run_gh_bounded(command, env, timeout, limit):
         except OSError as exc:
             errors.append(exc)
 
+    def read_diagnostic():
+        try:
+            diagnostics.append(process.stderr.read(4096))
+        except OSError:
+            pass
+
+    diagnostic_reader = threading.Thread(target=read_diagnostic, daemon=True)
+    diagnostic_reader.start()
     reader = threading.Thread(target=read, daemon=True)
     try:
         reader.start()
@@ -102,6 +111,15 @@ def _run_gh_bounded(command, env, timeout, limit):
         except subprocess.TimeoutExpired:
             raise PlanError("COLLECT_GH_TIMEOUT") from None
         if status != 0:
+            diagnostic_reader.join(timeout=1)
+            raw = diagnostics[0] if diagnostics else b""
+            import re
+            http = re.search(rb"\(HTTP (403|429|500|502|503|504)\)", raw)
+            if http:
+                code = http.group(1).decode("ascii")
+                if code == "403" and b"rate limit" in raw.lower():
+                    raise PlanError("COLLECT_GH_RATE_LIMIT")
+                raise PlanError("COLLECT_GH_HTTP_" + code)
             raise PlanError("COLLECT_GH_FAILED")
         return output[0]
     finally:
@@ -109,6 +127,9 @@ def _run_gh_bounded(command, env, timeout, limit):
             process.kill()
         process.wait()
         reader.join(timeout=1)
+        diagnostic_reader.join(timeout=1)
+        if not diagnostic_reader.is_alive():
+            process.stderr.close()
         if not reader.is_alive():
             process.stdout.close()
 
