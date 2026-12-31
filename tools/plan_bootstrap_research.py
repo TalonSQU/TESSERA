@@ -45,9 +45,10 @@ def trace_research(data):
         linked = requirements[name]
         states = {key: claims[key]["state"] for key in sorted(linked)}
         review = not linked or not mapped[name] or any(
-            state != "SUPPORT_RECORDED" for state in states.values())
+            claims[key]["state"] != "SUPPORT_RECORDED" or claims[key]["unresolved"] for key in linked)
+        unresolved = {key: claims[key]["unresolved"] for key in sorted(linked) if claims[key]["unresolved"]}
         result.append({"id": name, "claims": states, "decisions": sorted(mapped[name]),
-                       "review_required": review})
+                       "unresolved_sources": unresolved, "review_required": review})
     raw = json.dumps(data, sort_keys=True, ensure_ascii=True, separators=(",", ":"),
                      allow_nan=False).encode("ascii")
     return {"status": "TRACE_PREPARED", "input_sha256": hashlib.sha256(raw).hexdigest(),
