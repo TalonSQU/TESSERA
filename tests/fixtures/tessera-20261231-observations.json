@@ -1,0 +1,421 @@
+{
+  "transport": "GITHUB_CONNECTOR_READ_ONLY",
+  "first": {
+    "repository": "TalonSQU/TESSERA",
+    "repository_id": 1469133234,
+    "head_before": "dc90b5a69119aec152512233624afdbea451f3ac",
+    "head_after": "dc90b5a69119aec152512233624afdbea451f3ac",
+    "observed_at": "2026-12-31T03:31:28Z",
+    "open_count": 23,
+    "issues": [
+      {
+        "page": 1,
+        "rows": [
+          {
+            "number": 280,
+            "id": 7288805734,
+            "repository_id": 1469133234,
+            "state": "open",
+            "updated_at": "2026-12-29T22:30:53Z",
+            "kind": "issue"
+          },
+          {
+            "number": 277,
+            "id": 7187433865,
+            "repository_id": 1469133234,
+            "state": "open",
+            "updated_at": "2026-12-27T00:43:02Z",
+            "kind": "issue"
+          },
+          {
+            "number": 229,
+            "id": 7049460155,
+            "repository_id": 1469133234,
+            "state": "open",
+            "updated_at": "2026-12-27T00:42:57Z",
+            "kind": "issue"
+          },
+          {
+            "number": 228,
+            "id": 7049446891,
+            "repository_id": 1469133234,
+            "state": "open",
+            "updated_at": "2026-12-18T18:06:29Z",
+            "kind": "issue"
+          },
+          {
+            "number": 209,
+            "id": 6996315852,
+            "repository_id": 1469133234,
+            "state": "open",
+            "updated_at": "2026-12-19T13:54:29Z",
+            "kind": "issue"
+          },
+          {
+            "number": 197,
+            "id": 6971335816,
+            "repository_id": 1469133234,
+            "state": "open",
+            "updated_at": "2026-12-19T19:46:10Z",
+            "kind": "issue"
+          },
+          {
+            "number": 187,
+            "id": 6963347810,
+            "repository_id": 1469133234,
+            "state": "open",
+            "updated_at": "2026-12-19T19:40:11Z",
+            "kind": "issue"
+          },
+          {
+            "number": 183,
+            "id": 6961802390,
+            "repository_id": 1469133234,
+            "state": "open",
+            "updated_at": "2026-12-31T01:41:37Z",
+            "kind": "issue"
+          },
+          {
+            "number": 182,
+            "id": 6961550455,
+            "repository_id": 1469133234,
+            "state": "open",
+            "updated_at": "2026-12-31T02:10:03Z",
+            "kind": "issue"
+          },
+          {
+            "number": 181,
+            "id": 6961550187,
+            "repository_id": 1469133234,
+            "state": "open",
+            "updated_at": "2026-12-31T01:41:36Z",
+            "kind": "issue"
+          },
+          {
+            "number": 180,
+            "id": 6961416032,
+            "repository_id": 1469133234,
+            "state": "open",
+            "updated_at": "2026-12-12T10:17:43Z",
+            "kind": "issue"
+          },
+          {
+            "number": 176,
+            "id": 6953490604,
+            "repository_id": 1469133234,
+            "state": "open",
+            "updated_at": "2026-12-29T14:35:17Z",
+            "kind": "issue"
+          },
+          {
+            "number": 166,
+            "id": 6929467137,
+            "repository_id": 1469133234,
+            "state": "open",
+            "updated_at": "2026-12-31T03:12:33Z",
+            "kind": "issue"
+          },
+          {
+            "number": 165,
+            "id": 6929222964,
+            "repository_id": 1469133234,
+            "state": "open",
+            "updated_at": "2026-12-30T22:46:07Z",
+            "kind": "issue"
+          },
+          {
+            "number": 164,
+            "id": 6929222468,
+            "repository_id": 1469133234,
+            "state": "open",
+            "updated_at": "2026-12-30T16:38:27Z",
+            "kind": "issue"
+          },
+          {
+            "number": 163,
+            "id": 6929221920,
+            "repository_id": 1469133234,
+            "state": "open",
+            "updated_at": "2026-12-30T22:46:06Z",
+            "kind": "issue"
+          },
+          {
+            "number": 162,
+            "id": 6928683397,
+            "repository_id": 1469133234,
+            "state": "open",
+            "updated_at": "2026-12-30T21:40:21Z",
+            "kind": "issue"
+          },
+          {
+            "number": 160,
+            "id": 6928435831,
+            "repository_id": 1469133234,
+            "state": "open",
+            "updated_at": "2026-12-30T21:40:20Z",
+            "kind": "issue"
+          },
+          {
+            "number": 159,
+            "id": 6928146211,
+            "repository_id": 1469133234,
+            "state": "open",
+            "updated_at": "2026-12-26T14:31:18Z",
+            "kind": "issue"
+          },
+          {
+            "number": 156,
+            "id": 6922955405,
+            "repository_id": 1469133234,
+            "state": "open",
+            "updated_at": "2026-12-30T18:12:22Z",
+            "kind": "issue"
+          },
+          {
+            "number": 141,
+            "id": 6871549882,
+            "repository_id": 1469133234,
+            "state": "open",
+            "updated_at": "2026-12-30T18:48:33Z",
+            "kind": "issue"
+          },
+          {
+            "number": 140,
+            "id": 6870695475,
+            "repository_id": 1469133234,
+            "state": "open",
+            "updated_at": "2026-12-30T18:12:21Z",
+            "kind": "issue"
+          },
+          {
+            "number": 139,
+            "id": 6870271018,
+            "repository_id": 1469133234,
+            "state": "open",
+            "updated_at": "2026-12-30T22:18:00Z",
+            "kind": "issue"
+          }
+        ]
+      },
+      {
+        "page": 2,
+        "rows": []
+      }
+    ],
+    "pulls": [
+      {
+        "page": 1,
+        "rows": []
+      }
+    ]
+  },
+  "second": {
+    "repository": "TalonSQU/TESSERA",
+    "repository_id": 1469133234,
+    "head_before": "dc90b5a69119aec152512233624afdbea451f3ac",
+    "head_after": "dc90b5a69119aec152512233624afdbea451f3ac",
+    "observed_at": "2026-12-31T03:31:31Z",
+    "open_count": 23,
+    "issues": [
+      {
+        "page": 1,
+        "rows": [
+          {
+            "number": 280,
+            "id": 7288805734,
+            "repository_id": 1469133234,
+            "state": "open",
+            "updated_at": "2026-12-29T22:30:53Z",
+            "kind": "issue"
+          },
+          {
+            "number": 277,
+            "id": 7187433865,
+            "repository_id": 1469133234,
+            "state": "open",
+            "updated_at": "2026-12-27T00:43:02Z",
+            "kind": "issue"
+          },
+          {
+            "number": 229,
+            "id": 7049460155,
+            "repository_id": 1469133234,
+            "state": "open",
+            "updated_at": "2026-12-27T00:42:57Z",
+            "kind": "issue"
+          },
+          {
+            "number": 228,
+            "id": 7049446891,
+            "repository_id": 1469133234,
+            "state": "open",
+            "updated_at": "2026-12-18T18:06:29Z",
+            "kind": "issue"
+          },
+          {
+            "number": 209,
+            "id": 6996315852,
+            "repository_id": 1469133234,
+            "state": "open",
+            "updated_at": "2026-12-19T13:54:29Z",
+            "kind": "issue"
+          },
+          {
+            "number": 197,
+            "id": 6971335816,
+            "repository_id": 1469133234,
+            "state": "open",
+            "updated_at": "2026-12-19T19:46:10Z",
+            "kind": "issue"
+          },
+          {
+            "number": 187,
+            "id": 6963347810,
+            "repository_id": 1469133234,
+            "state": "open",
+            "updated_at": "2026-12-19T19:40:11Z",
+            "kind": "issue"
+          },
+          {
+            "number": 183,
+            "id": 6961802390,
+            "repository_id": 1469133234,
+            "state": "open",
+            "updated_at": "2026-12-31T01:41:37Z",
+            "kind": "issue"
+          },
+          {
+            "number": 182,
+            "id": 6961550455,
+            "repository_id": 1469133234,
+            "state": "open",
+            "updated_at": "2026-12-31T02:10:03Z",
+            "kind": "issue"
+          },
+          {
+            "number": 181,
+            "id": 6961550187,
+            "repository_id": 1469133234,
+            "state": "open",
+            "updated_at": "2026-12-31T01:41:36Z",
+            "kind": "issue"
+          },
+          {
+            "number": 180,
+            "id": 6961416032,
+            "repository_id": 1469133234,
+            "state": "open",
+            "updated_at": "2026-12-12T10:17:43Z",
+            "kind": "issue"
+          },
+          {
+            "number": 176,
+            "id": 6953490604,
+            "repository_id": 1469133234,
+            "state": "open",
+            "updated_at": "2026-12-29T14:35:17Z",
+            "kind": "issue"
+          },
+          {
+            "number": 166,
+            "id": 6929467137,
+            "repository_id": 1469133234,
+            "state": "open",
+            "updated_at": "2026-12-31T03:12:33Z",
+            "kind": "issue"
+          },
+          {
+            "number": 165,
+            "id": 6929222964,
+            "repository_id": 1469133234,
+            "state": "open",
+            "updated_at": "2026-12-30T22:46:07Z",
+            "kind": "issue"
+          },
+          {
+            "number": 164,
+            "id": 6929222468,
+            "repository_id": 1469133234,
+            "state": "open",
+            "updated_at": "2026-12-30T16:38:27Z",
+            "kind": "issue"
+          },
+          {
+            "number": 163,
+            "id": 6929221920,
+            "repository_id": 1469133234,
+            "state": "open",
+            "updated_at": "2026-12-30T22:46:06Z",
+            "kind": "issue"
+          },
+          {
+            "number": 162,
+            "id": 6928683397,
+            "repository_id": 1469133234,
+            "state": "open",
+            "updated_at": "2026-12-30T21:40:21Z",
+            "kind": "issue"
+          },
+          {
+            "number": 160,
+            "id": 6928435831,
+            "repository_id": 1469133234,
+            "state": "open",
+            "updated_at": "2026-12-30T21:40:20Z",
+            "kind": "issue"
+          },
+          {
+            "number": 159,
+            "id": 6928146211,
+            "repository_id": 1469133234,
+            "state": "open",
+            "updated_at": "2026-12-26T14:31:18Z",
+            "kind": "issue"
+          },
+          {
+            "number": 156,
+            "id": 6922955405,
+            "repository_id": 1469133234,
+            "state": "open",
+            "updated_at": "2026-12-30T18:12:22Z",
+            "kind": "issue"
+          },
+          {
+            "number": 141,
+            "id": 6871549882,
+            "repository_id": 1469133234,
+            "state": "open",
+            "updated_at": "2026-12-30T18:48:33Z",
+            "kind": "issue"
+          },
+          {
+            "number": 140,
+            "id": 6870695475,
+            "repository_id": 1469133234,
+            "state": "open",
+            "updated_at": "2026-12-30T18:12:21Z",
+            "kind": "issue"
+          },
+          {
+            "number": 139,
+            "id": 6870271018,
+            "repository_id": 1469133234,
+            "state": "open",
+            "updated_at": "2026-12-30T22:18:00Z",
+            "kind": "issue"
+          }
+        ]
+      },
+      {
+        "page": 2,
+        "rows": []
+      }
+    ],
+    "pulls": [
+      {
+        "page": 1,
+        "rows": []
+      }
+    ]
+  }
+}
