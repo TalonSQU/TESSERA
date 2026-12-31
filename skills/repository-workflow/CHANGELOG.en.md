@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.19
+
+- Added PR check classification and replay of a pending CI snapshot.
+
 ## 0.0.18
 
 - Added a live-snapshot planner pilot with synthetic assignments.

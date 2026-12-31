@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.2.123
+
+- Added SHA- and app-bound classification of supplied PR checks (#162).
+
 ## 0.2.122
 
 - Tested live GitHub snapshots through the planner with synthetic assignments (#162).

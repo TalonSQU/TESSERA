@@ -45,7 +45,7 @@ for details and limitations.
 | [Photo Collage Print](skills/photo-collage-print/README.en.md) | Original-photo collages, DPI, SHA-256 and offline export | 0.0.12 — candidate; visual and printer acceptance pending |
 | [Project Audit](skills/project-audit/README.en.md) | Evidence-based audit, inventory, semantics and per-file coverage reconciliation | 0.0.29 — candidate; no automatic fixes |
 | [Real Asset Composer](skills/real-asset-composer/README.en.md) | Exact cropping and rotation of RGB sources with pixel verification | 0.0.4 — candidate; visual acceptance separate |
-| [Repository Workflow](skills/repository-workflow/README.en.md) | Local Git and GitHub, independent tasks, CI, integration, technical debt and ScopeAnchor | 0.0.18 — candidate; portable continuation, task contract, origin and coverage diagnostics, gh and planning pilot |
+| [Repository Workflow](skills/repository-workflow/README.en.md) | Local Git and GitHub, independent tasks, CI, integration, technical debt and ScopeAnchor | 0.0.19 — candidate; portable continuation, task contract, origin and coverage diagnostics, gh and planning pilot |
 | [Project Bootstrap](skills/project-bootstrap/README.en.md) | Requirements, create-only planning and a verifiable MVP | 0.0.5 — candidate; actual agent acceptance pending |
 | [Project Cleanup](skills/project-cleanup/README.en.md) | Inventory, safe local/GitHub cleanup, growth control | 0.0.18 — candidate; inventory, REVIEW plan and recovery manifest comparison and root policy and growth, output path and retention comparison |
 
