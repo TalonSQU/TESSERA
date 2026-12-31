@@ -62,6 +62,11 @@ jobs:
           --require-hashes --index-url https://pypi.org/simple -r tools/photo-pillow-requirements.txt
       - name: Запустить тесты всех навыков
         run: python tools/run_skill_tests.py
+      - name: Наблюдать публичный репозиторий без авторизации
+        env:
+          TESSERA_PUBLIC_PILOT: '1'
+        run: python -B -m unittest discover -s skills/capability-discovery/tests -p test_public_pilot.py -v
+
       - name: Проверить визуальный захват в установленном Chrome
         shell: bash
         run: |

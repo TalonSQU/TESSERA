@@ -5,8 +5,8 @@
     {
       "id": "capability-discovery",
       "path": "skills/capability-discovery",
-      "version": "0.0.4",
-      "ref": "refs/tags/capability-discovery/v0.0.4"
+      "version": "0.0.5",
+      "ref": "refs/tags/capability-discovery/v0.0.5"
     },
     {
       "id": "commercial-readiness",
