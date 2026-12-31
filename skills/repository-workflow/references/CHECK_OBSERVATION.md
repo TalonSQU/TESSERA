@@ -15,3 +15,11 @@ SUCCESS_RECORDED требует единственной завершённой 
 В тесте воспроизводится предоставленная проекция публичного PR #405 на SHA `f0bfecabe45f96a96ff08641c1924ca72dcb0f0a`. Через GitHub connector получены 12 записей check runs, включая завершённый history_ref_snapshot и выполнявшийся history_shard_0. Две ожидаемые пары выбраны для теста, это не политика защиты ветки. Снимок исторический и не отражает текущее состояние PR.
 
 Источники — [GitHub Check Runs API](https://docs.github.com/en/rest/checks/runs) и [проверки защищённой ветки](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks).
+
+## Сбор без записи
+
+`python -B scripts/github_check_observation.py < request.json` использует установленный gh и только GET. Передай в `scope` поля `repository`, `repository_id`, `pr_number`, `pr_head`, `base_sha`, `target_sha`, а в `expected` — пары выше. Цель должна совпасть с head открытого PR или текущим тестовым merge SHA. До и после ограниченной пагинации проверяются identity репозитория и метаданные PR. Результат остаётся рекомендательным. Код 2 означает ошибку входа или сбора. Пределы запроса и всего сбора задают `--timeout` и `--total-timeout`.
+
+Два чтения не доказывают атомарность. Пока GitHub вычисляет тестовый merge SHA, он может быть недоступен. Check runs не включают commit statuses и правила защиты ветки. Сбор не разрешает интеграцию. Тесты используют подставной транспорт, живая приёмка gh остаётся отдельной.
+
+Опциональный пилот Linux CI через gh наблюдает проверку каталога на head текущего PR. Ожидаемая проверка выбрана для теста и не представляет политику защиты ветки. На main или без включения пилот пропускается. Ошибка транспорта и дрейф отмечаются NOT_VERIFIED. Живое наблюдение подтверждает запись GITHUB_CHECKS_OBSERVED в журнале.

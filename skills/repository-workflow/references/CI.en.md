@@ -13,3 +13,9 @@ Speed is a process quality criterion. Measure runner queue time, time to first u
 Sources: [GitHub required checks](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks?apiVersion=2022-11-28), [concurrency](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency), [dependency caching](https://docs.github.com/en/actions/concepts/workflows-and-actions/dependency-caching), [reusable workflows](https://docs.github.com/en/actions/concepts/workflows-and-actions/reusing-workflow-configurations).
 
 GitHub Actions keeps one pending run per group by default and replaces it with the newest. `queue: max` allows up to 100 pending runs and cannot be combined with `cancel-in-progress: true`. Ordering depends on when waiting starts and does not guarantee dispatch order. Groups apply within a repository and do not lock Git or API writes. Verify the exact SHA and integration slot separately. This is a documentation review, not a test of this configuration.
+
+## Diagnosing gh installation
+
+In gh v2.106.1, `FetchBlob` issues a Git Blobs API GET per invocation and `walkTree` fetches trees separately. This can explain request consumption during installation. It does not establish the cause of a particular 403. Main CI on 31 Dec 2026 reported `api rate limit exceeded` during installation, while separate core quota probes before and after showed a nonzero balance. Headers from the failed response were not retained, so its resource and reset time remain unconfirmed. A retry after the expected reset is a separate decision.
+
+[gh v2.106.1 source](https://github.com/cli/cli/blob/v2.106.1/internal/skills/discovery/discovery.go).

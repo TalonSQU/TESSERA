@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.20
+
+- Added PR check collection with repeated repository and SHA checks.
+
 ## 0.0.19
 
 - Added PR check classification and replay of a pending CI snapshot.

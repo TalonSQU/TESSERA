@@ -13,3 +13,9 @@
 Источники: [GitHub required checks](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks?apiVersion=2022-11-28), [concurrency](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency), [dependency caching](https://docs.github.com/en/actions/concepts/workflows-and-actions/dependency-caching), [reusable workflows](https://docs.github.com/en/actions/concepts/workflows-and-actions/reusing-workflow-configurations).
 
 GitHub Actions по умолчанию сохраняет только один ожидающий запуск группы и заменяет его новым. `queue: max` допускает до 100 ожидающих, несовместим с `cancel-in-progress: true`. Порядок зависит от начала ожидания и не гарантирует порядок отправки. Группа действует в пределах репозитория и не блокирует запись через Git или API. Проверяй точный SHA и интеграционный слот отдельно. Это сверка документации GitHub, поведение данной конфигурации не проверено.
+
+## Диагностика установки gh
+
+В исходнике gh v2.106.1 `FetchBlob` выполняет GET к Git Blobs API для каждого вызова, `walkTree` получает деревья отдельно. Это объясняет возможный расход запросов при установке, но не устанавливает причину конкретного 403. В main CI 31.12.2026 установка сообщила `api rate limit exceeded`; отдельная проверка core quota до и после показывала ненулевой остаток. Заголовки отказавшего ответа не сохранены, поэтому ресурс и момент сброса этого отказа не подтверждены. Повтор после ожидаемого сброса остаётся отдельным решением.
+
+[Исходник gh v2.106.1](https://github.com/cli/cli/blob/v2.106.1/internal/skills/discovery/discovery.go).
