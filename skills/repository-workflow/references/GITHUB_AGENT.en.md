@@ -66,3 +66,11 @@ python -B scripts/github_observation.py --repository OWNER/REPO --repository-id 
 ```
 
 Replace the example ID with the independently verified repository ID. The CLI uses the existing gh authentication and GET requests only. It emits one normalized observation suitable for the `first` or `second` input of task_snapshot.build. Collect both separately and verify freshness before acting. No issue titles or bodies are collected. `--timeout` limits each request to 1–120 seconds and `--total-timeout` bounds collection to 1–600 seconds. Failures return exit 2 with a redacted diagnostic on stderr. No retries or write authorization are provided. Private repository metadata must remain private.
+
+## Live observation pilot
+
+Linux CI runs two bounded read-only gh observations of public TESSERA with the
+short-lived validation token. It compares normalized projections. Drift or
+transport failure is reported as GITHUB_OBSERVATION_NOT_VERIFIED and skipped.
+Matching observations do not prove atomicity, authorization or agent activation.
+Local tests skip the live pilot unless TESSERA_GITHUB_OBSERVATION=1 is set.

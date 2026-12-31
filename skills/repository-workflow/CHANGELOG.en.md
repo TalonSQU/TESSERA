@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.17
+
+- Added an opt-in live gh observation pilot with explicit unverified outcomes.
+
 ## 0.0.16
 
 - Added a read-only observation CLI, collection deadline and Windows pilot wiring.
