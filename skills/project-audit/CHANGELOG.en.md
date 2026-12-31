@@ -1,5 +1,9 @@
 # Project Audit changelog
 
+## 0.0.31
+
+- Added local byte verification for explicitly allowed files.
+
 ## 0.0.30
 
 - Added supplied byte checks for implementation and test file bindings.

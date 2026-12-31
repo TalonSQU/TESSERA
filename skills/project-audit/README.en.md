@@ -2,7 +2,7 @@
 
 [Русский — оригинал](README.md) | **English — translation**
 
-**Source version: [0.0.30](VERSION).** Catalog 0.1.0 boundary: manual evidence-based audit of the selected project, without automatic fixes. Start with [SKILL.md](SKILL.md) or [English translation](references/SKILL.en.md), then [directions](references/DIRECTIONS.en.md), [evidence](references/EVIDENCE.en.md), [report](references/REPORT.en.md), [acceptance](references/ACCEPTANCE.en.md) and [roadmap](references/ROADMAP.en.md). New version requires CI and annotated tag.
+**Source version: [0.0.31](VERSION).** Catalog 0.1.0 boundary: manual evidence-based audit of the selected project, without automatic fixes. Start with [SKILL.md](SKILL.md) or [English translation](references/SKILL.en.md), then [directions](references/DIRECTIONS.en.md), [evidence](references/EVIDENCE.en.md), [report](references/REPORT.en.md), [acceptance](references/ACCEPTANCE.en.md) and [roadmap](references/ROADMAP.en.md). New version requires CI and annotated tag.
 
 Install the entire skill directory according to your Agent Skills host. P04 explicitly applied in Codex CLI at catalog 0.0.172 (pin 0.0.7); automatic activation and full client acceptance NOT_VERIFIED; no mandatory third-party libraries.
 
@@ -26,6 +26,6 @@ Optional [Runtime Symbol Provenance](references/RUNTIME_SYMBOL.en.md) compares t
 
 Optional [Coverage Ledger](references/COVERAGE_LEDGER.en.md) reconciles supplied per-file declarations with Inventory Engine. 8/8 targeted Linux tests and 3/3 composition checks; does not prove content review, Windows and native pending.
 
-Use `scripts/verify_coverage_bytes.py` for supplied-byte verification. See [Coverage Ledger](references/COVERAGE_LEDGER.en.md) for the contract and limits.
+Use `scripts/verify_coverage_bytes.py` for supplied-byte verification. For explicitly allowed local paths, use `scripts/local_coverage_bytes.py`. See [Coverage Ledger](references/COVERAGE_LEDGER.en.md) for the contract and limits.
 
 Optional Python syntax analysis is documented in [Python stub analysis](references/PYTHON_STUB_ANALYSIS.en.md).

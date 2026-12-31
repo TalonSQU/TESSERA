@@ -30,3 +30,13 @@ Keep the input list private: paths and evidence may be confidential. Establish c
 Exit 0 means BYTES_MATCH for all declared content reviews with a complete inventory and ledger. Exit 1 means incomplete data or no declared content reviews. Exit 2 means invalid input or mismatch. Matching bytes do not establish provenance, semantic review or audit completion. The script does not read project files or access the network.
 
 Inventory with `--exclude-nested-git` counts `NESTED_GIT_EXCLUSION` as an excluded subtree, alongside `DEFAULT_EXCLUSION`. Its contents are not counted as reviewed.
+## Local verification of allowed files
+
+`python scripts/local_coverage_bytes.py --root <project>` accepts JSON
+`{ledger, allowed_paths}`. The separate allowlist must exactly match the
+CONTENT_REVIEW and BINARY_REVIEW paths. Other files are not read. Use a trusted,
+stable snapshot. Size, modification time, file type, redirects, hardlinks and
+SHA-256 are checked through the existing byte verifier. The program does not
+output paths or content. It does not provide an atomic snapshot, sandbox or proof
+of semantic review. Observed changes block the result. Exit 0 means only that
+the supplied bytes match.

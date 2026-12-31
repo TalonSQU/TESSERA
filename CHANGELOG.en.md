@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.2.139
+
+- Added local verification of explicitly allowed Project Audit files (#160).
+
 ## 0.2.138
 
 - Added profile-aware component change review (#140).
