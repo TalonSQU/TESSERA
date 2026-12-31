@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.2.113
+
+- Added naming handoff reconciliation (#182) and recorded Unicode screening limits.
+
 ## 0.2.112
 
 - Added Deep Research result reconciliation against the plan (#181).

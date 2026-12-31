@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.2 — Added naming handoff reconciliation
+
+- Bound the reported decision to the exact target and identifiers. Authority remains unverified. #182
+
 ## 0.0.1 — Added a naming foundation
 
 - NS01–NS06: portable workflow and narrow checks of proposed portable IDs and normalized matches against a supplied snapshot. 10 prepared test methods. CI and actual client/legal acceptance pending. #182 #183.

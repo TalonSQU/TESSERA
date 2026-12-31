@@ -363,3 +363,18 @@ advance specification of eligibility and sources for systematic reviews.
 The #181 technical pilot adapts subquestions, assumptions, criteria and a stop
 rule within a bounded plan. It does not establish search completeness or
 PRISMA-P compliance.
+
+### 31.12.2026 — visual name collisions (#182)
+
+[Unicode UTS #39, revision 34](https://www.unicode.org/reports/tr39/tr39-34.html)
+defines skeleton via LTR bidiSkeleton. The internal transformation uses NFD,
+removal of Default_Ignorable_Code_Point, data mappings and a second NFD.
+The general case also accounts for bidirectional display. Results depend on the
+Unicode version and must be recomputed after a version change. Skeleton equality
+can be overinclusive.
+
+**Decision.** NFKC/casefold is not UTS #39 screening. A future pilot needs pinned
+Unicode data, algorithm versions and tests for different text directions.
+This screening cannot establish legal availability. The current screen_names
+retains only limited comparison of supplied names. External registries and real
+language pilots remain NOT_VERIFIED.
