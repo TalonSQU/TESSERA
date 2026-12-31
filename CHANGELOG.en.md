@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.2.115
+
+- Added a retrospective Unicode research example (#181, #182).
+
 ## 0.2.114
 
 - Added query details to the Deep Research log (#181).

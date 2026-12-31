@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.6
+
+- Added a pinned retrospective Unicode research example with partial sources.
+
 ## 0.0.5
 
 - Added declared query text, route, date and outcome to research coverage.

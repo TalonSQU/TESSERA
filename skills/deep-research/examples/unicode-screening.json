@@ -1,0 +1,104 @@
+{
+  "schema_version": 2,
+  "plan": {
+    "schema_version": 1,
+    "question": "Does NFKC plus casefold implement Unicode confusable screening?",
+    "subquestions": [
+      {
+        "id": "skeleton",
+        "question": "What does UTS 39 define?"
+      },
+      {
+        "id": "normalization",
+        "question": "What does NFKC do?"
+      }
+    ],
+    "assumptions": [
+      "Retrospective example; the plan was not preregistered."
+    ],
+    "include": [
+      "Official Unicode specifications"
+    ],
+    "exclude": [
+      "Unattributed summaries"
+    ],
+    "source_classes": [
+      "STANDARD"
+    ],
+    "stop": {
+      "condition": "Inspect relevant sections of both specifications",
+      "max_queries": 4,
+      "max_sources": 3
+    }
+  },
+  "plan_sha256": "aaa1930c14f405096d8357caff8a76e787ba7600871b5412085036b922998cd8",
+  "citation_map": {
+    "schema_version": 1,
+    "as_of": "2026-12-31",
+    "sources": [
+      {
+        "id": "uts39",
+        "origin": "unicode-consortium",
+        "locator": "https://www.unicode.org/reports/tr39/tr39-34.html sections 4 and 4.1",
+        "access": "PARTIAL",
+        "observed_on": "2026-12-31"
+      },
+      {
+        "id": "uax15",
+        "origin": "unicode-consortium",
+        "locator": "https://www.unicode.org/reports/tr15/ NFKC definition",
+        "access": "PARTIAL",
+        "observed_on": "2026-12-31"
+      }
+    ],
+    "claims": [
+      {
+        "id": "skeleton-method",
+        "support": [
+          "uts39"
+        ],
+        "counter": []
+      },
+      {
+        "id": "normalization-method",
+        "support": [
+          "uax15"
+        ],
+        "counter": []
+      }
+    ]
+  },
+  "question_claims": {
+    "skeleton": [
+      "skeleton-method"
+    ],
+    "normalization": [
+      "normalization-method"
+    ]
+  },
+  "search_log": [
+    {
+      "id": "search-uts",
+      "question": "skeleton",
+      "sources": [
+        "uts39"
+      ],
+      "query": "site:unicode.org UTS 39 confusable skeleton revision 34 casefold skeleton implementation confusables data",
+      "route": "WEB_SEARCH",
+      "observed_on": "2026-12-30",
+      "outcome": "FOUND"
+    },
+    {
+      "id": "find-uax",
+      "question": "normalization",
+      "sources": [
+        "uax15"
+      ],
+      "query": "NFD",
+      "route": "WEB_SEARCH",
+      "observed_on": "2026-12-31",
+      "outcome": "FOUND"
+    }
+  ],
+  "stop_reason": "INTERRUPTED"
+}

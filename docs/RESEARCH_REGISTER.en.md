@@ -378,3 +378,12 @@ Unicode data, algorithm versions and tests for different text directions.
 This screening cannot establish legal availability. The current screen_names
 retains only limited comparison of supplied names. External registries and real
 language pilots remain NOT_VERIFIED.
+
+### 31.12.2026 — Unicode research example (#181, #182)
+
+[UAX #15](https://www.unicode.org/reports/tr15/) distinguishes canonical NFD
+from compatibility NFKC. Together with the previously inspected UTS #39
+section, this supports the distinction between normalization and visual
+confusability. Both documents have one publisher, so they do not establish
+independent corroboration. The [retrospective example](../skills/deep-research/examples/README.en.md)
+marks both sources PARTIAL and does not claim preregistration or complete search.
