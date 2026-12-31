@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
+from fractions import Fraction
 import hashlib
 import json
+from math import comb
 from pathlib import Path
 import sys
 
@@ -54,6 +56,15 @@ def plan_identity(plan):
         digest(row["rubric_sha256"])
         pairs[name] = row
     return hashlib.sha256(canonical(plan)).hexdigest(), pairs
+
+
+def paired_exact_test(with_only, without_only):
+    """Two-sided conditional binomial test on discordant pairs."""
+    discordant = with_only + without_only
+    tail = sum(comb(discordant, i) for i in range(min(with_only, without_only) + 1))
+    p = min(Fraction(1), Fraction(2 * tail, 2 ** discordant))
+    return {"method": "EXACT_MCNEMAR_TWO_SIDED", "discordant_pairs": discordant,
+            "p_value": {"numerator": p.numerator, "denominator": p.denominator}}
 
 
 def summarize(plan, results):
@@ -127,6 +138,8 @@ def summarize(plan, results):
         "activation": activations,
         "paired_outcomes": dict(paired),
         "lift_pp": {"numerator": 100 * delta, "denominator": n} if eligible else None,
+        "paired_exact_test": paired_exact_test(paired["with_only"], paired["without_only"])
+        if eligible else None,
         "source_authenticity": "NOT_VERIFIED",
         "context_equivalence": "NOT_VERIFIED",
         "actual_execution": "NOT_VERIFIED",

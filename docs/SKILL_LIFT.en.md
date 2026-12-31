@@ -16,4 +16,6 @@ Calculate lift only when every planned pair has both PASS/FAIL outcomes and ever
 
 ## Boundaries
 
+For a complete eligible sample, `paired_exact_test` contains the two-sided exact McNemar test on discordant pairs. With no discordant pairs p=1. The p-value is a reduced exact fraction, with no decision threshold. Incomplete or contaminated data yields null. The calculation assumes independent pairs and equal probabilities of the two discordant directions under the null hypothesis. The tool does not verify these assumptions, execution authenticity or statistical significance. Do not combine pilot and holdout or interpret p as effect size.
+
 Matching digests and supplied session IDs do not authenticate contents, model identity, order, isolation or actual execution. No observed activation does not prove absence. Verification of original logs, independent scoring, completeness, arm assignment, repeats and available time/cost metrics remains separate. Do not infer statistical significance, cost or performance from missing data. No aggregate PASS or automatic promotion into a quality card. Synthetic regressions are not agent results; a permitted actual model/harness route without new paid APIs is required. Source-only tool, not in the ZIP and no skill/pin changes.

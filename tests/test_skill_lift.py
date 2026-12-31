@@ -50,6 +50,26 @@ class SkillLiftTests(unittest.TestCase):
         self.assertEqual(report["paired_outcomes"]["with_only"], 1)
         self.assertEqual(report["paired_outcomes"]["without_only"], 1)
 
+    def test_exact_paired_test(self):
+        self.assertEqual(self.report()["paired_exact_test"]["p_value"],
+                         {"numerator": 1, "denominator": 1})
+        self.results["trials"][1]["result"] = "PASS"
+        self.results["trials"][3]["result"] = "PASS"
+        result = self.report()["paired_exact_test"]
+        self.assertEqual(result["discordant_pairs"], 2)
+        self.assertEqual(result["p_value"], {"numerator": 1, "denominator": 2})
+        self.results["trials"][0]["activation"] = "NOT_VERIFIED"
+        self.assertIsNone(self.report()["paired_exact_test"])
+
+    def test_exact_paired_test_symmetry_and_bounds(self):
+        self.assertEqual(lift.paired_exact_test(3, 2)["p_value"],
+                         {"numerator": 1, "denominator": 1})
+        for a, b in ((5, 0), (0, 5)):
+            self.assertEqual(lift.paired_exact_test(a, b)["p_value"],
+                             {"numerator": 1, "denominator": 16})
+        self.assertEqual(lift.paired_exact_test(500, 0)["p_value"],
+                         {"numerator": 1, "denominator": 2 ** 499})
+
     def test_missing_and_infrastructure_block_score(self):
         for status in ("BLOCKED", "TIMEOUT", "NOT_RUN"):
             with self.subTest(status=status):

@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.2.137
+
+- Added the exact paired McNemar test for complete observations (#141).
+
 ## 0.2.136
 
 - Added a review plan for components affected by pin changes (#140).
