@@ -40,3 +40,7 @@ SUCCESS_RECORDED covers only supplied contexts. WAIT_STATUS, REVIEW_STATUS and R
 `python -B scripts/github_commit_status_observation.py < request.json` uses the existing gh installation and GET only. Supply repository, repository_id, pr_number, pr_head, base_sha and target_sha in scope, and context names in expected. Collection checks the repository and open PR before and after bounded combined-status pagination. The target must match the head or confirmed test merge SHA. Both collectors share scope validation.
 
 PR drift, response identity mismatch or count drift blocks the result. Two reads do not establish atomicity. Status provenance and policy completeness remain unverified. The command does not authorize integration. Tests use a fake transport, and a real gh run requires separate verification.
+
+## Joint planning
+
+Schema 2 for task_check_binding.py adds `status_checks` to schema 1 fields. Each entry contains pr_number, base_sha and data for commit_status_observation.py. A matching check-run binding is required. Repository, head and base are checked against the snapshot. Incomplete data yields BLOCKED. Pending checks yield WAIT_CI and unambiguous completed failures yield CI_FAILED only when no results remain pending or unknown. Success remains BLOCKED until separate policy verification. Schema 1 retains its previous behavior.

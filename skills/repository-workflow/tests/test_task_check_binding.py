@@ -24,6 +24,19 @@ def pr_status(result):
     return next(t["status"] for t in result["snapshot_plan"]["snapshot"]["tasks"] if t["id"] == "pr-2")
 
 
+def example_v2():
+    data = example()
+    data["schema_version"] = 2
+    data["status_checks"] = [{"pr_number": 2, "base_sha": "a" * 40,
+                              "data": {"scope": {"repository_id": 9, "target_sha": "b" * 40},
+                                       "expected": ["external"],
+                                       "observation": {"repository_id": 9, "target_sha": "b" * 40,
+                                                       "total_count": 1, "statuses": [
+                                                           {"id": 1, "context": "external",
+                                                            "state": "success"}]}}}]
+    return data
+
+
 class TaskCheckBindingTests(unittest.TestCase):
     def test_wait_and_independent_work(self):
         data = example()
@@ -67,6 +80,36 @@ class TaskCheckBindingTests(unittest.TestCase):
                                               "conclusion": None})
         checks["observation"]["total_count"] = 2
         self.assertEqual(pr_status(plan(data)), "BLOCKED")
+
+    def test_status_binding_wait_failure_and_missing(self):
+        data = example_v2()
+        check = data["checks"][0]["data"]["observation"]["runs"][0]
+        status = data["status_checks"][0]["data"]["observation"]["statuses"][0]
+        check.update(status="completed", conclusion="success")
+        self.assertEqual(pr_status(plan(data)), "BLOCKED")
+        status["state"] = "pending"
+        self.assertEqual(pr_status(plan(data)), "WAIT_CI")
+        status["state"] = "failure"
+        result = plan(data)
+        self.assertEqual(pr_status(result), "CI_FAILED")
+        self.assertEqual(result["snapshot_plan"]["cycle"]["next_action"]["action"], "FIX_CI")
+        self.assertFalse(result["execution_authorized"])
+        check.update(status="in_progress", conclusion=None)
+        self.assertEqual(pr_status(plan(data)), "BLOCKED")
+        data["status_checks"] = []
+        self.assertEqual(plan(data)["unobserved_status_prs"], [2])
+        self.assertEqual(pr_status(plan(data)), "BLOCKED")
+
+    def test_status_scope_and_duplicate_rejected(self):
+        for mutate in (lambda d: d["status_checks"][0].update(base_sha="c" * 40),
+                       lambda d: d["status_checks"][0]["data"]["scope"].update(repository_id=10),
+                       lambda d: d["status_checks"][0]["data"]["scope"].update(target_sha="c" * 40),
+                       lambda d: d["status_checks"].append(deepcopy(d["status_checks"][0])),
+                       lambda d: d.update(checks=[])):
+            data = example_v2()
+            mutate(data)
+            with self.assertRaises(ValueError):
+                plan(data)
 
     def test_mismatched_and_duplicate_bindings_fail(self):
         for mutate in (lambda d: d["checks"][0].update(base_sha="c" * 40),

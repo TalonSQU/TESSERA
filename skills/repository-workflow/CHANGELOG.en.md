@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.25
+
+- Added commit status binding alongside PR checks.
+
 ## 0.0.24
 
 - Added PR status collection and shared observation scope validation.
