@@ -3,19 +3,58 @@
 from __future__ import annotations
 
 import argparse
+from datetime import datetime
 import json
 from pathlib import Path
+import re
 import sys
 
 from adoption_binding import bind, read
-from adoption_plan import PlanError, require
+from adoption_plan import PlanError, SHA, UTC, require
 
 STATES = {"CONFLICTING", "FAIL_RECORDED", "PASS_RECORDED", "STALE", "NOT_VERIFIED"}
 BUCKETS = ("pass", "fail", "stale", "unbound", "scope_mismatch", "indirect", "not_run")
+EVIDENCE_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,95}\Z")
+EVIDENCE_FIELDS = {"id", "snapshot_id", "fingerprint", "scope", "kind", "result",
+                   "source", "observed_at", "limitations"}
+
+
+def observation_time(value):
+    require(type(value) is str and UTC.fullmatch(value), "EVIDENCE_TIME_INVALID")
+    try:
+        return datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        raise PlanError("EVIDENCE_TIME_INVALID") from None
+
+
+def evidence_text(value):
+    return (type(value) is str and 0 < len(value.strip()) <= 512
+            and not any(ord(c) < 32 or 0xd800 <= ord(c) <= 0xdfff for c in value))
+
+
+def validate_evidence(row, as_of):
+    """Validate the portable Evidence Core input contract before trusting a report."""
+    require(type(row) is dict and set(row) == EVIDENCE_FIELDS, "EVIDENCE_SCHEMA_INVALID")
+    require(all(type(row[k]) is str and EVIDENCE_ID.fullmatch(row[k])
+                for k in ("id", "snapshot_id", "scope")), "EVIDENCE_ID_INVALID")
+    digest = row["fingerprint"]
+    require(digest is None or type(digest) is str and SHA.fullmatch(digest),
+            "EVIDENCE_FINGERPRINT_INVALID")
+    require(type(row["kind"]) is str and row["kind"] in ("CHECK", "OBSERVATION", "OWNER_REPORT", "INFERENCE")
+            and type(row["result"]) is str and row["result"] in ("PASS", "FAIL", "NOT_RUN", "UNKNOWN"),
+            "EVIDENCE_ENUM_INVALID")
+    require(evidence_text(row["source"]), "EVIDENCE_TEXT_INVALID")
+    require(observation_time(row["observed_at"]) <= as_of, "EVIDENCE_FUTURE_OBSERVATION")
+    limits = row["limitations"]
+    require(type(limits) is list and len(limits) <= 32 and all(evidence_text(x) for x in limits),
+            "EVIDENCE_LIMITATIONS_INVALID")
 
 
 def review(plan, register, report):
     binding = bind(plan, register)
+    as_of = observation_time(register["snapshot"]["as_of"])
+    for row in register["evidence"]:
+        validate_evidence(row, as_of)
     require(type(report) is dict and type(report.get("schema_version")) is int
             and report["schema_version"] == 1 and report.get("status") == "REGISTER_VALIDATED"
             and report.get("register_sha256") == binding["register_sha256"]

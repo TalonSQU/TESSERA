@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.2.146
+
+- Added evidence field and timestamp checks before capability review (#166).
+
 ## 0.2.145
 
 - Added access-log file identity checks while reading.
