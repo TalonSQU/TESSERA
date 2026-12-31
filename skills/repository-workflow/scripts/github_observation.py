@@ -113,7 +113,7 @@ def _run_gh_bounded(command, env, timeout, limit):
             process.stdout.close()
 
 
-def collect_cli(repository, repository_id, branch, clock=None, timeout=30, total_timeout=120):
+def make_cli_get(timeout=30, total_timeout=120):
     """Use the installed GitHub CLI and its existing authentication."""
     import json
     import os
@@ -141,7 +141,11 @@ def collect_cli(repository, repository_id, branch, clock=None, timeout=30, total
             raise
         except (ValueError, UnicodeError):
             raise PlanError("COLLECT_GH_RESPONSE") from None
-    return collect(get, repository, repository_id, branch, clock)
+    return get
+
+
+def collect_cli(repository, repository_id, branch, clock=None, timeout=30, total_timeout=120):
+    return collect(make_cli_get(timeout, total_timeout), repository, repository_id, branch, clock)
 
 
 def main(argv=None, collector=None):

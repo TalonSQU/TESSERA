@@ -15,3 +15,11 @@ SUCCESS_RECORDED requires exactly one completed successful run for each expected
 The test replays a projection of public PR #405 at SHA `f0bfecabe45f96a96ff08641c1924ca72dcb0f0a`. The GitHub connector returned 12 check runs, including completed history_ref_snapshot and running history_shard_0. The two expected pairs were selected for the test and do not represent branch protection policy. This historical snapshot does not describe the current PR state.
 
 Sources are the [GitHub Check Runs API](https://docs.github.com/en/rest/checks/runs) and [required status checks](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks).
+
+## Read-only collection
+
+`python -B scripts/github_check_observation.py < request.json` uses installed gh authentication and GET only. Supply `scope` with `repository`, `repository_id`, `pr_number`, `pr_head`, `base_sha`, `target_sha`, and `expected` as above. Target must match the open PR head or its currently reported test merge SHA. The collector checks repository identity and PR metadata before and after bounded pagination. It returns the same advisory classification. Exit 2 means collection or input failed. Per-request and total limits are configurable with `--timeout` and `--total-timeout`.
+
+The two reads do not establish atomicity. A test merge SHA can be unavailable while GitHub computes it. Check runs omit commit statuses and branch protection rules. The collector never authorizes integration. Tests use a fake transport; live gh acceptance remains separate.
+
+An opt-in Linux CI pilot observes the running catalog check on the current PR head through gh. It uses a selected test expectation, not branch protection policy. On main or without opt-in it skips. Transport failure or observed drift is reported as NOT_VERIFIED. Check the log for GITHUB_CHECKS_OBSERVED before claiming a live observation.
