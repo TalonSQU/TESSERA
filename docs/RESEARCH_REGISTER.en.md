@@ -2,6 +2,12 @@
 
 [Русский — оригинал](RESEARCH_REGISTER.md)
 
+### 31.12.2026 — statuses and branch protection (#162)
+
+**Facts.** The [commit statuses API](https://docs.github.com/en/rest/commits/statuses) describes a separate combined status with success, pending, failure and error states. The [branch protection API](https://docs.github.com/en/rest/branches/branch-protection) and [ruleset rules](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets) describe required checks and possible app sources. Reading main protection through the connector returned 403 Resource not accessible by integration. The combined status for PR #411 head contained zero statuses. This does not establish the absence of required rules.
+
+**Decision.** Classify supplied statuses separately from check runs while retaining policy and source uncertainty. Full rule, source and current SHA verification remains a separate task requiring settings access. Live use of the new classifier and equivalence to GitHub's merge decision remain unverified.
+
 ## 2026-12-27 — local tool selection
 
 The [tool map](TOOLCHAIN.en.md) connects the proposed tools to tasks and existing helpers. Playwright, Lighthouse CI and axe-core documentation informed the choice to read existing reports. A local analyzer handles basic logs. [Playwright](https://playwright.dev/docs/getting-started-mcp), [Lighthouse CI](https://github.com/GoogleChrome/lighthouse-ci), [axe-core](https://github.com/dequelabs/axe-core), [SQLite](https://www.sqlite.org/whentouse.html), [k6](https://grafana.com/docs/k6/latest/). Engine versions and execution in target projects require separate pilots. No external code was copied.

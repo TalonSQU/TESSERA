@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.23
+
+- Added supplied commit status classification without integration authority.
+
 ## 0.0.22
 
 - Added FIX_CI recommendations for unambiguous completed failures.

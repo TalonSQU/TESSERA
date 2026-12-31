@@ -2,6 +2,12 @@
 
 [**Русский — оригинал**](RESEARCH_REGISTER.md) | [English — перевод](RESEARCH_REGISTER.en.md)
 
+### 31.12.2026 — статусы и защита ветки (#162)
+
+**Факты.** [Commit statuses API](https://docs.github.com/en/rest/commits/statuses) описывает отдельный combined status с состояниями success, pending, failure, error. [Branch protection API](https://docs.github.com/en/rest/branches/branch-protection) и [правила rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets) описывают требования к проверкам и возможный источник приложения. Чтение protection для main через подключение вернуло 403 Resource not accessible by integration. Для head PR #411 combined status содержал 0 статусов. Это не подтверждает отсутствие обязательных правил.
+
+**Решение.** Разбирать предоставленные статусы отдельно от check runs, сохраняя неопределённость политики и источника. Полную проверку правил, источников и актуального SHA оставить отдельной задачей с доступом к настройкам. Живое применение нового классификатора и эквивалентность решению GitHub о merge не подтверждены.
+
 ## 27.12.2026 — локальный выбор инструментов
 
 [Карта инструментов](TOOLCHAIN.md) связывает предложенные средства с задачами и существующими помощниками. По документации Playwright, Lighthouse CI и axe-core выбрано чтение готовых отчётов. Для базовых журналов добавлен собственный анализатор. [Документация Playwright](https://playwright.dev/docs/getting-started-mcp), [Lighthouse CI](https://github.com/GoogleChrome/lighthouse-ci), [axe-core](https://github.com/dequelabs/axe-core), [SQLite](https://www.sqlite.org/whentouse.html), [k6](https://grafana.com/docs/k6/latest/). Версии движков и их запуск в целевых проектах требуют отдельного пилота. Внешний код не копировался.
