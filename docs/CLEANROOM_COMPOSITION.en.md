@@ -34,3 +34,7 @@ remains NOT_VERIFIED without technical checks.
 This contract is documentary. CR03–CR09 wait for agreement with #140.
 Native activation, permission enforcement, licensing of a specific result
 and legal review require separate evidence.
+
+## CR02 profile example
+
+[Example profiles](examples/cleanroom-profiles.json) use the existing profile planner. Run `python -B tools/plan_profile_composition.py < docs/examples/cleanroom-profiles.json` from the root. Select one stage per invocation. Host capabilities are illustrative. Research uses Deep Research and Capability Discovery, specification uses Repository Workflow, and review uses Project Audit. The implementation executor needs separate authorization. Record the specification digest and permitted inputs before handoff. The host must independently verify filesystem and network isolation, credentials and workspace identity. The example grants no authority and proves no isolation. CR02 agreement and native acceptance remain open.
