@@ -99,6 +99,44 @@ class CatalogLockTests(unittest.TestCase):
         self.assertEqual(context["skill"], "OTHER")
         self.assertEqual(context["blob_kind"], "NOT_REPORTED")
 
+    def test_blob_kind_reports_only_fixed_categories_for_catalog_files(self):
+        prefix = 'gh: failed to install skill "microversion-release": could not fetch skills/microversion-release/'
+        for path, expected in (("tests/test_release_tag.py", "TEST"), ("VERSION", "METADATA"),
+                               ("LICENSE.txt", "METADATA"), ("README.en.md", "DOCUMENTATION"),
+                               ("CHANGELOG.md", "DOCUMENTATION"), ("scripts/tool.py", "SCRIPT"),
+                               ("SKILL.md", "ENTRY")):
+            with self.subTest(path=path):
+                stderr = (prefix + path + ": could not fetch blob: dial tcp private").encode()
+                result = subprocess.CompletedProcess([], 1, stderr=stderr)
+                context = install_failure_context("COLLISION", {"id": "microversion-release"}, result)
+                self.assertEqual(context["blob_kind"], expected)
+                self.assertEqual(context["blob_error"], "TRANSPORT_REPORTED")
+                self.assertNotIn("discovery_kind", context)
+                self.assertNotIn(path, json.dumps(context))
+                self.assertNotIn("private", json.dumps(context))
+
+    def test_blob_kind_requires_bounded_installer_reports(self):
+        prefix = 'failed to install skill "project-audit": could not fetch skills/'
+        suffix = ': could not fetch blob: private'
+        metadata = prefix + 'project-audit/VERSION' + suffix
+        cases = (
+            (prefix + 'other/VERSION' + suffix, "OTHER"),
+            (prefix + 'other/scripts/private.py' + suffix, "OTHER"),
+            (prefix + 'project-audit/tests/scripts/test_a.py' + suffix, "TEST"),
+            (prefix + 'project-audit/tests/../VERSION' + suffix, "OTHER"),
+            (prefix + 'project-audit/tests//test_a.py' + suffix, "OTHER"),
+            (metadata + '\n' + prefix + 'project-audit/tests/test_a.py' + suffix, "UNCLASSIFIED"),
+            (metadata + '\nnoise could not fetch skills/project-audit/scripts/x.py' + suffix, "METADATA"),
+            ('could not fetch blob: private\nnoise ' + metadata, "UNCLASSIFIED"),
+            (metadata + 'x' * 65536, "NOT_REPORTED"),
+        )
+        for stderr, expected in cases:
+            with self.subTest(expected=expected):
+                result = subprocess.CompletedProcess([], 1, stderr=stderr)
+                context = install_failure_context("CURRENT_CATALOG", {"id": "project-audit"}, result)
+                self.assertEqual(context["blob_kind"], expected)
+                self.assertNotIn("private", json.dumps(context))
+
     def test_blob_error_reports_only_unambiguous_bounded_categories(self):
         cases = (
             ('could not fetch blob: Get "https://private": dial tcp 10.0.0.1: connection reset', "TRANSPORT_REPORTED"),
@@ -154,10 +192,15 @@ class CatalogLockTests(unittest.TestCase):
             self.assertNotIn("private", json.dumps(context))
 
     def test_discovery_context_is_bounded(self):
-        result = subprocess.CompletedProcess([], 1, stderr='failed to install skill "alpha": could not fetch repository tree: private')
-        context = install_failure_context("CURRENT_CATALOG", {"id": "project-audit"}, result)
-        self.assertEqual(context["discovery_kind"], "REPOSITORY_TREE")
-        self.assertNotIn("private", json.dumps(context))
+        for wrapper, expected in (("could not fetch repository tree:", "REPOSITORY_TREE"),
+                                  ("could not read skill directory:", "SKILL_DIRECTORY")):
+            with self.subTest(wrapper=wrapper):
+                result = subprocess.CompletedProcess([], 1, stderr=(
+                    'failed to install skill "alpha": ' + wrapper + ' private'))
+                context = install_failure_context("CURRENT_CATALOG", {"id": "project-audit"}, result)
+                self.assertEqual(context["discovery_kind"], expected)
+                self.assertEqual(context["blob_kind"], "NOT_REPORTED")
+                self.assertNotIn("private", json.dumps(context))
 
     def test_exact_lock_and_wrong_pin(self):
         row = {"id": "alpha", "path": "skills/alpha", "tree": "a" * 40,

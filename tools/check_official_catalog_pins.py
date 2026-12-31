@@ -92,6 +92,32 @@ def duplicate_observation(result, stage_unchanged, lock_unchanged):
             "stage_unchanged": stage_unchanged, "lock_unchanged": lock_unchanged}
 
 
+def reported_blob_kind(skill, path):
+    """Classify a reported path without exposing it or touching the filesystem."""
+    if (not re.fullmatch(r"[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*", path)
+            or any(part in {".", ".."} for part in path.split("/"))):
+        return "OTHER"
+    prefix = f"skills/{skill}/"
+    if path.startswith("skills/") and (skill not in NAMES or not path.startswith(prefix)):
+        return "OTHER"
+    relative = path.removeprefix(prefix)
+    if relative == "SKILL.md":
+        return "ENTRY"
+    if relative.startswith("references/"):
+        return "REFERENCE"
+    if relative.startswith("scripts/"):
+        return "SCRIPT"
+    if not path.startswith(prefix):
+        return "OTHER"
+    if relative.startswith("tests/"):
+        return "TEST"
+    if relative in {"VERSION", "LICENSE", "LICENSE.txt", "LICENSE.md"}:
+        return "METADATA"
+    if relative in {"README.md", "README.en.md", "CHANGELOG.md", "CHANGELOG.en.md"}:
+        return "DOCUMENTATION"
+    return "OTHER"
+
+
 def install_failure_context(fixture, row, result):
     """Return only fixed fixture, public skill and reported file categories."""
     require(fixture in INSTALL_FIXTURES and result.returncode != 0, "CATALOG_INSTALL_CONTEXT")
@@ -105,17 +131,12 @@ def install_failure_context(fixture, row, result):
         kind = "UNCLASSIFIED"
         blob_error = "UNCLASSIFIED"
         if isinstance(stderr, str) and len(stderr) <= 65536:
-            paths = re.findall(r"could not fetch ([^:\r\n]{1,512}): could not fetch blob:", stderr)
             kinds = set()
-            for path in paths:
-                if path == "SKILL.md" or path.endswith("/SKILL.md"):
-                    kinds.add("ENTRY")
-                elif "/references/" in "/" + path:
-                    kinds.add("REFERENCE")
-                elif "/scripts/" in "/" + path:
-                    kinds.add("SCRIPT")
-                else:
-                    kinds.add("OTHER")
+            for line in stderr.splitlines():
+                match = re.fullmatch(r'(?:gh: )?failed to install skill "[^"\r\n]{1,256}": '
+                                     r'could not fetch ([^:\r\n]{1,512}): could not fetch blob: .+', line)
+                if match:
+                    kinds.add(reported_blob_kind(row.get("id"), match[1]))
             if len(kinds) == 1:
                 kind = kinds.pop()
             reports = re.findall(r"could not fetch [^:\r\n]{1,512}: ([^\r\n]{1,4096})(?:\r?\n|$)", stderr)
