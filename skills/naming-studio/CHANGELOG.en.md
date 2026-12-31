@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.3
+
+- Added a repository catalog handoff test. Standalone runs skip it without a catalog.
+
 ## 0.0.2 — Added naming handoff reconciliation
 
 - Bound the reported decision to the exact target and identifiers. Authority remains unverified. #182

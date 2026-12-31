@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.2.116
+
+- Added naming handoff verification against the actual catalog (#182).
+
 ## 0.2.115
 
 - Added a retrospective Unicode research example (#181, #182).

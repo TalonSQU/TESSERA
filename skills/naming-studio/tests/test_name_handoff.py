@@ -1,5 +1,7 @@
 """Check supplied naming handoffs without granting permissions."""
 from copy import deepcopy
+import json
+import re
 from pathlib import Path
 import sys
 import unittest
@@ -57,6 +59,30 @@ class HandoffTests(unittest.TestCase):
                             "approval_ref": "fixture:decision"}
         with self.assertRaisesRegex(InputError, "HANDOFF_EVIDENCE"):
             handoff(data)
+
+    def test_handoff_against_repository_catalog(self):
+        root = Path(__file__).resolve().parents[3]
+        if not (root / "CATALOG.json").is_file():
+            self.skipTest("repository catalog is not present in a standalone skill")
+        catalog = json.loads((root / "CATALOG.json").read_text(encoding="utf-8"))
+        row = next(item for item in catalog["skills"] if item["id"] == "naming-studio")
+        readme = (root / "README.md").read_text(encoding="utf-8")
+        label = re.search(r"\[([^\]]+)\]\(skills/naming-studio/README\.md\)", readme)
+        self.assertIsNotNone(label)
+        self.assertEqual(row["path"], "skills/naming-studio")
+        version = (root / row["path"] / "VERSION").read_text(encoding="utf-8").strip()
+        self.assertEqual(row["version"], version)
+        data = {"schema_version": 1, "target_ref": row["path"],
+                "identity": {"display_name": label.group(1),
+                             "identifiers": {"agent-skill": row["id"]},
+                             "language_forms": {"en": label.group(1)},
+                             "parent_ref": catalog["repository"],
+                             "evidence_refs": ["CATALOG.json", "README.md"]},
+                "decision": {"status": "WORKING_NAME", "identity_sha256": None, "approval_ref": None}}
+        result = handoff(data)
+        self.assertEqual(result["platform_count"], 1)
+        self.assertEqual(result["decision"], "WORKING_NAME")
+        self.assertFalse(result["authorization_granted"])
 
 
 if __name__ == "__main__":
