@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.2.129
+
+- Added classification of supplied commit statuses (#162).
+
 ## 0.2.128
 
 - Added repair recommendations for unambiguous CI failures (#162).

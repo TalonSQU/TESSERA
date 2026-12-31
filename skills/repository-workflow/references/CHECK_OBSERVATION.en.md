@@ -28,3 +28,9 @@ An opt-in Linux CI pilot observes the running catalog check on the current PR he
 
 `python -B scripts/task_check_binding.py < input.json` accepts schema_version 1, an existing `snapshot` for task_snapshot and a `checks` list. Each binding contains `pr_number`, `base_sha` and `data` for the supplied check classifier. Repository, PR head and base must match the two-scan snapshot. Only head checks are supported here. A pending check can mark a PR WAIT_CI. Every other outcome, including missing checks or success, leaves it BLOCKED for separate reconciliation. No check result authorizes integration. The planner still needs explicit task scopes and independently verified policy.
  An unambiguous completed failure or timed_out with all other expected checks successful yields CI_FAILED and a FIX_CI recommendation. Mixed pending, missing, ambiguous and other results remain BLOCKED.
+
+## Commit statuses
+
+`python -B scripts/commit_status_observation.py < input.json` classifies a supplied combined status API projection. Input contains `scope` with repository_id and target_sha, a nonempty list of names in `expected`, and `observation` with repository_id, target_sha, total_count, statuses. Each record contains id, context, state. Supply the latest record per context and all pages. Duplicate contexts and identity mismatches are rejected.
+
+SUCCESS_RECORDED covers only supplied contexts. WAIT_STATUS, REVIEW_STATUS and REOBSERVE require further review. Source, policy completeness and status provenance remain unverified. GitHub App checks are classified separately. The command does not contact the network or authorize integration.
