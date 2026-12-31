@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.2.132
+
+- Bound requirements to digest-checked file bytes (#160).
+
 ## 0.2.131
 
 - Bound commit statuses to task planning (#162).
