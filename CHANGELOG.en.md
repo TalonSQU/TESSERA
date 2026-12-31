@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.2.119
+
+- Bound supplied catalog resolutions to component plans (#140).
+
 ## 0.2.118
 
 - Recorded the Agent Skills reference validation review (#166).
