@@ -34,7 +34,7 @@ for details and limitations.
 | Skill | Purpose | Catalog version and support |
 | --- | --- | --- |
 | [Capability Discovery](skills/capability-discovery/README.en.md) | External capability research, gap matrix and adoption evidence plan | 0.0.5 — candidate; actual external experiment unverified |
-| [Customer Value Assessment](skills/customer-value-assessment/README.en.md) | Cash flow, TCO, ROI and evidence-based pilot | 0.0.4 — candidate; actual customer acceptance pending |
+| [Customer Value Assessment](skills/customer-value-assessment/README.en.md) | Cash flow, TCO, ROI and evidence-based pilot | 0.0.5 — candidate; actual customer acceptance pending |
 | [Commercial Readiness](skills/commercial-readiness/README.en.md) | Check commercial readiness and growth scenarios | 0.0.9 — candidate |
 | [Deep Research](skills/deep-research/README.en.md) | Source research, claim mapping and conflicting evidence | 0.0.6 — candidate; actual research and native acceptance pending |
 | [Design Direction](skills/design-direction/README.en.md) | Project-specific design, visual polish, color contract, PNG archive and local UI catalog and interactive figures | 0.0.17 — candidate; native and production unverified |

@@ -143,6 +143,69 @@ class ValueTests(unittest.TestCase):
         self.assertEqual(invoke(b" " * (cv.MAX_BYTES + 1))[1]["reason"], "INPUT_LIMIT")
 
 
+class PriceTests(unittest.TestCase):
+    def test_require_one_unambiguous_cost_kind(self):
+        scenario = sample()
+        data = {"scenario": scenario, "cost_effect_id": "missing"}
+        with self.assertRaisesRegex(cv.ValueErrorInput, "PRICE_NOT_FOUND"):
+            cv.price_document(data)
+        data["cost_effect_id"] = "support"
+        row = scenario["months"][0]
+        row["costs"][0]["kind"] = "labor"
+        with self.assertRaisesRegex(cv.ValueErrorInput, "PRICE_AMBIGUOUS"):
+            cv.price_document(data)
+        row["costs"] = []
+        row["benefits"][0]["effect_id"] = "SUPPORT"
+        with self.assertRaisesRegex(cv.ValueErrorInput, "PRICE_AMBIGUOUS"):
+            cv.price_document(data)
+
+    def test_zero_ceiling_is_distinct_from_unreachable(self):
+        scenario = sample()
+        data = {"scenario": scenario, "cost_effect_id": "setup"}
+        for month in scenario["months"]:
+            month["benefits"][0].update(amount_minor=2000000, basis="ASSUMPTION")
+        result = cv.price_document(data)
+        self.assertTrue(result["assumption_present"])
+        self.assertEqual((result["status"], result["max_total_price_minor"]), ("CALCULATED", 0))
+        scenario["months"][0]["benefits"][0]["amount_minor"] -= 1
+        result = cv.price_document(data)
+        self.assertEqual((result["status"], result["max_total_price_minor"]), ("UNREACHABLE", None))
+
+    def test_solve_for_unknown_recurring_price_without_filling_other_gaps(self):
+        scenario = sample()
+        data = {"scenario": scenario, "cost_effect_id": "support"}
+        for month in scenario["months"]:
+            month["costs"][0].update(amount_minor=None, basis="UNKNOWN")
+        original = copy.deepcopy(data)
+        result = cv.price_document(data)
+        self.assertEqual((result["status"], result["max_total_price_minor"]),
+                         ("CALCULATED", 48000000))
+        self.assertEqual(data, original)
+        scenario["cashflow_complete"] = False
+        self.assertIsNone(cv.price_document(data)["max_total_price_minor"])
+        scenario["cashflow_complete"] = True
+        scenario["months"][0]["benefits"][0].update(amount_minor=None, basis="UNKNOWN")
+        result = cv.price_document(data)
+        self.assertEqual(result["status"], "INSUFFICIENT_DATA")
+        self.assertIsNone(result["max_total_price_minor"])
+
+    def test_ceiling_replaces_selected_price_only(self):
+        scenario = sample()
+        data = {"scenario": scenario, "cost_effect_id": "SETUP"}
+        run = subprocess.run([sys.executable, "-B", str(SCRIPTS / "calculate_value.py"),
+                              "--price-ceiling"], input=json.dumps(data), text=True,
+                             capture_output=True, timeout=15, check=False)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        result = json.loads(run.stdout)
+        self.assertEqual(result["max_total_price_minor"], 36000000)
+        self.assertEqual(result["other_costs_minor"], 24000000)
+        self.assertFalse(result["decision_authorized"])
+        self.assertNotIn("synthetic-fixture", run.stdout)
+        for price, net in ((36000000, 0), (36000001, -1)):
+            scenario["opening_costs"][0]["amount_minor"] = price
+            self.assertEqual(cv.calculate(scenario)["financial"]["net_minor"], net)
+
+
 class ContributionTests(unittest.TestCase):
     def fixture(self):
         def measured(value):

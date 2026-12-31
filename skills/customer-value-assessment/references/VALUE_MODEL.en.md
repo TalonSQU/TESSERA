@@ -60,3 +60,25 @@ demand. Contribution equals units times unit margin after variable costs.
 Negative margins retain their sign. Unknown inputs produce INSUFFICIENT_DATA.
 The calculation does not post cash flows or verify demand. Check for double
 counting when transferring results into a scenario.
+
+## Solution price ceiling
+
+For `--price-ceiling`, supply an object with `scenario` (the usual monthly
+document) and `cost_effect_id` (the solution price ID, e.g. `setup`). Use
+one cost kind and one ID for all payments for the solution. IDs are matched
+case-insensitively. A missing cost, multiple cost kinds under this ID or
+reuse as a benefit ID produces BLOCKED.
+
+The model replaces all selected payments with one unknown total over the
+horizon. Check the number of replaced rows in `price_entries`. Their amounts
+may be UNKNOWN. Set `cashflow_complete=true` only with a complete cash flow
+inventory. Incomplete inventories, other unknown amounts or unknown capacity
+produce INSUFFICIENT_DATA. The assumption flag covers remaining inputs.
+
+Holding benefits and other costs constant, `max_total_price_minor` equals
+total benefits over the horizon minus `other_costs_minor`. Zero is valid.
+A deficit even at zero price produces UNREACHABLE and a null ceiling.
+In the control example the upfront implementation ceiling is 600000 − 240000 =
+360000 RUB. Increasing the price by one kopeck produces a one-kopeck loss.
+For recurring payments the ceiling covers the entire term. Check the payment
+schedule and interim deficits separately in the original model.
