@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.2.135
+
+- Added UI component compatibility explanations for required features. (#164, #187)
+
 ## 0.2.134
 
 - Bound audit requirements to file bytes (#160, #183).

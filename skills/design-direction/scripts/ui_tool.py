@@ -60,6 +60,7 @@ def main(argv=None):
     search = sub.add_parser("search")
     search.add_argument("query")
     search.add_argument("--stack")
+    search.add_argument("--required", action="append", default=None, help="Required feature; repeat for multiple features")
     search.add_argument("--limit", type=int, default=10)
     get = sub.add_parser("get")
     get.add_argument("id")
@@ -90,7 +91,12 @@ def main(argv=None):
         root = args.root or DEFAULT_ROOT
         catalog = Catalog(args.catalog or root / "catalog.json", root)
         if args.command == "search":
-            result = catalog.search(args.query, args.stack, args.limit)
+            if args.required is not None:
+                if not args.stack:
+                    raise ValueError("--stack is required with --required")
+                result = catalog.search_compatible(args.query, stack=args.stack, required=args.required, limit=args.limit)
+            else:
+                result = catalog.search(args.query, args.stack, args.limit)
         elif args.command == "get":
             result = catalog.get(args.id)
         elif args.command == "plan":
