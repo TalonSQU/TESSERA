@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.5
+
+- Added declared query text, route, date and outcome to research coverage.
+
 ## 0.0.4
 
 - Added research-result reconciliation against the pinned plan.
