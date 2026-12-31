@@ -60,7 +60,7 @@ Save the trusted Evidence Core JSON output for the same register as
 The helper checks the register hash, criteria, references and direct PASS
 records. FAIL, conflict, stale, indirect or missing evidence produces
 REVIEW_REQUIRED (exit 2). READY_FOR_REVIEW (exit 0) means ready for human
-review only. Verify the report and sources independently. No result grants
+review only. The helper rejects invalid fields and observations after as_of. Verify the report and sources independently. No result grants
 installation or integration authority.
 
 ## Live public pilot

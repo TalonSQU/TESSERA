@@ -37,6 +37,27 @@ def fixture():
 
 
 class AdoptionReviewTests(unittest.TestCase):
+    def test_future_observation_cannot_be_ready(self):
+        plan, register, report = fixture()
+        register["evidence"][0]["observed_at"] = "2099-01-01T00:00:00Z"
+        report["register_sha256"] = adoption_binding.bind(plan, register)["register_sha256"]
+        with self.assertRaisesRegex(adoption_plan.PlanError, "EVIDENCE_FUTURE_OBSERVATION"):
+            adoption_review.review(plan, register, report)
+
+    def test_invalid_evidence_contract_cannot_be_ready(self):
+        changes = ({"observed_at": "2026-02-30T00:00:00Z"},
+                   {"observed_at": "2026-12-17T11:00:00+00:00"},
+                   {"source": ""}, {"source": "bad\nsource"},
+                   {"limitations": "none"}, {"limitations": [""]},
+                   {"extra": True}, {"kind": "UNKNOWN"}, {"result": "UNKNOWN-INVALID"})
+        for change in changes:
+            with self.subTest(change=change):
+                plan, register, report = fixture()
+                register["evidence"][0].update(change)
+                report["register_sha256"] = adoption_binding.bind(plan, register)["register_sha256"]
+                with self.assertRaises(adoption_plan.PlanError):
+                    adoption_review.review(plan, register, report)
+
     def test_all_direct_passes_ready_for_review_only(self):
         plan, register, report = fixture()
         result = adoption_review.review(plan, register, report)
