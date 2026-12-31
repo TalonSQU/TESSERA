@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.5
+
+- Added an opt-in live public metadata pilot in Linux CI. Unavailable access is reported as unverified.
+
 ## 0.0.4
 
 - Added review preparation from Evidence Core reports.

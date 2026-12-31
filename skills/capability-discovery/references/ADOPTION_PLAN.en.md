@@ -62,3 +62,13 @@ records. FAIL, conflict, stale, indirect or missing evidence produces
 REVIEW_REQUIRED (exit 2). READY_FOR_REVIEW (exit 0) means ready for human
 review only. Verify the report and sources independently. No result grants
 installation or integration authority.
+
+## Live public pilot
+
+The Linux catalog CI runs an opt-in read-only observation of the public
+TalonSQU/TESSERA main ref using github_public.py without GitHub credentials.
+The log records the observed commit and tree or PUBLIC_PILOT_NOT_VERIFIED
+for unavailable network/access/quota. A skipped pilot is not a successful
+observation. This covers metadata and one commit only, not licensing,
+repository audit, adoption or client activation. Local test runs skip it
+unless TESSERA_PUBLIC_PILOT=1 is set explicitly.
