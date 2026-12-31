@@ -34,3 +34,9 @@ An opt-in Linux CI pilot observes the running catalog check on the current PR he
 `python -B scripts/commit_status_observation.py < input.json` classifies a supplied combined status API projection. Input contains `scope` with repository_id and target_sha, a nonempty list of names in `expected`, and `observation` with repository_id, target_sha, total_count, statuses. Each record contains id, context, state. Supply the latest record per context and all pages. Duplicate contexts and identity mismatches are rejected.
 
 SUCCESS_RECORDED covers only supplied contexts. WAIT_STATUS, REVIEW_STATUS and REOBSERVE require further review. Source, policy completeness and status provenance remain unverified. GitHub App checks are classified separately. The command does not contact the network or authorize integration.
+
+## PR status collection
+
+`python -B scripts/github_commit_status_observation.py < request.json` uses the existing gh installation and GET only. Supply repository, repository_id, pr_number, pr_head, base_sha and target_sha in scope, and context names in expected. Collection checks the repository and open PR before and after bounded combined-status pagination. The target must match the head or confirmed test merge SHA. Both collectors share scope validation.
+
+PR drift, response identity mismatch or count drift blocks the result. Two reads do not establish atomicity. Status provenance and policy completeness remain unverified. The command does not authorize integration. Tests use a fake transport, and a real gh run requires separate verification.
