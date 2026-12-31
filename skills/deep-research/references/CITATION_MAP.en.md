@@ -46,3 +46,13 @@ requires reaching the query or source limit. The check rejects a changed plan,
 unknown references and exceeded limits. Missing links and unlogged sources are
 shown separately. Logs and claims are caller supplied. Search execution, source
 independence and completeness remain NOT_VERIFIED.
+
+## Search log details
+
+Coverage schema version 2 adds query, route, observed_on and outcome to each
+search_log row. Routes are WEB_SEARCH, OFFICIAL_API, GITHUB, LOCAL or PROVIDED.
+Outcomes are FOUND, NO_RESULTS, UNAVAILABLE or PARTIAL. FOUND requires source
+IDs, while NO_RESULTS and UNAVAILABLE require none. Observation dates cannot
+be later than the citation map's as_of date. Version 1 remains accepted with
+query_details NOT_PROVIDED. Record only authorized query text, without secrets.
+The helper does not execute queries or authenticate the log.

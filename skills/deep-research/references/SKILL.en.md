@@ -11,3 +11,5 @@
 7. Stop at sufficient evidence, budget exhaustion or a genuine blocker. Report scope, method, coverage, sources, conflicts, decision and unresolved points. Do not promise complete internet coverage or repeat fresh research without a reason. If internet access is unavailable, use authorized supplied material and state the lack of fresh verification.
 
 Explicit invocation: $deep-research. Automatic activation, synthesis quality and resource savings require separate agent evals.
+
+For reproducible query records, prefer coverage schema 2 with the supplied query, route, date and outcome. Never include secrets.

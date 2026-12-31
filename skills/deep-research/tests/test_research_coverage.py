@@ -54,6 +54,25 @@ class CoverageTests(unittest.TestCase):
         with self.assertRaises(MapError):
             reconcile(data)
 
+    def test_query_details_and_outcomes(self):
+        data = fixture()
+        data["schema_version"] = 2
+        row = data["search_log"][0]
+        row.update(query="official documentation", route="WEB_SEARCH",
+                   observed_on="2026-12-30", outcome="FOUND")
+        self.assertEqual(reconcile(data)["query_details"], "DECLARED")
+        for change in ({"outcome": "NO_RESULTS"}, {"route": "UNKNOWN"},
+                       {"observed_on": "2026-12-31"}, {"query": ""}):
+            changed = deepcopy(data)
+            changed["search_log"][0].update(change)
+            with self.assertRaises(MapError):
+                reconcile(changed)
+        row.update(outcome="UNAVAILABLE", sources=[])
+        self.assertEqual(reconcile(data)["unlogged_sources"], ["s1"])
+        row.update(outcome="FOUND")
+        with self.assertRaises(MapError):
+            reconcile(data)
+
 
 if __name__ == "__main__":
     unittest.main()

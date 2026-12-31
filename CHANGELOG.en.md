@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.2.114
+
+- Added query details to the Deep Research log (#181).
+
 ## 0.2.113
 
 - Added naming handoff reconciliation (#182) and recorded Unicode screening limits.
