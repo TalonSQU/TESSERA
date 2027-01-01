@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.3.3
+
+- Requested early preparation of release 0.3.2 by exact tag and CI.
+
 ## 0.3.2
 
 - Prepared catalog release 0.3.2 with versioned release notes.
