@@ -1,5 +1,9 @@
 # TESSERA changelog
 
+## 0.3.15
+
+- Added screenshot difference measurement and replay of recorded results.
+
 ## 0.3.14
 
 - Added paired pilot evaluation and retained self-use results.
