@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Edit one explicitly authorized image with lossless geometric operations."""
+"""Edit one explicitly authorized image with bounded, replayable operations."""
 import argparse
 import hashlib
 import io
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -17,6 +18,7 @@ MAX_BYTES = 64 * 1024 * 1024
 MAX_PIXELS = 4_000_000
 MAX_JSON = 64 * 1024
 VERSION = '0.0.1'
+RENDERER_VERSION = 1
 COORDINATES = 'EXIF_ORIENTED_PIXELS'
 
 
@@ -201,25 +203,103 @@ def rectangle(value, width, height):
     return x, y, right, bottom
 
 
+def assumed_srgb_metadata(raw):
+    """Reject explicit color declarations inconsistent with schema 2's sRGB assumption."""
+    from PIL import Image
+    if raw.startswith(b'\x89PNG\r\n\x1a\n'):
+        offset, seen = 8, set()
+        standard = {b'gAMA': struct.pack('>I', 45455),
+                    b'cHRM': struct.pack('>8I', 31270, 32900, 64000, 33000,
+                                         30000, 60000, 15000, 6000)}
+        while offset + 12 <= len(raw):
+            length = struct.unpack_from('>I', raw, offset)[0]
+            kind = raw[offset + 4:offset + 8]
+            end = offset + length + 12
+            if end > len(raw):
+                raise ValueError('COLOR_METADATA')
+            payload = raw[offset + 8:end - 4]
+            if kind in (b'gAMA', b'cHRM', b'sRGB', b'eXIf', b'cICP', b'mDCv', b'cLLi'):
+                if kind in seen or kind in (b'cICP', b'mDCv', b'cLLi'):
+                    raise ValueError('COLOR_METADATA')
+                seen.add(kind)
+            if kind in standard and payload != standard[kind]:
+                raise ValueError('COLOR_METADATA')
+            if kind == b'sRGB' and (len(payload) != 1 or payload[0] > 3):
+                raise ValueError('COLOR_METADATA')
+            offset = end
+            if kind == b'IEND':
+                break
+    with Image.open(io.BytesIO(raw), formats=('JPEG', 'PNG', 'WEBP')) as image:
+        exif = image.info.get('exif')
+    if exif is None:
+        return
+    if not isinstance(exif, bytes) or len(exif) > 4 * 1024 * 1024:
+        raise ValueError('COLOR_METADATA')
+    tiff = exif[6:] if exif.startswith(b'Exif\x00\x00') else exif
+    endian = 'little' if tiff[:2] == b'II' else 'big' if tiff[:2] == b'MM' else None
+    if not endian or len(tiff) < 8 or int.from_bytes(tiff[2:4], endian) != 42:
+        raise ValueError('COLOR_METADATA')
+
+    def ifd(offset):
+        if offset < 8 or offset + 2 > len(tiff):
+            raise ValueError('COLOR_METADATA')
+        count = int.from_bytes(tiff[offset:offset + 2], endian)
+        if count > 4096 or offset + 2 + count * 12 + 4 > len(tiff):
+            raise ValueError('COLOR_METADATA')
+        entries = {}
+        for i in range(count):
+            start = offset + 2 + i * 12
+            entry = tiff[start:start + 12]
+            tag = int.from_bytes(entry[:2], endian)
+            if tag in entries:
+                raise ValueError('COLOR_METADATA')
+            entries[tag] = entry
+        return entries
+
+    def scalar(entry, field_type, width):
+        if (int.from_bytes(entry[2:4], endian) != field_type or
+                int.from_bytes(entry[4:8], endian) != 1):
+            raise ValueError('COLOR_METADATA')
+        return int.from_bytes(entry[8:8 + width], endian)
+
+    root = ifd(int.from_bytes(tiff[4:8], endian))
+    directories = [root]
+    if 34665 in root:
+        directories.append(ifd(scalar(root[34665], 4, 4)))
+    for entries in directories:
+        if 40961 in entries and scalar(entries[40961], 3, 2) != 1:
+            raise ValueError('COLOR_METADATA')
+
+
 def scope(policy, recipe, raw, size, policy_sha256, icc):
     if (not isinstance(policy_sha256, str) or not re.fullmatch(r'[0-9a-f]{64}', policy_sha256) or
             sha(canonical(policy)) != policy_sha256):
         raise ValueError('POLICY_DIGEST')
-    if (not isinstance(policy, dict) or set(policy) !=
-            {'schema_version', 'source_sha256', 'source_kind', 'authorized', 'retain_icc', 'coordinate_space',
-             'allowed_operations', 'protected'} or
-            type(policy['schema_version']) is not int or policy['schema_version'] != 1 or
+    fields = {'schema_version', 'source_sha256', 'source_kind', 'authorized', 'retain_icc', 'coordinate_space',
+              'allowed_operations', 'protected'}
+    version = policy.get('schema_version') if isinstance(policy, dict) else None
+    if version == 2:
+        fields.add('color_space')
+    if (not isinstance(policy, dict) or set(policy) != fields or
+            type(version) is not int or version not in (1, 2) or
             policy['authorized'] is not True or policy['source_kind'] not in ('original', 'synthetic', 'unknown') or
             policy['coordinate_space'] != COORDINATES or
             type(policy['retain_icc']) is not bool or (icc is not None and not policy['retain_icc']) or
             policy['source_sha256'] != sha(raw)):
         raise ValueError('POLICY')
     allowed = policy['allowed_operations']
-    if (not isinstance(allowed, list) or any(v not in ('crop', 'rotate') for v in allowed) or
+    operations = ('crop', 'rotate') if version == 1 else ('crop', 'rotate', 'resize', 'exposure', 'contrast')
+    if (not isinstance(allowed, list) or any(v not in operations for v in allowed) or
             len(set(allowed)) != len(allowed)):
         raise ValueError('OPERATIONS')
-    if (not isinstance(recipe, dict) or set(recipe) != {'schema_version', 'crop', 'rotate_cw'} or
-            type(recipe['schema_version']) is not int or recipe['schema_version'] != 1 or
+    recipe_fields = {'schema_version', 'crop', 'rotate_cw'}
+    if version == 2:
+        recipe_fields |= {'resize', 'exposure_quarters', 'contrast_percent'}
+        if policy['color_space'] != 'ASSUMED_SRGB' or icc is not None:
+            raise ValueError('OPERATIONS_COLOR_SPACE')
+        assumed_srgb_metadata(raw)
+    if (not isinstance(recipe, dict) or set(recipe) != recipe_fields or
+            type(recipe['schema_version']) is not int or recipe['schema_version'] != version or
             type(recipe['rotate_cw']) is not int or recipe['rotate_cw'] not in (0, 90, 180, 270)):
         raise ValueError('RECIPE')
     width, height = size
@@ -235,6 +315,25 @@ def scope(policy, recipe, raw, size, policy_sha256, icc):
         x, y, right, bottom = rectangle(region, width, height)
         if not (crop[0] <= x and crop[1] <= y and right <= crop[2] and bottom <= crop[3]):
             raise ValueError('PROTECTED_CROPPED')
+    if version == 2:
+        resize, exposure, contrast = recipe['resize'], recipe['exposure_quarters'], recipe['contrast_percent']
+        if (type(exposure) is not int or not -4 <= exposure <= 4 or
+                type(contrast) is not int or not 80 <= contrast <= 120):
+            raise ValueError('PHOTO_RANGE')
+        w, h = crop[2] - crop[0], crop[3] - crop[1]
+        if recipe['rotate_cw'] in (90, 270):
+            w, h = h, w
+        if resize is not None:
+            if (not isinstance(resize, list) or len(resize) != 2 or
+                    any(type(n) is not int or not 1 <= n <= 8192 for n in resize) or
+                    resize[0] * resize[1] > MAX_PIXELS or resize[0] * h != resize[1] * w):
+                raise ValueError('RESIZE_RANGE')
+        requested = {name for name, active in (('resize', resize is not None), ('exposure', exposure != 0),
+                                              ('contrast', contrast != 100)) if active}
+        if not requested.issubset(allowed):
+            raise ValueError('OPERATION_NOT_AUTHORIZED')
+        if protected and requested:
+            raise ValueError('PROTECTED_TRANSFORM_UNSUPPORTED')
     return crop
 
 
@@ -273,14 +372,87 @@ def pixel_check(source, output, crop, rotation):
     return True
 
 
+def photo_table(exposure, contrast):
+    """sRGB linear-light exposure, then encoded-channel contrast about 127.5."""
+    table = []
+    for value in range(256):
+        encoded = value / 255
+        linear = encoded / 12.92 if encoded <= 0.04045 else ((encoded + 0.055) / 1.055) ** 2.4
+        linear = min(1.0, linear * 2 ** (exposure / 4))
+        encoded = 12.92 * linear if linear <= 0.0031308 else 1.055 * linear ** (1 / 2.4) - 0.055
+        exposed = min(255, max(0, int(encoded * 255 + 0.5)))
+        table.append(min(255, max(0, ((2 * exposed - 255) * contrast + 25500 + 100) // 200)))
+    return table
+
+
+def render_operations(image, crop, recipe):
+    from PIL import Image
+    result = render(image, crop, recipe['rotate_cw'])
+    table = photo_table(recipe['exposure_quarters'], recipe['contrast_percent'])
+    result = result.point(table * 3)
+    if recipe['resize'] is not None:
+        width, height = recipe['resize']
+        sw, sh = result.size
+        raw = result.tobytes()
+        offsets = [3 * ((2 * x + 1) * sw // (2 * width)) for x in range(width)]
+        rows = []
+        for y in range(height):
+            start = ((2 * y + 1) * sh // (2 * height)) * sw * 3
+            rows.append(b''.join(raw[start + x:start + x + 3] for x in offsets))
+        result = Image.frombytes('RGB', (width, height), b''.join(rows))
+    return result
+
+
+def operations_check(source, output, crop, recipe):
+    """Replay from source coordinates and independently calculate channel values."""
+    left, top, right, bottom = crop
+    w, h = right - left, bottom - top
+    angle = recipe['rotate_cw']
+    rw, rh = (h, w) if angle in (90, 270) else (w, h)
+    ow, oh = recipe['resize'] or (rw, rh)
+    if output.mode != 'RGB' or output.size != (ow, oh):
+        return False
+    gain = math.pow(2.0, recipe['exposure_quarters'] / 4.0)
+    contrast = recipe['contrast_percent']
+    lut = []
+    for channel in range(256):
+        v = channel / 255.0
+        v = v / 12.92 if v <= 0.04045 else math.pow((v + 0.055) / 1.055, 2.4)
+        v = min(1.0, v * gain)
+        v = v * 12.92 if v <= 0.0031308 else 1.055 * math.pow(v, 1.0 / 2.4) - 0.055
+        v = min(255, max(0, math.floor(v * 255 + 0.5)))
+        lut.append(max(0, min(255, math.floor(((v - 127.5) * contrast / 100 + 127.5) + 0.5))))
+    src, dst = source.tobytes(), output.tobytes()
+    for y in range(oh):
+        for x in range(ow):
+            rx, ry = (2 * x + 1) * rw // (2 * ow), (2 * y + 1) * rh // (2 * oh)
+            if angle == 0:
+                sx, sy = rx, ry
+            elif angle == 90:
+                sx, sy = ry, h - 1 - rx
+            elif angle == 180:
+                sx, sy = w - 1 - rx, h - 1 - ry
+            else:
+                sx, sy = w - 1 - ry, rx
+            a = ((top + sy) * source.width + left + sx) * 3
+            b = (y * ow + x) * 3
+            if any(dst[b + c] != lut[src[a + c]] for c in range(3)):
+                return False
+    return True
+
+
 def receipt_for(policy, recipe, raw, output_raw, size, icc):
-    return {'schema_version': 1, 'tool_version': VERSION, 'source_sha256': sha(raw),
+    receipt = {'schema_version': 1, 'tool_version': VERSION, 'source_sha256': sha(raw),
             'policy_sha256': sha(canonical(policy)), 'recipe_sha256': sha(canonical(recipe)),
             'output_sha256': sha(output_raw), 'source_size': list(size),
             'icc_sha256': sha(icc) if icc else None, 'result_kind': 'EDITED',
             'source_kind_declared': policy['source_kind'], 'coordinate_space': COORDINATES,
             'authorization_evidence': 'POLICY_DIGEST_MATCHED',
             'icc_metadata_review': 'NOT_VERIFIED' if icc else 'NOT_APPLICABLE', 'visual_qa': 'NOT_VERIFIED'}
+    if recipe['schema_version'] == 2:
+        receipt.update(schema_version=2, render_model='SRGB_QUARTER_EV_CONTRAST_NEAREST_V1',
+                       renderer_version=RENDERER_VERSION)
+    return receipt
 
 
 def clean_png(raw, icc):
@@ -363,8 +535,10 @@ def verify(source, policy, recipe, output_dir, *, policy_sha256):
     if receipt != expected:
         raise ValueError('RECEIPT_MISMATCH')
     with Image.open(io.BytesIO(output_raw), formats=('PNG',)) as output:
+        matches = (operations_check(image, output, crop, recipe) if recipe['schema_version'] == 2 else
+                   pixel_check(image, output, crop, recipe['rotate_cw']))
         if (output.info.get('icc_profile') != icc or output.getexif() or
-                not pixel_check(image, output, crop, recipe['rotate_cw'])):
+                not matches):
             raise ValueError('PIXEL_OR_METADATA_MISMATCH')
     return {'status': 'PASS', 'visual_qa': 'NOT_VERIFIED'}
 
@@ -373,7 +547,8 @@ def build(source, policy, recipe, output_dir, *, policy_sha256):
     raw = read_file(source, MAX_BYTES)
     image, icc = decode(raw)
     crop = scope(policy, recipe, raw, image.size, policy_sha256, icc)
-    result = render(image, crop, recipe['rotate_cw'])
+    result = (render_operations(image, crop, recipe) if recipe['schema_version'] == 2 else
+              render(image, crop, recipe['rotate_cw']))
     buffer = io.BytesIO()
     result.save(buffer, format='PNG', **({'icc_profile': icc} if icc else {}))
     output_raw = buffer.getvalue()

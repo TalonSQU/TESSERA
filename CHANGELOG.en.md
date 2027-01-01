@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.2.148
+
+- Added bounded RGB photo operations with replay verification (#229).
+
 ## 0.2.147
 
 - Added local PNG exports for feed and story surfaces (#228).

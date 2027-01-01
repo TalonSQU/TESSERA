@@ -28,3 +28,33 @@ The PNG contains pixels and the original RGB ICC only with explicit `retain_icc:
 Source PNGs with unknown critical chunks are rejected before decoding.
 
 Use a stable private parent directory. Links and reparse points in paths, and files with multiple hard links, are rejected. Check inherited Windows ACLs separately. Protection against hostile concurrent directory replacement is not guaranteed.
+
+## Bounded operations, schema 2
+
+Schema 1 remains available unchanged. For schema 2, add
+`color_space: "ASSUMED_SRGB"` to the policy, set `schema_version: 2`, and
+explicitly authorize the required operations in `allowed_operations` from crop,
+rotate, resize, exposure, and contrast. This assumes a color space for an
+untagged source. No profile conversion is performed. Schema 2 rejects any
+embedded ICC profile.
+PNG gAMA/cHRM must match standard sRGB values when present. EXIF ColorSpace
+must be absent or equal to 1. Unsupported color declarations are rejected.
+
+```json
+{"schema_version":2,"crop":[0,0,400,300],"rotate_cw":90,"resize":[150,200],"exposure_quarters":2,"contrast_percent":110}
+```
+
+The order is fixed. Crop and rotate first, then apply linear sRGB exposure in
+quarter-EV steps from −1 to +1 EV, contrast around 127.5 in encoded channels
+from 80 to 120 percent, then nearest-neighbor resize using pixel centers.
+`resize` is null or two integers up to 8192 each and 4 million total pixels,
+with exact aspect ratio preservation. Neutral exposure and contrast are 0 and
+100. A nonempty `protected` rejects resize and non-neutral photometric
+operations in schema 2. Crop and rotation retain the existing protected-region
+checks.
+
+Verification independently replays expected coordinates and channel values
+and checks decoded pixels and the receipt. Nearest-neighbor sampling may
+produce jagged edges. Image quality, rights, and authenticity require separate
+review. Other RA02 operations are outside this slice.
+The schema 2 receipt includes the render model and renderer revision.
