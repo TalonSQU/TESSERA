@@ -14,6 +14,10 @@ JSON ответа GitHub Actions jobs из stdin. Передай все стра
 `job_seconds` — сумма длительностей, `peak_overlap` — максимальное число
 перекрывающихся интервалов. Очередь до первого старта, биллинг и зависимости
 workflow не измеряются. Сводка не подтверждает подлинность API или приёмку CI.
+Для каждой записи нужны `id`, `name`, `run_id`, `run_attempt`, `head_sha`,
+`status`, `conclusion`, `started_at`, `completed_at`. Если `run_attempt` отсутствует,
+проверка блокируется. Имена jobs могут содержать приватные значения. Храни отчёт
+локально и проверяй имена перед публикацией.
 
 Для [run 53181769266](https://github.com/TalonSQU/TESSERA/actions/runs/53181769266),
 попытка 1, SHA `a31fad349276503a4bf479a8f4f196365c6ef0ce`: 15 jobs,

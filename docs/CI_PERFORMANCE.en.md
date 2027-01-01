@@ -14,6 +14,10 @@ is rejected. Input is limited to 8 MiB and 1000 jobs.
 job durations, and `peak_overlap` counts the maximum overlapping intervals.
 Queue time before the first start, billing and workflow dependencies are outside
 the measurement. The summary does not verify API authenticity or CI acceptance.
+Each job requires `id`, `name`, `run_id`, `run_attempt`, `head_sha`, `status`,
+`conclusion`, `started_at` and `completed_at`. Missing `run_attempt` blocks the
+check. Job names may contain private values. Keep reports local and inspect names
+before publishing.
 
 For [run 53181769266](https://github.com/TalonSQU/TESSERA/actions/runs/53181769266),
 attempt 1, SHA `a31fad349276503a4bf479a8f4f196365c6ef0ce`: 15 jobs,

@@ -53,3 +53,11 @@ class TimingTests(unittest.TestCase):
         self.assertEqual(p.returncode, 2)
         self.assertEqual(json.loads(p.stdout)['status'], 'BLOCKED')
         self.assertNotIn(b'secret', p.stdout)
+
+    def test_cli_reports_identity_mismatch(self):
+        script = Path(__file__).resolve().parents[1] / 'tools/ci_timing.py'
+        data = packet(); del data['jobs'][0]['run_attempt']
+        p = subprocess.run([sys.executable, '-B', str(script), '--run-id', '12', '--attempt', '1',
+                            '--head-sha', SHA], input=json.dumps(data).encode(), capture_output=True)
+        self.assertEqual(p.returncode, 2)
+        self.assertEqual(json.loads(p.stdout)['reason'], 'TIMING_IDENTITY')

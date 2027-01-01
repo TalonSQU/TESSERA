@@ -11,9 +11,13 @@ MAX_BYTES = 8 * 1024 * 1024
 STAMP = re.compile(r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z\Z')
 
 
+class TimingError(ValueError):
+    pass
+
+
 def require(condition, reason):
     if not condition:
-        raise ValueError(reason)
+        raise TimingError(reason)
 
 
 def positive(value):
@@ -25,12 +29,12 @@ def timestamp(value):
     try:
         return datetime.strptime(value, '%Y-%m-%dT%H:%M:%SZ')
     except ValueError:
-        raise ValueError('TIMING_TIMESTAMP') from None
+        raise TimingError('TIMING_TIMESTAMP') from None
 
 
 def summarize(data, run_id, attempt, head_sha):
     require(positive(run_id) and positive(attempt) and type(head_sha) is str and
-            re.fullmatch(r'[0-9a-f]{40}', head_sha), 'TIMING_IDENTITY')
+            re.fullmatch(r'[0-9a-f]{40}', head_sha) and head_sha != '0' * 40, 'TIMING_IDENTITY')
     require(type(data) is dict and type(data.get('jobs')) is list and
             type(data.get('total_count')) is int and 0 < data['total_count'] <= 1000 and
             data['total_count'] == len(data['jobs']), 'TIMING_COVERAGE')
@@ -85,6 +89,8 @@ def main():
         result = summarize(json.loads(raw.decode('utf-8'), object_pairs_hook=unique),
                            args.run_id, args.attempt, args.head_sha)
         code = 0
+    except TimingError as exc:
+        result, code = dict(status='BLOCKED', reason=str(exc)), 2
     except (ValueError, UnicodeError, RecursionError, OSError):
         result, code = dict(status='BLOCKED', reason='TIMING_INPUT_INVALID'), 2
     print(json.dumps(result, sort_keys=True))
