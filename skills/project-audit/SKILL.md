@@ -10,6 +10,8 @@ compatibility: Agent Skills; доступ к материалам выбранн
 
 # Project Audit
 
+Для проверки сгенерированных ссылок и хешей на байтах чистого checkout опционально используй `scripts/clean_checkout_check.py` по [контракту](references/CLEAN_CHECKOUT.md). Запускай только доверенную команду с разрешением владельца.
+
 Для инвентаризации корня с вложенными checkout опционально используй `scripts/inventory.py --exclude-nested-git` вместе с `--root`; исключения видны в [контракте](references/INVENTORY.md).
 
 [**Русский — оригинал**](SKILL.md) | [English — перевод](references/SKILL.en.md)

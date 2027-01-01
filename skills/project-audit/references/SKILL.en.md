@@ -1,5 +1,7 @@
 # Project Audit
 
+For generated links and hashes on clean checkout bytes, optionally use `scripts/clean_checkout_check.py` under the [contract](CLEAN_CHECKOUT.en.md). Run only a trusted command with owner authorization.
+
 For inventory of a root containing nested checkouts, optionally use `scripts/inventory.py --exclude-nested-git` with `--root`; see the [contract](INVENTORY.en.md) for exclusions.
 
 [Русский — оригинал](../SKILL.md) | **English — translation**
