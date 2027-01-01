@@ -77,17 +77,52 @@ def unique(pairs):
     return result
 
 
+def summarize_attempts(data, run_id, head_sha, last_attempt):
+    """Measure reported run windows; do not sum carried-forward job records."""
+    require(positive(run_id) and type(head_sha) is str and re.fullmatch(r'[0-9a-f]{40}', head_sha)
+            and head_sha != '0' * 40, 'TIMING_IDENTITY')
+    require(type(last_attempt) is int and 1 <= last_attempt <= 10 and
+            type(data) is dict and type(data.get('attempts')) is list and
+            len(data['attempts']) == last_attempt, 'TIMING_COVERAGE')
+    rows, gaps, previous_end, first_start = [], [], None, None
+    for number, attempt in enumerate(data['attempts'], 1):
+        require(type(attempt) is dict and type(attempt.get('id')) is int and attempt['id'] == run_id
+                and type(attempt.get('run_attempt')) is int and attempt['run_attempt'] == number
+                and attempt.get('head_sha') == head_sha, 'TIMING_IDENTITY')
+        conclusion = attempt.get('conclusion')
+        require(attempt.get('status') == 'completed' and type(conclusion) is str and
+                re.fullmatch(r'[a-z_]{1,32}', conclusion), 'TIMING_RUN_STATE')
+        start, end = timestamp(attempt.get('run_started_at')), timestamp(attempt.get('updated_at'))
+        require(end >= start and (previous_end is None or start >= previous_end), 'TIMING_INTERVAL')
+        if previous_end is not None:
+            gaps.append(int((start - previous_end).total_seconds()))
+        else:
+            first_start = start
+        rows.append(dict(attempt=number, conclusion=conclusion, seconds=int((end - start).total_seconds())))
+        previous_end = end
+    return dict(status='SUPPLIED_RUN_WINDOWS', run_id=run_id, head_sha=head_sha, attempts=rows,
+                reported_elapsed_seconds=int((previous_end - first_start).total_seconds()),
+                retry_window_seconds=sum(row['seconds'] for row in rows[1:]),
+                between_windows_seconds=sum(gaps), ci_acceptance='NOT_VERIFIED',
+                source_authenticity='NOT_VERIFIED')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--run-id', type=int, required=True)
-    parser.add_argument('--attempt', type=int, required=True)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument('--attempt', type=int)
+    mode.add_argument('--attempt-windows', action='store_true', help='Read completed run-attempt metadata')
+    parser.add_argument('--last-attempt', type=int, help='Independently observed latest attempt for window mode')
     parser.add_argument('--head-sha', required=True)
     args = parser.parse_args()
     try:
         raw = sys.stdin.buffer.read(MAX_BYTES + 1)
         require(len(raw) <= MAX_BYTES, 'TIMING_INPUT_LIMIT')
-        result = summarize(json.loads(raw.decode('utf-8'), object_pairs_hook=unique),
-                           args.run_id, args.attempt, args.head_sha)
+        data = json.loads(raw.decode('utf-8'), object_pairs_hook=unique)
+        require(args.attempt_windows or args.last_attempt is None, 'TIMING_MODE')
+        result = (summarize_attempts(data, args.run_id, args.head_sha, args.last_attempt) if args.attempt_windows else
+                  summarize(data, args.run_id, args.attempt, args.head_sha))
         code = 0
     except TimingError as exc:
         result, code = dict(status='BLOCKED', reason=str(exc)), 2

@@ -4,6 +4,22 @@
 
 ## Summarizing supplied timings
 
+For multiple attempts, use `--attempt-windows --last-attempt N` instead of
+`--attempt N`. Obtain the latest attempt number independently from the current run.
+Supply a JSON `attempts` array of completed run metadata in order from 1.
+The tool checks IDs, SHAs and non-overlapping `run_started_at` and `updated_at`
+intervals. The latter is a reported window boundary. Time between windows is
+reported separately. These values do not measure job runtime or billing.
+GitHub responses can carry forward jobs, so their durations are not summed across
+attempts. Input authenticity and acceptance remain NOT_VERIFIED.
+
+The [saved slice](audits/ci-attempts-53186454064.json) for
+[53186454064](https://github.com/TalonSQU/TESSERA/actions/runs/53186454064)
+reports 780 seconds for the first window, 495 for the retry and 68 between
+windows. The reported total is 1343 seconds. The first attempt failed and the retry
+succeeded. The operator observed an API limit in the CI log, which this slice does
+not verify.
+
 `python -B tools/ci_timing.py --run-id ID --attempt N --head-sha SHA` reads a
 GitHub Actions jobs JSON response from stdin. Combine all pages of one attempt
 into `total_count` and `jobs`, retaining the original job fields. Obtain the
