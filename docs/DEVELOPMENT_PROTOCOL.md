@@ -76,6 +76,15 @@ python tools/plan_work.py --tasks <task-snapshot.json> --context <context-map.js
 
 Хеш вычисляется как SHA-256 от `json.dumps(data, ensure_ascii=True, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("ascii")`.
 
+Для подсчёта охвата передай `--scope-contract <scope.json>` и
+`--expected-scope-sha256 <независимо-подтверждённый-хеш>`. Контракт содержит
+`schema_version: 1`, `snapshot` с `id` и `fingerprint`, и `criteria` со списком
+пар `id` и `applicability` (`APPLICABLE` или `NOT_APPLICABLE`). Хеш вычисляется
+тем же способом. Идентификаторы и решения должны совпадать с входом проверки.
+`recorded_coverage` показывает число применимых критериев с PASS_RECORDED и
+общее число применимых критериев. При нулевом знаменателе `ratio` равен null.
+Полнота и независимость самого контракта требуют отдельной проверки.
+
 Для #183 DF03 передай `python tools/self_use_review.py --input review.json`. JSON содержит `register` в формате Evidence Core v1 и `dispositions`, по одной записи на заявленный критерий. Поля записи — `id`, `disposition` (USED, NOT_APPLICABLE, UNAVAILABLE или UNSAFE), `reason`, `fallback` (null для USED, текст для остальных) и `next_step`. Используй CHECK для точного снимка и области. PASS_RECORDED описывает предоставленные свидетельства. Полнота перечня, фактическое исполнение, нативная активация и обязательность требуют независимой проверки. Локальная проверка не устанавливает навыки и не разрешает выполнение.
 ## Привязка маршрута к контрольной точке
 

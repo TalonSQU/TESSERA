@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.21
+
+- Added ignore verification and staging of selected untracked files within checked boundaries.
+
 ## 0.0.20
 
 - Added workspace placement checks and file restoration in disposable fixtures.

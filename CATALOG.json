@@ -65,8 +65,8 @@
     {
       "id": "project-audit",
       "path": "skills/project-audit",
-      "version": "0.0.34",
-      "ref": "refs/tags/project-audit/v0.0.34"
+      "version": "0.0.35",
+      "ref": "refs/tags/project-audit/v0.0.35"
     },
     {
       "id": "project-bootstrap",
@@ -77,8 +77,8 @@
     {
       "id": "project-cleanup",
       "path": "skills/project-cleanup",
-      "version": "0.0.20",
-      "ref": "refs/tags/project-cleanup/v0.0.20"
+      "version": "0.0.21",
+      "ref": "refs/tags/project-cleanup/v0.0.21"
     },
     {
       "id": "real-asset-composer",

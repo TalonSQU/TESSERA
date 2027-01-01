@@ -10,7 +10,7 @@
 
 ### Temporary workspace placement check
 
-For #436, a read-only check validates an unused name under an ignored project directory or a separately approved external root. Existing directories are protected. A Git capture only reports the supplied state. Content recovery of one untracked file is checked in a disposable fixture while retaining the source. Production relocation and recovery remain open.
+For #436, a read-only check validates an unused name under an ignored project directory or a separately approved external root. Existing directories are protected. A Git capture only reports the supplied state. Content recovery of one untracked file is checked in a disposable fixture while retaining the source. Git checks verify ignoring and the boundaries of selected untracked files before reversible staging. Production relocation and recovery remain open.
 
 ### Codex Plugin cache check
 

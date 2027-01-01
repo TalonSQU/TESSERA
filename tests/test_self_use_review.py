@@ -19,6 +19,36 @@ def fixture():
 
 
 class SelfUseTests(unittest.TestCase):
+    def test_scope_contract_detects_omissions_and_reports_recorded_coverage(self):
+        from self_use_review import input_digest, verify_scope
+        data = fixture()
+        scope = dict(schema_version=1, snapshot=dict(id='S1', fingerprint='a' * 64),
+                     criteria=[dict(id='C1', applicability='APPLICABLE')])
+        result = verify_scope(data, scope, input_digest(scope))
+        self.assertEqual(result['recorded_coverage'], dict(recorded=1, applicable=1, ratio=1.0))
+        self.assertEqual(result['scope_authenticity'], 'NOT_VERIFIED')
+        scope['criteria'].append(dict(id='C2', applicability='APPLICABLE'))
+        with self.assertRaisesRegex(core.EvidenceError, 'SELF_USE_SCOPE_COVERAGE'):
+            verify_scope(data, scope, input_digest(scope))
+        scope['criteria'].pop()
+        scope['snapshot']['fingerprint'] = 'b' * 64
+        with self.assertRaisesRegex(core.EvidenceError, 'SELF_USE_SCOPE_SNAPSHOT'):
+            verify_scope(data, scope, input_digest(scope))
+
+    def test_scope_contract_zero_denominator_and_exceptions(self):
+        from self_use_review import input_digest, verify_scope
+        data = fixture()
+        data['dispositions'][0].update(disposition='NOT_APPLICABLE', fallback='No action')
+        scope = dict(schema_version=1, snapshot=dict(id='S1', fingerprint='a' * 64),
+                     criteria=[dict(id='C1', applicability='NOT_APPLICABLE')])
+        self.assertEqual(verify_scope(data, scope, input_digest(scope))['recorded_coverage'],
+                         dict(recorded=0, applicable=0, ratio=None))
+        scope['criteria'][0]['applicability'] = 'APPLICABLE'
+        with self.assertRaisesRegex(core.EvidenceError, 'SELF_USE_SCOPE_DISPOSITION'):
+            verify_scope(data, scope, input_digest(scope))
+        with self.assertRaisesRegex(core.EvidenceError, 'SELF_USE_SCOPE_PIN_MISMATCH'):
+            verify_scope(data, scope, '0' * 64)
+
     def test_artifact_bytes_and_independent_review_pin(self):
         import base64
         import hashlib
@@ -118,6 +148,15 @@ class CliTests(unittest.TestCase):
             cmd += ['--artifact-bundle', str(artifacts), '--expected-review-sha256', input_digest(data)]
             result = subprocess.run(cmd, capture_output=True, text=True)
             self.assertEqual((result.returncode, json.loads(result.stdout)['artifact_integrity']), (0, 'BYTES_MATCH'))
+            scope = dict(schema_version=1, snapshot=dict(id='S1', fingerprint='a' * 64),
+                         criteria=[dict(id='C1', applicability='APPLICABLE')])
+            scope_path = pathlib.Path(tmp) / 'scope.json'
+            scope_path.write_text(json.dumps(scope), encoding='utf-8')
+            scope_cmd = cmd + ['--scope-contract', str(scope_path)]
+            self.assertNotEqual(subprocess.run(scope_cmd, capture_output=True).returncode, 0)
+            result = subprocess.run(scope_cmd + ['--expected-scope-sha256', input_digest(scope)],
+                                    capture_output=True, text=True)
+            self.assertEqual((result.returncode, json.loads(result.stdout)['recorded_coverage']['applicable']), (0, 1))
             artifacts.write_text(json.dumps(dict(schema_version=1, contents=[])), encoding='utf-8')
             self.assertNotEqual(subprocess.run(cmd, capture_output=True).returncode, 0)
 

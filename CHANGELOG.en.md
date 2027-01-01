@@ -1,5 +1,12 @@
 # TESSERA changelog
 
+## 0.3.12
+
+- Added self-use scope coverage and recorded observed skill use.
+- Added a local HTTPS Codex Plugin pilot with cache checks and measurements.
+- Strengthened Git checks and reversible staging of selected files.
+- Added byte verification of Project Audit review artifacts.
+
 ## 0.3.11
 
 - Added byte and pinned-input checks for self-use evidence.
