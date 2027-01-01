@@ -1,5 +1,9 @@
 # TESSERA changelog
 
+## 0.3.15
+
+- Recorded observed use of accepted skills during TESSERA development.
+
 ## 0.3.14
 
 - Added ignore verification and reversible staging of selected untracked files.
