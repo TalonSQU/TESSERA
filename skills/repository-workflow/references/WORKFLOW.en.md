@@ -13,3 +13,17 @@ Short-lived branch per coherent goal; fix failure in the same branch. Isolate wo
 
 ## New project setup
 Plan and inventory first; do not overwrite existing files. Agree on goals, Git, minimal agent rules, README, task register, native verification and versioning. GitHub profile adds PRs, pinned Actions, least privilege, required checks, Rulesets and templates. Use only necessary components; reuse native configuration instead of building a complex platform. Test positive and negative cases in a disposable repository. Security setting changes and network actions require separate authorization.
+## Comparing local and GitHub snapshots
+
+`python scripts/hybrid_snapshot.py --input <snapshot.json>` accepts
+`{schema_version, repository, repository_id, local_first, local_second, remote_first, remote_second}`.
+Local records contain `observed_at` and `report` from Project Audit's
+`git_inspector.py`. Remote records follow the single-scan format of
+`task_snapshot.py` and `github_observation.py`. Both pairs require repeated,
+unchanged observations. The check compares repository identity, time order and
+reported interval overlap, HEAD
+and worktree state. HEAD_DIFFERENT does not establish divergence direction.
+Local remote and branch binding, source authenticity and atomicity remain
+NOT_VERIFIED. Exit 0 means each pair is stable and its reported intervals overlap.
+Local and remote HEAD may differ. Exit 2 means blocked. The command performs no
+writes and grants no integration authority.

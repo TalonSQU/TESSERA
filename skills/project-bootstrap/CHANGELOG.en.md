@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.6
+
+- Added supplied run and test byte checks for handoff.
+
 ## 0.0.5
 
 - Added a disposable CLI test using pinned artifact bytes.
