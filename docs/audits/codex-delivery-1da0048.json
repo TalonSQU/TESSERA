@@ -1,0 +1,57 @@
+{
+  "archive_sha256": "77b32811873ff6aff5e2b52bb86c69ddb764abb4102fa4ac65925447354ba548",
+  "catalog_version": "0.3.15",
+  "codex_sha256": "9d563ee4e0441ff9d59d612013e0460ddf8e5709735c2d9f6b98b7ef8ca4eb42",
+  "codex_version": "codex-cli 0.166.0",
+  "desktop_activation": "NOT_VERIFIED",
+  "median_ms": {
+    "plugin": 130.418,
+    "standalone": 332.633
+  },
+  "network_requests": "NOT_VERIFIED",
+  "observations": [
+    {
+      "milliseconds": {
+        "plugin": 150.336,
+        "standalone": 332.633
+      },
+      "order": [
+        "standalone",
+        "plugin"
+      ],
+      "pair": 1
+    },
+    {
+      "milliseconds": {
+        "plugin": 130.418,
+        "standalone": 349.278
+      },
+      "order": [
+        "plugin",
+        "standalone"
+      ],
+      "pair": 2
+    },
+    {
+      "milliseconds": {
+        "plugin": 118.629,
+        "standalone": 316.237
+      },
+      "order": [
+        "standalone",
+        "plugin"
+      ],
+      "pair": 3
+    }
+  ],
+  "os_isolation": "NOT_VERIFIED",
+  "production_profile": "NOT_USED",
+  "production_up02": "NOT_VERIFIED",
+  "release_attestation": "NOT_VERIFIED",
+  "scope": "LOCAL_FRESH_INSTALL_SHARED_SKILLS",
+  "skill_count": 15,
+  "source_commit": "1da004841888c7f92f0ffe0cf0a3f2c864d38669",
+  "standalone_extra": "TESSERA_ROUTER",
+  "status": "FRESH_BYTES_MATCH",
+  "update_rollback": "NOT_VERIFIED"
+}

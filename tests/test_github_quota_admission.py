@@ -29,6 +29,15 @@ def decisions(*a, **k):
 
 
 class QuotaTests(unittest.TestCase):
+    def test_recorded_tessera_rate_failure_remains_blocked(self):
+        import json
+        root = pathlib.Path(__file__).resolve().parents[1]
+        report = json.loads((root / 'docs/audits/github-quota-53197844762.json').read_bytes())
+        self.assertEqual(report['source']['status'], 403)
+        self.assertEqual(assess(**report['input']), report['result'])
+        self.assertEqual(report['result']['decisions'][0]['decision'], 'WAIT_RATE_RECONCILIATION')
+        self.assertFalse(report['result']['retry_authorized'])
+
     def test_shared_user_classes_single_budget(self):
         self.assertEqual(decisions(queue=[req('a'), req('b','OAUTH_USER'),req('c','APP_USER')]),
                          ['ESTIMATE_FITS','ESTIMATE_FITS','WAIT_BUDGET'])

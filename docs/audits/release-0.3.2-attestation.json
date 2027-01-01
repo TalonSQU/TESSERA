@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "release_tag": "v0.3.2",
+  "tag_object": "932c3da967cc4b96bb81e56e8c27fa9575a935f3",
+  "source_commit": "e7c04b3cbdb7e81ed345b019500f81da247f9077",
+  "asset": "TESSERA-catalog-v0.3.2.zip",
+  "asset_sha256": "a867011a105b2830faac14011ffc305725653ca93e9e172a278505901b21f8b2",
+  "asset_bytes": 2334716,
+  "release_verify": "PASS",
+  "asset_verify": "PASS",
+  "rebuild_reproducibility": "PASS",
+  "rebuilt_matches_download": true,
+  "environment": "WINDOWS_GH_AND_GIT",
+  "limitations": ["Does not verify Desktop activation, profile migration or rollback."]
+}

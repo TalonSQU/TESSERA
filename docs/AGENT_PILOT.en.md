@@ -344,3 +344,9 @@ Raw responses are retained locally. A full audit and adoption decision remain op
 ## Design Direction screenshot measurement
 
 At source `51126401b4966bb02ba2f51327bf7363106f3836`, screenshots of the interactive figures page were compared. The [control and results](audits/visual-diff-5112640/README.en.md) retain hashes and measurements. Original PNGs are kept locally. The control changed 28 pixels and the background variant changed 283447. Design quality and build authenticity are NOT_VERIFIED.
+
+## Repository Workflow: current queue snapshot
+
+At source `861af0bb9448698a7e64eff3aaf317b64c04e2ba`, the planner ran on a manually mapped #164/#165/#183 snapshot. It selected the read-only #183 audit with one write slot held. The [receipt and input](audits/self-use-861af0b/receipt.json) record versions and hashes. Artifact verification returned BYTES_MATCH and PASS_RECORDED for one declared criterion. Scope completeness, source authenticity, client activation and enforcement remain NOT_VERIFIED.
+
+The Codex delivery pilot also used catalog building and cache comparison on all 15 actual skills. [Paired observations](audits/codex-delivery-1da0048.json) cover local CLI installation. Desktop activation and production UP02 remain NOT_VERIFIED.

@@ -251,3 +251,20 @@ the local HTTPS server. In one run marketplace and plugin installation took
 331.753 and 31.551 ms. Each marketplace made two requests. Removal is measured
 separately. This is one loopback observation. Comparison with UP02 and GitHub
 network traffic remain NOT_VERIFIED.
+
+## Paired local installation comparison
+
+`tools/check_codex_delivery_pilot.py` builds and verifies a ZIP from a clean Git snapshot, then prepares a local marketplace from it. Each pair uses fresh temporary directories for the standalone installer from the ZIP and native `codex plugin add`. Order alternates. Timing includes installation processes; byte checks follow measurement. All shared skills are compared. Standalone also installs the router.
+
+The [result](audits/codex-delivery-1da0048.json) for `1da004841888c7f92f0ffe0cf0a3f2c864d38669` and Codex CLI 0.166.0 contains three pairs and matching bytes for 15 skills. Medians describe one Windows machine. Network requests, update, rollback, Desktop and release authenticity remain NOT_VERIFIED. The working profile was not used.
+
+To repeat, pass a clean trusted checkout with `--repo`, the native executable with `--codex`, its independently verified hash with `--codex-sha256`, and an existing private directory with `--workspace`. `--pairs` accepts 3–10. The command does not establish OS isolation.
+
+## Published ZIP verification
+
+On Windows, `gh release verify` and `gh release verify-asset` passed for `v0.3.2`.
+The downloaded ZIP and a reproducible rebuild from
+`e7c04b3cbdb7e81ed345b019500f81da247f9077` shared SHA-256
+`a867011a105b2830faac14011ffc305725653ca93e9e172a278505901b21f8b2`.
+The [receipt](audits/release-0.3.2-attestation.json) records verification of the
+specific file. Profile migration and Desktop activation remain unverified.

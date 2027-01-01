@@ -1,0 +1,1 @@
+{"deferred": {}, "scope": "ADVISORY_SNAPSHOT_NOT_A_LOCK", "selection": [{"action": "START", "id": "183-audit", "stream": "self-use"}], "status": "READY_WORK", "waiting": ["165-timing"], "write_budget": {"after_selection": 1, "held": 1, "max_active": 2}}

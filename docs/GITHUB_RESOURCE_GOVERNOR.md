@@ -43,3 +43,7 @@ GR03 / #176. Только advisory. Переиспользует существ�
 GitHub описывает [типы событий](https://docs.github.com/en/rest/using-the-rest-api/issue-event-types) и [запуски workflows](https://docs.github.com/en/rest/actions/workflow-runs). Попытки CI, время jobs, квоты и приёмку собирают отдельно. Для R7 по-прежнему нужны три сопоставимых принятых цикла. Один интервал не подтверждает пропускную способность или квоту.
 
 Запусти `python tools/plan_repo_resources.py --timeline timeline.json` для переданного JSON-массива. Для существующего планирования используй `--tasks`. Размер JSON ограничен существующим лимитом. Оба режима не обращаются к сети и не разрешают выполнение.
+
+## Наблюдаемый отказ CI TESSERA
+
+[Запуск #456](https://github.com/TalonSQU/TESSERA/actions/runs/53197844762), job 164737889396 сообщил HTTP 403, core remaining 0 и reset 1798839294. [Срез решения](audits/github-quota-53197844762.json) передаёт неизвестную область и незавершённое согласование. `assess` вернул WAIT_RATE_RECONCILIATION. Число запросов в очереди условное, полнота outstanding и идентичность бюджета не подтверждены. Повтор и резервирование не разрешены.

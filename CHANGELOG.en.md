@@ -1,5 +1,13 @@
 # TESSERA changelog
 
+[Русский — оригинал](CHANGELOG.md) | [**English — translation**](CHANGELOG.en.md)
+
+## 0.3.17
+
+- Added a paired local Codex delivery pilot.
+- Verified the published ZIP attestation and matching rebuild.
+- Recorded planner use and verified the self-use receipt.
+
 ## 0.3.16
 
 - Added summaries of CI retry windows.

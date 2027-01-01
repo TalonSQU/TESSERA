@@ -43,3 +43,7 @@ Sources: [GitHub REST limits](https://docs.github.com/en/rest/using-the-rest-api
 GitHub documents [event types](https://docs.github.com/en/rest/using-the-rest-api/issue-event-types) and [workflow runs](https://docs.github.com/en/rest/actions/workflow-runs). Collect run attempts, job times, quota observations and acceptance separately. Three comparable accepted cycles are still required for R7. No throughput or quota conclusion follows from this interval alone.
 
 Run `python tools/plan_repo_resources.py --timeline timeline.json` to measure a supplied JSON array. Use `--tasks` for the existing planning mode. Input is bounded by the existing JSON size limit. Neither mode performs network calls or authorizes execution.
+
+## Observed TESSERA CI failure
+
+[Run #456](https://github.com/TalonSQU/TESSERA/actions/runs/53197844762), job 164737889396 reported HTTP 403, core remaining 0 and reset 1798839294. The [decision snapshot](audits/github-quota-53197844762.json) supplies unknown scope and unresolved reconciliation. `assess` returned WAIT_RATE_RECONCILIATION. The queued request estimate is illustrative. Outstanding completeness and budget identity remain unverified. No retry or reservation was authorized.

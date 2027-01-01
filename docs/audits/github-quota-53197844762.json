@@ -1,0 +1,50 @@
+{
+  "input": {
+    "max_age": 300,
+    "now": 1798837731,
+    "observations": [],
+    "outstanding": [],
+    "outstanding_complete": false,
+    "queue": [
+      {
+        "credential_class": "UNKNOWN",
+        "estimated_requests": 1,
+        "id": "retry-catalog",
+        "resource": "core",
+        "scope_identity": null
+      }
+    ],
+    "unresolved_rate_failure": true
+  },
+  "limitations": [
+    "Scope identity and outstanding requests are unknown. The request estimate is illustrative. No retry or reservation authorized."
+  ],
+  "result": {
+    "decisions": [
+      {
+        "decision": "WAIT_RATE_RECONCILIATION",
+        "estimated_requests": 1,
+        "id": "retry-catalog"
+      }
+    ],
+    "evidence": "CALLER_SUPPLIED_NOT_VERIFIED",
+    "execution_authorized": false,
+    "requires_fresh_observation": true,
+    "reservation_acquired": false,
+    "retry_authorized": false,
+    "runner_budget": "NOT_EVALUATED",
+    "scope_identity": "NOT_VERIFIED",
+    "secondary_limit": "NOT_VERIFIED"
+  },
+  "source": {
+    "classification": "PRIMARY_LIMIT_REPORTED",
+    "head_sha": "bb50f0c34deea957cdb776bb310187d5e618ccdd",
+    "job_id": 164737889396,
+    "limit": 5000,
+    "remaining": 0,
+    "reset": 1798839294,
+    "resource": "core",
+    "run_id": 53197844762,
+    "status": 403
+  }
+}
