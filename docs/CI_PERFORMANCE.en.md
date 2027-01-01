@@ -2,6 +2,26 @@
 
 [Русский — оригинал](CI_PERFORMANCE.md) | **English — translation**
 
+## Summarizing supplied timings
+
+`python -B tools/ci_timing.py --run-id ID --attempt N --head-sha SHA` reads a
+GitHub Actions jobs JSON response from stdin. Combine all pages of one attempt
+into `total_count` and `jobs`, retaining the original job fields. Obtain the
+expected ID, attempt and SHA independently. Incomplete, mixed or unfinished data
+is rejected. Input is limited to 8 MiB and 1000 jobs.
+
+`wall_seconds` spans the first start to the last completion, `job_seconds` sums
+job durations, and `peak_overlap` counts the maximum overlapping intervals.
+Queue time before the first start, billing and workflow dependencies are outside
+the measurement. The summary does not verify API authenticity or CI acceptance.
+
+For [run 53181769266](https://github.com/TalonSQU/TESSERA/actions/runs/53181769266),
+attempt 1, SHA `a31fad349276503a4bf479a8f4f196365c6ef0ce`: 15 jobs,
+769 s elapsed, 5377 job-seconds, peak 11. The longest was history_shard_0 at 733 s.
+The saved response SHA-256 is `21c750699cb4f4aa8da438a7b2e6140194b4c2f80d9a4817c0e91b7312275949`
+and the summary is `0cb1d9435e2c169d39b17d97354f9e52a8dad2907c1ca259c56ed83068e921e5`.
+The raw response is retained locally. One run cannot establish the cause of delay.
+
 ## Windows unit-suite separation
 
 PR #317 measured 721 s for windows_skill_checks, including 436 s for the

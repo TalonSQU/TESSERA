@@ -2,6 +2,8 @@
 
 ## 0.3.13
 
+- Added supplied CI job timing summaries with SHA and attempt checks.
+
 - Added Project Bootstrap handoff byte checks.
 
 - Added comparison of supplied local and GitHub snapshots.
