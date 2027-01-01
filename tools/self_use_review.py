@@ -1,5 +1,8 @@
 """Review declared self-use dispositions using the existing Evidence Core."""
 import argparse
+import base64
+import binascii
+import hashlib
 import json
 from pathlib import Path
 import sys
@@ -8,6 +11,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills/project-aud
 import evidence_core as core
 
 DISPOSITIONS = {"USED", "NOT_APPLICABLE", "UNAVAILABLE", "UNSAFE"}
+MAX_BUNDLE_BYTES = 12 * 1024 * 1024
+MAX_ARTIFACT_BYTES = 1024 * 1024
+MAX_CONTENT_BYTES = 8 * MAX_ARTIFACT_BYTES
+
+
+def input_digest(data):
+    raw = json.dumps(data, ensure_ascii=True, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("ascii")
+    return hashlib.sha256(raw).hexdigest()
 
 
 def review(data):
@@ -36,21 +47,80 @@ def review(data):
                                         else "NOT_VERIFIED")})
     core.require(seen == set(criteria), "SELF_USE_COVERAGE")
     return {"status": "DECLARATIONS_REVIEWED", "snapshot_id": result["snapshot_id"],
+            "review_input_sha256": input_digest(data),
             "register_sha256": result["register_sha256"],
             "criteria": sorted(output, key=lambda x: x["id"]),
             "scope_completeness": "NOT_VERIFIED", "native_activation": "NOT_VERIFIED",
             "enforcement": "NOT_VERIFIED", "source_authenticity": "NOT_VERIFIED"}
 
 
+def verify_artifacts(data, bundle, expected_review_sha256):
+    """Check supplied bytes against a separately pinned review input without executing them."""
+    core.require(isinstance(expected_review_sha256, str) and core.SHA.fullmatch(expected_review_sha256),
+                 "SELF_USE_REVIEW_PIN_INVALID")
+    result = review(data)
+    core.require(result["review_input_sha256"] == expected_review_sha256, "SELF_USE_REVIEW_PIN_MISMATCH")
+    register = core.evaluate(data["register"])
+    criteria = {row["id"]: row for row in register["criteria"]}
+    records = {row["id"]: row for row in data["register"]["evidence"]}
+    expected = set()
+    for row in result["criteria"]:
+        if row["disposition"] != "USED":
+            continue
+        criterion = criteria[row["id"]]
+        core.require(criterion["state"] == "PASS_RECORDED" and criterion["pass"], "SELF_USE_EVIDENCE_INCOMPLETE")
+        core.require(not any(criterion[key] for key in ("fail", "stale", "unbound", "scope_mismatch", "indirect", "not_run")),
+                     "SELF_USE_EVIDENCE_INCOMPLETE")
+        for ident in criterion["pass"]:
+            source = records[ident]["source"]
+            core.require(source.startswith("sha256:") and core.SHA.fullmatch(source[7:]), "SELF_USE_SOURCE_DIGEST_REQUIRED")
+            expected.add(source[7:])
+    core.require(expected, "SELF_USE_EVIDENCE_INCOMPLETE")
+    core.fields(bundle, ("schema_version", "contents"))
+    core.require(type(bundle["schema_version"]) is int and bundle["schema_version"] == 1, "SELF_USE_BUNDLE_VERSION")
+    contents = bundle["contents"]
+    core.require(isinstance(contents, list) and len(contents) <= core.MAX_ROWS, "SELF_USE_BUNDLE_LIMIT")
+    seen, total = set(), 0
+    for row in contents:
+        core.fields(row, ("sha256", "base64"))
+        digest, encoded = row["sha256"], row["base64"]
+        core.require(isinstance(digest, str) and digest in expected and digest not in seen,
+                     "SELF_USE_ARTIFACT_UNEXPECTED")
+        core.require(isinstance(encoded, str) and len(encoded) <= 4 * ((MAX_ARTIFACT_BYTES + 2) // 3),
+                     "SELF_USE_BUNDLE_LIMIT")
+        try:
+            raw = base64.b64decode(encoded, validate=True)
+        except (ValueError, binascii.Error):
+            raise core.EvidenceError("SELF_USE_ARTIFACT_ENCODING") from None
+        total += len(raw)
+        core.require(len(raw) <= MAX_ARTIFACT_BYTES and total <= MAX_CONTENT_BYTES, "SELF_USE_BUNDLE_LIMIT")
+        core.require(base64.b64encode(raw).decode("ascii") == encoded
+                     and hashlib.sha256(raw).hexdigest() == digest, "SELF_USE_ARTIFACT_MISMATCH")
+        seen.add(digest)
+    core.require(seen == expected, "SELF_USE_ARTIFACT_MISSING")
+    return {**result, "artifact_integrity": "BYTES_MATCH", "matched_artifacts": len(seen),
+            "matched_bytes": total, "review_pin": "MATCH"}
+
+
+def read_json(path, limit):
+    with path.open("rb") as stream:
+        raw = stream.read(limit + 1)
+    core.require(len(raw) <= limit, "SELF_USE_SIZE")
+    return json.loads(raw, object_pairs_hook=core.unique_pairs)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, required=True)
+    parser.add_argument("--artifact-bundle", type=Path)
+    parser.add_argument("--expected-review-sha256")
     args = parser.parse_args()
+    if bool(args.artifact_bundle) != bool(args.expected_review_sha256):
+        parser.error("--artifact-bundle and --expected-review-sha256 must be supplied together")
     try:
-        with args.input.open("rb") as stream:
-            raw = stream.read(core.MAX_BYTES + 1)
-        core.require(len(raw) <= core.MAX_BYTES, "SELF_USE_SIZE")
-        result = review(json.loads(raw, object_pairs_hook=core.unique_pairs))
+        data = read_json(args.input, core.MAX_BYTES)
+        result = (verify_artifacts(data, read_json(args.artifact_bundle, MAX_BUNDLE_BYTES), args.expected_review_sha256)
+                  if args.artifact_bundle else review(data))
     except (OSError, ValueError, TypeError, RecursionError) as exc:
         print(str(exc) if isinstance(exc, core.EvidenceError) else "SELF_USE_INPUT_INVALID", file=sys.stderr)
         return 1

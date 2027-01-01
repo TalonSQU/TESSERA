@@ -1,5 +1,9 @@
 # TESSERA changelog
 
+## 0.3.11
+
+- Added byte and pinned-input checks for self-use evidence.
+
 ## 0.3.10
 
 - Added workspace placement checks and a file recovery rehearsal.

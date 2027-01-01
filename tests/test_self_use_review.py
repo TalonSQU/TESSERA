@@ -19,6 +19,51 @@ def fixture():
 
 
 class SelfUseTests(unittest.TestCase):
+    def test_artifact_bytes_and_independent_review_pin(self):
+        import base64
+        import hashlib
+        import json
+        from self_use_review import verify_artifacts
+        data = fixture()
+        raw = b'actual scoped command output'
+        digest = hashlib.sha256(raw).hexdigest()
+        data['register']['evidence'][0]['source'] = 'sha256:' + digest
+        pin = hashlib.sha256(json.dumps(data, ensure_ascii=True, sort_keys=True,
+                            separators=(',', ':'), allow_nan=False).encode('ascii')).hexdigest()
+        bundle = dict(schema_version=1, contents=[dict(sha256=digest, base64=base64.b64encode(raw).decode())])
+        result = verify_artifacts(data, bundle, pin)
+        self.assertEqual(result['artifact_integrity'], 'BYTES_MATCH')
+        self.assertEqual(result['source_authenticity'], 'NOT_VERIFIED')
+        bundle['contents'][0]['base64'] = base64.b64encode(b'tampered').decode()
+        with self.assertRaises(core.EvidenceError):
+            verify_artifacts(data, bundle, pin)
+        bundle['contents'][0]['base64'] = base64.b64encode(raw).decode()
+        bundle['contents'].append(dict(bundle['contents'][0]))
+        with self.assertRaisesRegex(core.EvidenceError, 'SELF_USE_ARTIFACT_UNEXPECTED'):
+            verify_artifacts(data, bundle, pin)
+        bundle['contents'].clear()
+        with self.assertRaisesRegex(core.EvidenceError, 'SELF_USE_ARTIFACT_MISSING'):
+            verify_artifacts(data, bundle, pin)
+        bundle['contents'].append(dict(sha256=digest, base64=base64.b64encode(raw).decode()))
+        data['dispositions'][0]['reason'] = 'changed declaration'
+        with self.assertRaisesRegex(core.EvidenceError, 'SELF_USE_REVIEW_PIN_MISMATCH'):
+            verify_artifacts(data, bundle, pin)
+
+    def test_artifact_check_rejects_mixed_stale_evidence(self):
+        import base64
+        import hashlib
+        from self_use_review import input_digest, verify_artifacts
+        data = fixture()
+        raw = b'current output'
+        digest = hashlib.sha256(raw).hexdigest()
+        current = data['register']['evidence'][0]
+        current['source'] = 'sha256:' + digest
+        data['register']['evidence'].append(dict(current, id='old', fingerprint='b' * 64))
+        data['register']['criteria'][0]['evidence_ids'].append('old')
+        bundle = dict(schema_version=1, contents=[dict(sha256=digest, base64=base64.b64encode(raw).decode())])
+        with self.assertRaisesRegex(core.EvidenceError, 'SELF_USE_EVIDENCE_INCOMPLETE'):
+            verify_artifacts(data, bundle, input_digest(data))
+
     def test_recorded_use_is_limited(self):
         r = review(fixture())
         self.assertEqual(r["criteria"][0]["use_evidence"], "PASS_RECORDED")
@@ -51,6 +96,31 @@ class SelfUseTests(unittest.TestCase):
 
 
 class CliTests(unittest.TestCase):
+    def test_artifact_cli_requires_both_options_and_checks_bytes(self):
+        import base64
+        import hashlib
+        import json
+        import subprocess
+        import tempfile
+        from self_use_review import input_digest
+        tool = pathlib.Path(__file__).resolve().parents[1] / 'tools/self_use_review.py'
+        raw = b'fixture output'
+        digest = hashlib.sha256(raw).hexdigest()
+        data = fixture()
+        data['register']['evidence'][0]['source'] = 'sha256:' + digest
+        bundle = dict(schema_version=1, contents=[dict(sha256=digest, base64=base64.b64encode(raw).decode())])
+        with tempfile.TemporaryDirectory() as tmp:
+            inp, artifacts = pathlib.Path(tmp) / 'input.json', pathlib.Path(tmp) / 'bundle.json'
+            inp.write_text(json.dumps(data), encoding='utf-8')
+            artifacts.write_text(json.dumps(bundle), encoding='utf-8')
+            cmd = [sys.executable, '-B', str(tool), '--input', str(inp)]
+            self.assertNotEqual(subprocess.run(cmd + ['--artifact-bundle', str(artifacts)], capture_output=True).returncode, 0)
+            cmd += ['--artifact-bundle', str(artifacts), '--expected-review-sha256', input_digest(data)]
+            result = subprocess.run(cmd, capture_output=True, text=True)
+            self.assertEqual((result.returncode, json.loads(result.stdout)['artifact_integrity']), (0, 'BYTES_MATCH'))
+            artifacts.write_text(json.dumps(dict(schema_version=1, contents=[])), encoding='utf-8')
+            self.assertNotEqual(subprocess.run(cmd, capture_output=True).returncode, 0)
+
     def test_cli_inputs_and_exit_codes(self):
         import json
         import subprocess
