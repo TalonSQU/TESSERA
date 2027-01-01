@@ -30,6 +30,44 @@ class WorkspaceTargetTests(unittest.TestCase):
         self.assertEqual(target, self.local / 'review-1')
         self.assertFalse(target.exists())
 
+    @unittest.skipUnless(shutil.which('git'), 'Git unavailable')
+    def test_fake_nested_git_marker_does_not_authorize_overlap(self):
+        env = {k: v for k, v in os.environ.items() if not k.upper().startswith('GIT_')}
+        env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM='1')
+        subprocess.run(['git', 'init', '-q', str(self.base)], env=env, check=True, capture_output=True)
+        (self.project / '.git').mkdir()
+        with self.assertRaises(ValueError):
+            workspace.inspect_target(self.project, 'new')
+
+    @unittest.skipUnless(shutil.which('git'), 'Git unavailable')
+    def test_git_ignore_check_requires_ignored_untracked_directory(self):
+        config = self.base / 'empty-config'
+        config.write_bytes(b'')
+        env = {k: v for k, v in os.environ.items() if not k.upper().startswith('GIT_')}
+        env.update(GIT_CONFIG_GLOBAL=str(config), GIT_CONFIG_NOSYSTEM='1', GIT_TERMINAL_PROMPT='0')
+        subprocess.run(['git', 'init', '-q', str(self.project)], env=env, check=True, capture_output=True)
+        with self.assertRaisesRegex(ValueError, 'WORKSPACE_NOT_IGNORED'):
+            workspace.verify_ignored(self.project, '.tessera-local')
+        (self.project / '.gitignore').write_text('.tessera-local/\n', encoding='utf-8')
+        self.assertEqual(workspace.verify_ignored(self.project, '.tessera-local'), 'VERIFIED_IGNORED')
+        cli = subprocess.run([sys.executable, '-B', workspace.__file__, '--project', str(self.project),
+                              '--name', 'new', '--verify-ignore'], capture_output=True, text=True)
+        self.assertEqual((cli.returncode, json.loads(cli.stdout)['ignore_status']), (0, 'VERIFIED_IGNORED'))
+        (self.local / 'keep.txt').write_bytes(b'preserve')
+        subprocess.run(['git', '-C', str(self.project), 'add', '-f', '.tessera-local/keep.txt'],
+                       env=env, check=True, capture_output=True)
+        with self.assertRaisesRegex(ValueError, 'WORKSPACE_TRACKED_CONTENT'):
+            workspace.verify_ignored(self.project, '.tessera-local')
+        self.assertEqual((self.local / 'keep.txt').read_bytes(), b'preserve')
+
+    def test_git_ignore_check_refuses_unverified_root_and_missing_git(self):
+        with self.assertRaisesRegex(ValueError, 'WORKSPACE_GIT_ROOT_UNVERIFIED'):
+            workspace.verify_ignored(self.project, '.tessera-local')
+        (self.project / '.git').mkdir()
+        with mock.patch.object(workspace.subprocess, 'run', side_effect=FileNotFoundError):
+            with self.assertRaisesRegex(ValueError, 'WORKSPACE_GIT_CHECK_FAILED'):
+                workspace.verify_ignored(self.project, '.tessera-local')
+
     def test_traversal_and_device_names_are_refused(self):
         for name in ('../outside', '/absolute', 'a/b', 'CON', 'NUL.txt', 'trailing.', ''):
             with self.subTest(name=name), self.assertRaises(ValueError):
@@ -95,6 +133,37 @@ class WorkspaceTargetTests(unittest.TestCase):
         (self.base / '.git').mkdir()
         with self.assertRaisesRegex(ValueError, 'WORKSPACE_PARENT_REPOSITORY'):
             workspace.inspect_target(self.project, 'new')
+
+    @unittest.skipUnless(shutil.which('git'), 'Git unavailable')
+    def test_explicit_project_with_own_git_root_can_be_nested(self):
+        env = {k: v for k, v in os.environ.items() if not k.upper().startswith('GIT_')}
+        env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM='1')
+        for root in (self.base, self.project):
+            subprocess.run(['git', 'init', '-q', str(root)], env=env, check=True, capture_output=True)
+        self.assertEqual(workspace.inspect_target(self.project, 'new'), self.local / 'new')
+        (self.base / 'SingletonLock').write_bytes(b'preserve')
+        with self.assertRaisesRegex(ValueError, 'BROWSER_PROFILE_PROTECTED'):
+            workspace.inspect_target(self.project, 'new')
+
+    @unittest.skipUnless(shutil.which('git'), 'Git unavailable')
+    def test_real_nested_worktree_can_verify_its_own_ignore(self):
+        config = self.base / 'empty-config'
+        config.write_bytes(b'')
+        env = {k: v for k, v in os.environ.items() if not k.upper().startswith('GIT_')}
+        env.update(GIT_CONFIG_GLOBAL=str(config), GIT_CONFIG_NOSYSTEM='1', GIT_TERMINAL_PROMPT='0')
+        def git(*args):
+            return subprocess.run(['git', *map(str, args)], env=env, check=True, capture_output=True)
+        git('init', '-q', self.project)
+        (self.project / '.gitignore').write_text('.tessera-local/\n', encoding='utf-8')
+        git('-C', self.project, 'add', '.gitignore')
+        git('-C', self.project, '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid',
+            'commit', '-q', '-m', 'fixture')
+        nested = self.local / 'nested'
+        git('-C', self.project, 'worktree', 'add', '-q', '--detach', nested, 'HEAD')
+        (nested / '.tessera-local').mkdir()
+        self.assertEqual(workspace.inspect_target(nested, 'new'), nested / '.tessera-local' / 'new')
+        self.assertEqual(workspace.verify_ignored(nested, '.tessera-local'), 'VERIFIED_IGNORED')
+        self.assertTrue((nested / '.git').is_file())
 
     def test_explicit_git_status_is_only_a_report(self):
         self.assertEqual(workspace.reported_git_status(b''), 'CLEAN_REPORTED')

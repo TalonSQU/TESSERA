@@ -2,7 +2,7 @@
 
 [Русский — оригинал](README.md) | **English — translation**
 
-**Source version: [0.0.20](VERSION).** Usage boundaries: metadata inventory and REVIEW plan only; actual deletion and movement unsupported. Use an exact verified pin; new version requires CI and annotated tag.
+**Source version: [0.0.21](VERSION).** Metadata inventory, REVIEW planning and explicit reversible single-file staging in an authorized test environment are available. Permanent deletion is unsupported and production acceptance remains open. Use an exact verified pin; a new version requires CI and an annotated tag.
 
 Historical version 0.0.4 included: PC01/PC02 and bounded fixture-only PC03 stage/restore; 0.0.1 accepted by independent tag. A standalone skill for local and GitHub hygiene, storage measurement and growth prevention. Install the entire directory; see [SKILL](references/SKILL.en.md). No paid APIs or external packages required.
 

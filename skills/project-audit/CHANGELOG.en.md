@@ -1,5 +1,9 @@
 # Project Audit changelog
 
+## 0.0.35
+
+- Added verification of supplied review artifact bytes.
+
 ## 0.0.34
 
 - Added command checks in a clean checkout of an exact commit.

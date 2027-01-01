@@ -102,6 +102,42 @@ def verify_artifacts(data, bundle, expected_review_sha256):
             "matched_bytes": total, "review_pin": "MATCH"}
 
 
+def verify_scope(data, scope, expected_scope_sha256):
+    """Measure recorded use against an explicitly supplied, separately pinned scope."""
+    core.require(isinstance(expected_scope_sha256, str) and core.SHA.fullmatch(expected_scope_sha256),
+                 "SELF_USE_SCOPE_PIN_INVALID")
+    core.fields(scope, ("schema_version", "snapshot", "criteria"))
+    core.require(type(scope["schema_version"]) is int and scope["schema_version"] == 1, "SELF_USE_SCOPE_VERSION")
+    core.require(input_digest(scope) == expected_scope_sha256, "SELF_USE_SCOPE_PIN_MISMATCH")
+    core.fields(scope["snapshot"], ("id", "fingerprint"))
+    result = review(data)
+    snapshot = data["register"]["snapshot"]
+    core.require(scope["snapshot"] == {k: snapshot[k] for k in ("id", "fingerprint")}
+                 and snapshot["fingerprint"] is not None, "SELF_USE_SCOPE_SNAPSHOT")
+    declared = {row["id"]: row for row in result["criteria"]}
+    rows = scope["criteria"]
+    core.require(isinstance(rows, list) and 0 < len(rows) <= core.MAX_ROWS, "SELF_USE_SCOPE_LIMIT")
+    seen, applicable, recorded = set(), 0, 0
+    for row in rows:
+        core.fields(row, ("id", "applicability"))
+        ident = core.ident(row["id"])
+        core.require(ident in declared and ident not in seen, "SELF_USE_SCOPE_COVERAGE")
+        seen.add(ident)
+        applicability = row["applicability"]
+        core.require(applicability in ("APPLICABLE", "NOT_APPLICABLE"), "SELF_USE_SCOPE_APPLICABILITY")
+        is_applicable = applicability == "APPLICABLE"
+        core.require(is_applicable == (declared[ident]["disposition"] != "NOT_APPLICABLE"),
+                     "SELF_USE_SCOPE_DISPOSITION")
+        if is_applicable:
+            applicable += 1
+            recorded += declared[ident]["use_evidence"] == "PASS_RECORDED"
+    core.require(seen == set(declared), "SELF_USE_SCOPE_COVERAGE")
+    return {"scope_pin": "MATCH", "scope_authenticity": "NOT_VERIFIED",
+            "scope_completeness": "NOT_VERIFIED", "recorded_coverage": {
+                "recorded": recorded, "applicable": applicable,
+                "ratio": recorded / applicable if applicable else None}}
+
+
 def read_json(path, limit):
     with path.open("rb") as stream:
         raw = stream.read(limit + 1)
@@ -114,13 +150,19 @@ def main():
     parser.add_argument("--input", type=Path, required=True)
     parser.add_argument("--artifact-bundle", type=Path)
     parser.add_argument("--expected-review-sha256")
+    parser.add_argument("--scope-contract", type=Path)
+    parser.add_argument("--expected-scope-sha256")
     args = parser.parse_args()
     if bool(args.artifact_bundle) != bool(args.expected_review_sha256):
         parser.error("--artifact-bundle and --expected-review-sha256 must be supplied together")
+    if bool(args.scope_contract) != bool(args.expected_scope_sha256):
+        parser.error("--scope-contract and --expected-scope-sha256 must be supplied together")
     try:
         data = read_json(args.input, core.MAX_BYTES)
         result = (verify_artifacts(data, read_json(args.artifact_bundle, MAX_BUNDLE_BYTES), args.expected_review_sha256)
                   if args.artifact_bundle else review(data))
+        if args.scope_contract:
+            result.update(verify_scope(data, read_json(args.scope_contract, core.MAX_BYTES), args.expected_scope_sha256))
     except (OSError, ValueError, TypeError, RecursionError) as exc:
         print(str(exc) if isinstance(exc, core.EvidenceError) else "SELF_USE_INPUT_INVALID", file=sys.stderr)
         return 1

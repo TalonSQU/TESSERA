@@ -36,6 +36,39 @@ def fixture():
 
 
 class ByteVerificationTests(unittest.TestCase):
+    def test_supplied_review_evidence_must_match_each_declared_digest(self):
+        data = fixture()
+        data['review_evidence'] = []
+        for row in data['ledger']['reviews']:
+            raw = ('review for ' + row['path']).encode()
+            row['evidence_sha256'] = hashlib.sha256(raw).hexdigest()
+            data['review_evidence'].append({'path': row['path'], 'base64': base64.b64encode(raw).decode()})
+        result = verifier.verify(data)
+        self.assertEqual(result['status'], 'BYTES_AND_EVIDENCE_MATCH')
+        self.assertEqual(result['matched_evidence_files'], 2)
+        self.assertEqual(result['review_execution'], 'NOT_VERIFIED')
+        self.assertNotIn('private.py', json.dumps(result))
+        data['review_evidence'].pop()
+        self.assertEqual(verifier.verify(data)['status'], 'MISSING_EVIDENCE_BYTES')
+        data['review_evidence'][0]['base64'] = base64.b64encode(b'tampered').decode()
+        with self.assertRaisesRegex(ledger.LedgerError, 'EVIDENCE_MISMATCH'):
+            verifier.verify(data)
+
+    def test_evidence_rejects_duplicate_foreign_and_oversized_records(self):
+        for mutation in ('duplicate', 'foreign', 'encoding', 'limit'):
+            data = fixture()
+            raw = b'review'
+            data['ledger']['reviews'][0]['evidence_sha256'] = hashlib.sha256(raw).hexdigest()
+            row = {'path': 'private.py', 'base64': base64.b64encode(raw).decode()}
+            data['review_evidence'] = [row]
+            if mutation == 'duplicate': data['review_evidence'].append(row)
+            elif mutation == 'foreign': row['path'] = '../other'
+            elif mutation == 'encoding': row['base64'] = '%%%'
+            else: row['base64'] = 'A' * (4 * ((verifier.MAX_FILE_BYTES + 2) // 3) + 1)
+            with self.subTest(mutation=mutation), self.assertRaises(ledger.LedgerError):
+                verifier.verify(data)
+
+
     def test_match_is_limited_and_redacted(self):
         data = fixture()
         result = verifier.verify(data)

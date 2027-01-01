@@ -77,6 +77,15 @@ and completeness require independent evidence.
 
 Compute SHA-256 over `json.dumps(data, ensure_ascii=True, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("ascii")`.
 
+To measure coverage, pass `--scope-contract <scope.json>` and
+`--expected-scope-sha256 <independently-confirmed-hash>`. The contract contains
+`schema_version: 1`, a `snapshot` with `id` and `fingerprint`, and `criteria`
+with `id` and `applicability` (`APPLICABLE` or `NOT_APPLICABLE`). Hash it by the
+same method. IDs and applicability decisions must match the review input.
+`recorded_coverage` reports applicable criteria with PASS_RECORDED and the total
+applicable count. `ratio` is null when the denominator is zero. Completeness and
+independence of the scope contract require separate verification.
+
 For #183 DF03, supply `python tools/self_use_review.py --input review.json`. The JSON contains `register` in the existing Evidence Core v1 format and `dispositions`, one per declared criterion. Each row has `id`, `disposition` (USED, NOT_APPLICABLE, UNAVAILABLE or UNSAFE), `reason`, `fallback` (null for USED, text otherwise) and `next_step`. Use existing CHECK evidence bound to the exact snapshot and scope. PASS_RECORDED describes supplied evidence only. Enumerating all applicable components and proving actual execution, native activation and enforcement require independent verification. This local review does not install skills or authorize execution.
 ## Bind the read route to the checkpoint
 
