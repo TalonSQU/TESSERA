@@ -227,3 +227,20 @@ Shared preparation separately reports gh api invocations by the resolver and sou
 ## Repository Workflow link review
 
 At exact main `74cbc4275e5b71a3b3e3bbbc27185e2d7d7bb0cb`, a read-only GitHub tree comparison checked inline relative Markdown link paths in 31 Repository Workflow Markdown files. No missing paths were found. Fenced code blocks, URL fragments, external links and reference-style links were outside the check. This does not establish semantic correctness, translation quality, live URL availability or complete audit coverage.
+
+## Observed use during TESSERA development
+
+Source commit `0ddb067d9cf0c25f3b18efcda129305e9f984b67`
+
+Target commit `677b640afc8600e4e6fd1fecd687f78620cac3ec`
+
+Accepted sources from the specified commit checked the worktree, scope and size of Project Cleanup. The input was the exact target commit. Two worktree captures were compared against the expected branch and HEAD. The Git inspector observed a clean worktree and stable observations. Both independent inventories counted 53 files and 358900 logical bytes. Deletion was not authorized.
+
+| Skill | Script | Git blob | SHA-256 of raw output |
+| --- | --- | --- | --- |
+| repository-workflow 0.0.27 | `worktree_inventory.py` | `e35bba767b11ba27f7ee3275f2ef19666cd399f6` | `dd40568caaa63f45688c2e12e6b3710c1eab2d9c684fef1d32e68b11cecf8827` |
+| project-audit 0.0.34 | `git_inspector.py` | `d8fb36a28752ba14689b7e157ce71164357f13b3` | `63930e4662f66e8d5435cdb8ebe1b0fc042c5a96b9603ca81dd3d8c800db756f` |
+| project-audit 0.0.34 | `inventory.py` | `334ae55d6866bd5d55bc86397aa53289c4b30d1f` | `c73330818a015c6512b4dba51fa0ce45f16cfed6a6753adb9ec76159d705e7fb` |
+| project-cleanup 0.0.20 | `inventory.py` | `2059692d550fd4b380cae3e8fe24540bf5c9ffe0` | `ac5db23158598f4658aabda0675b3f8c4fe0b4f13c3e767a2186a1fbd5776ea4` |
+
+Results were OBSERVED / SCOPED_COMPLETE. The target commit is a local development snapshot retained on a separate branch. Raw outputs with private paths and metadata are retained locally. Their hashes allow comparison when the files are provided. Snapshots are non-atomic and source authenticity and client activation remain unverified. Next is independent review and a separate client trial under #183.

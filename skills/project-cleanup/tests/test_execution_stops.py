@@ -3,7 +3,10 @@ import contextlib
 import errno
 import io
 import json
+import os
 from pathlib import Path
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -23,10 +26,15 @@ class ExecutionStopTests(unittest.TestCase):
         self.assertEqual(executor.failure_kind(OSError(errno.EXDEV, "private")), "FILESYSTEM_OPERATION_UNSUPPORTED")
         self.assertIsNone(executor.failure_kind(executor.ExecutionError("OBJECT_CHANGED")))
 
+    @unittest.skipUnless(shutil.which('git'), 'Git unavailable')
     def test_stage_denial_preserves_source_without_retry(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder) / "project"
-            (root / ".git").mkdir(parents=True)
+            root.mkdir()
+            env = {k: v for k, v in os.environ.items() if not k.upper().startswith('GIT_')}
+            env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM='1', GIT_TERMINAL_PROMPT='0')
+            subprocess.run(['git', '-C', str(root), 'init', '-q'], env=env, check=True, capture_output=True)
+            (root / '.git' / 'info' / 'exclude').write_text('build/\n', encoding='utf-8')
             target = root / "build" / "cache.tmp"
             target.parent.mkdir()
             target.write_bytes(b"keep")

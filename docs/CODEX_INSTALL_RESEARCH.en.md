@@ -222,3 +222,32 @@ Exit 0 means a match, 2 means differences, and 1 means invalid input. The check 
 On Windows, a local ZIP for revision `e4819d3550100efcbdb0a51ec80bbed316004406` with SHA-256 `2f560e151484f3cc258a4d100b2a42e631fa51013f5d59685dbc510b9087562a` was reproducibly built from Git blobs. A synthetic copy of the complete plugin returned MATCH and an added control file returned DIFFERENT. This run did not verify ZIP provenance or a real Codex cache.
 
 A separate Ubuntu build in WSL for the same commit produced the identical SHA-256 and size of 2,352,803 bytes. Reproducibility passed. Attestation was not performed.
+
+### Local HTTPS Git marketplace
+
+`tools/check_codex_https_marketplace.py` creates a synthetic Git marketplace on
+loopback with a temporary test CA. Supply absolute paths to trusted native
+Codex and OpenSSL executables and an existing private workspace. Git is required
+on PATH.
+
+~~~powershell
+python -B tools/check_codex_https_marketplace.py --codex $codex --openssl $openssl --workspace $workspace
+~~~
+
+The check pins two Git commits, compares the full plugin cache against Git
+blobs and tests restoration of the first version. The client must reject a
+direct pin change, so the test removes and re-adds the marketplace registration.
+This is a synthetic CLI route with a temporary CODEX_HOME. GitHub HTTPS,
+release attestation, OS isolation and Codex Desktop remain NOT_VERIFIED.
+
+Windows Codex CLI 0.180.0-alpha.5.1 with SHA-256
+`fec77e622ad6f7f56da64dfc0cfc52adc0b5e2d86fe05c70460c2ec1c3d2c330`
+matched both versions and the rollback. The client diagnostic confirmed the
+pin-change refusal. The check rejects unrelated CLI errors.
+
+The pilot measures each command with a monotonic clock and counts requests to
+the local HTTPS server. In one run marketplace and plugin installation took
+323.395 and 29.566 ms, update took 339.839 and 31.263 ms, and rollback took
+331.753 and 31.551 ms. Each marketplace made two requests. Removal is measured
+separately. This is one loopback observation. Comparison with UP02 and GitHub
+network traffic remain NOT_VERIFIED.

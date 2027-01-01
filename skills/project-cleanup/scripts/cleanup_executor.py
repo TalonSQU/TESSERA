@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 import re
 import stat
+import subprocess
 import sys
 import uuid
 
@@ -159,6 +160,39 @@ def atomic_manifest(operation_dir, data):
     os.replace(temp, target)
 
 
+def verify_git_untracked(root, relative):
+    from workspace_target import git_read_context
+    try:
+        command, env = git_read_context(root, user_excludes=True)
+        command.insert(1, '--literal-pathspecs')
+        result = subprocess.run(command + ['ls-files', '--others', '--exclude-standard', '-z', '--', relative],
+                                env=env, capture_output=True, timeout=10)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        raise ExecutionError('UNTRACKED_GIT_CHECK_FAILED') from None
+    require(result.returncode == 0 and result.stdout == relative.encode('utf-8') + b'\0',
+            'UNTRACKED_NOT_VERIFIED')
+
+
+def verify_git_ignored(root, relative):
+    from workspace_target import git_read_context
+    try:
+        command, env = git_read_context(root, user_excludes=True)
+        result = subprocess.run(command + ['check-ignore', '--stdin', '-z'],
+                                input=relative.encode('utf-8') + b'\0', env=env,
+                                capture_output=True, timeout=10)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        raise ExecutionError('IGNORED_GIT_CHECK_FAILED') from None
+    require(result.returncode == 0 and result.stdout == relative.encode('utf-8') + b'\0',
+            'IGNORED_NOT_VERIFIED')
+
+
+def verify_source_state(root, relative, state):
+    if state == 'UNTRACKED':
+        verify_git_untracked(root, relative)
+    else:
+        verify_git_ignored(root, relative)
+
+
 def load_manifest(root, operation_id):
     require(OPERATION_ID.fullmatch(operation_id) is not None, "OPERATION_ID_INVALID")
     op = root / STORE / operation_id
@@ -219,8 +253,14 @@ def stage(root, plan_path, relative_path, confirmation):
                if item.get("relative_path") == "/".join(parts)]
     require(len(matches) == 1 and isinstance(matches[0].get("identity"), dict), "PLAN_TARGET_MISSING")
     entry = matches[0]
-    require(entry.get("category") != "protected_hint", "PATH_PROTECTED")
+    require(entry.get("category") == review_category(parts, canonical)
+            and entry.get("category", "").startswith("review_"), "PATH_PROTECTED")
+    source_state = entry.get("source_state", "IGNORED")
+    require(source_state in ("IGNORED", "UNTRACKED"), "PLAN_SOURCE_INVALID")
+    if source_state == "UNTRACKED":
+        require(report.get("untracked_review_enabled") is True, "UNTRACKED_REVIEW_REQUIRED")
     target, info, parents = root_and_parents(root, parts)
+    verify_source_state(root, relative_path, source_state)
     expected = entry["identity"]
     require(same_planned_identity(info, expected), "OBJECT_CHANGED")
     digest, _ = hash_open_file(target, expected)
@@ -255,6 +295,7 @@ def stage(root, plan_path, relative_path, confirmation):
         actual_digest, _ = hash_open_file(payload, allowed_links=(2,))
         require(actual_digest == digest, "STAGED_CONTENT_CHANGED")
         require(tuple(map(identity, root_marker(root))) == marker, "ROOT_CHANGED")
+        verify_source_state(root, relative_path, source_state)
         target.unlink()
         moved = payload.lstat()
         require(moved.st_nlink == 1 and same_moved_object(moved, expected), "STAGED_OBJECT_CHANGED")
