@@ -63,6 +63,20 @@ The map only associates existing streams with additional documents. Locate the c
 
 ## Self-use evidence review
 
+For a separate byte check, pass `--artifact-bundle <bundle.json>` and
+`--expected-review-sha256 <independently-confirmed-hash>` together. The normal
+result includes `review_input_sha256` of the canonical JSON input, including
+applicability decisions. Obtain the expected hash from a trusted independent
+source before verification. For each PASS under USED, set `source` to
+`sha256:<digest>`. The bundle is
+`{"schema_version":1,"contents":[{"sha256":"<digest>","base64":"<bytes>"}]}`.
+Each artifact is limited to 1 MiB and the total to 8 MiB. Missing, extra or
+duplicate artifacts, mismatched hashes and stale references under USED block verification.
+Matching bytes bind them to the pinned input. Provenance, execution, activation
+and completeness require independent evidence.
+
+Compute SHA-256 over `json.dumps(data, ensure_ascii=True, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("ascii")`.
+
 For #183 DF03, supply `python tools/self_use_review.py --input review.json`. The JSON contains `register` in the existing Evidence Core v1 format and `dispositions`, one per declared criterion. Each row has `id`, `disposition` (USED, NOT_APPLICABLE, UNAVAILABLE or UNSAFE), `reason`, `fallback` (null for USED, text otherwise) and `next_step`. Use existing CHECK evidence bound to the exact snapshot and scope. PASS_RECORDED describes supplied evidence only. Enumerating all applicable components and proving actual execution, native activation and enforcement require independent verification. This local review does not install skills or authorize execution.
 ## Bind the read route to the checkpoint
 
