@@ -222,3 +222,20 @@ Exit 0 means a match, 2 means differences, and 1 means invalid input. The check 
 On Windows, a local ZIP for revision `e4819d3550100efcbdb0a51ec80bbed316004406` with SHA-256 `2f560e151484f3cc258a4d100b2a42e631fa51013f5d59685dbc510b9087562a` was reproducibly built from Git blobs. A synthetic copy of the complete plugin returned MATCH and an added control file returned DIFFERENT. This run did not verify ZIP provenance or a real Codex cache.
 
 A separate Ubuntu build in WSL for the same commit produced the identical SHA-256 and size of 2,352,803 bytes. Reproducibility passed. Attestation was not performed.
+
+### Local HTTPS Git marketplace
+
+`tools/check_codex_https_marketplace.py` creates a synthetic Git marketplace on
+loopback with a temporary test CA. Supply absolute paths to trusted native
+Codex and OpenSSL executables and an existing private workspace. Git is required
+on PATH.
+
+~~~powershell
+python -B tools/check_codex_https_marketplace.py --codex $codex --openssl $openssl --workspace $workspace
+~~~
+
+The check pins two Git commits, compares the full plugin cache against Git
+blobs and tests restoration of the first version. The client must reject a
+direct pin change, so the test removes and re-adds the marketplace registration.
+This is a synthetic CLI route with a temporary CODEX_HOME. GitHub HTTPS,
+release attestation, OS isolation and Codex Desktop remain NOT_VERIFIED.

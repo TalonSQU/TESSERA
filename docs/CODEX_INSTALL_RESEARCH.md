@@ -235,3 +235,19 @@ python -B tools/build_codex_plugin_pilot.py --archive $archive --version $versio
 На Windows локальный ZIP ревизии `e4819d3550100efcbdb0a51ec80bbed316004406` с SHA-256 `2f560e151484f3cc258a4d100b2a42e631fa51013f5d59685dbc510b9087562a` воспроизводимо собран из Git blobs. Синтетическая копия полного плагина дала MATCH, добавленный контрольный файл дал DIFFERENT. Происхождение ZIP и реальный кеш Codex этим запуском не подтверждены.
 
 Отдельная сборка Ubuntu в WSL для того же коммита дала идентичный SHA-256 и размер 2 352 803 байта. Проверка воспроизводимости PASS, аттестация не выполнялась.
+
+### Локальный HTTPS Git marketplace
+
+`tools/check_codex_https_marketplace.py` создаёт синтетический Git marketplace
+на loopback с временным тестовым CA. Передай абсолютные пути доверенных
+нативного Codex, OpenSSL и существующей приватной рабочей папки. Нужен Git в PATH.
+
+~~~powershell
+python -B tools/check_codex_https_marketplace.py --codex $codex --openssl $openssl --workspace $workspace
+~~~
+
+Проверка закрепляет два Git-коммита, сравнивает полный кеш плагина с Git blobs и
+проверяет возврат первой версии. Прямая смена pin должна быть отклонена
+клиентом, поэтому тест удаляет регистрацию marketplace и добавляет её заново.
+Это синтетический маршрут CLI с временным CODEX_HOME. GitHub HTTPS, подпись
+выпуска, изоляция ОС и Codex Desktop остаются NOT_VERIFIED.
