@@ -10,4 +10,7 @@
 6. Before the pilot, agree quality thresholds, tolerable error, comparable groups/conditions, representative tasks, duration, ownership and GO/NO-GO/INCONCLUSIVE criteria. Measure end-to-end time, demand, realized cash effects and costs, then recalculate. Use Evidence Core/Skill Lift for relevant checks, not as substitutes for business measurements.
 7. Deliver a concise business case: baseline, causal mechanism, sources, cash and noncash outcomes, scenarios, risks, break-even conditions, pilot and recommendation. Do not promise payback, infer causation from one comparison or transmit confidential data to external services without authority. For TESSERA self-use, rely on measurable process inputs; financial effects without price/realization remain unknown.
 
+Use the [pilot results check](PILOT.en.md) for supplied paired measurements.
+
+
 Explicit invocation: $customer-value-assessment. The algorithm is not an accounting opinion or investment authorization; no model execution, financial operations or network requests. Native activation and customer acceptance are separate.

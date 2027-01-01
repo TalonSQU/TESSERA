@@ -1,0 +1,1 @@
+{"baseline_revision": "3b4372505668b75419286228774fa59e77df797b", "candidate_revision": "3b4372505668b75419286228774fa59e77df797b", "environment": "windows-python314", "max_error_rate": [0, 1], "max_median_time_ratio": [2, 1], "minimum_pairs": 5, "minimum_successful_pairs": 5, "workload": "unknown-cashflow-v1"}
