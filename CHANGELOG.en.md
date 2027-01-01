@@ -1,5 +1,9 @@
 # TESSERA changelog
 
+## 0.3.8
+
+- Added a hosted Codex discovery pilot for four pinned skills.
+
 ## 0.3.7
 
 - Added narrow Chromium checks for static site elements.

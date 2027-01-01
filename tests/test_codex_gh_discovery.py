@@ -229,7 +229,10 @@ class HostedDiscoveryTests(unittest.TestCase):
     def test_workflow_is_manual_hosted_and_read_only(self):
         workflow = (pathlib.Path(__file__).resolve().parents[1] / ".github" / "workflows" /
                     "codex-gh-discovery-pilot.yml").read_text(encoding="utf-8")
-        self.assertIn("\non:\n  workflow_dispatch:\n\npermissions:\n  contents: read\n", workflow)
+        self.assertIn("\non:\n  workflow_dispatch:\n    inputs:\n", workflow)
+        self.assertIn("\npermissions:\n  contents: read\n", workflow)
+        self.assertIn("type: boolean\n        default: false", workflow)
+        self.assertIn("TESSERA_FOUR_SKILLS: ${{ inputs.four_skills }}", workflow)
         self.assertNotRegex(workflow, r"(?m)^\s+(?:push|pull_request|pull_request_target):")
         self.assertNotIn("write", workflow)
         self.assertNotIn("secrets.", workflow)

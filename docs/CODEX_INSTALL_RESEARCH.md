@@ -214,3 +214,8 @@ python -B tools/build_codex_plugin_pilot.py --archive $archive --version $versio
 ### Linux CLI — обнаружение каталога, 30.12.2026
 
 В облачной Linux-среде Codex CLI 0.172.0-alpha.2 проверил каталог из `03624c9ce9d7961e45c5139e06f03e14ebe848a5` командой `check_codex_discovery_pilot.py --catalog-self-test` с отдельными временными HOME, CODEX_HOME и репозиторием. Все 15 навыков обнаружены при первом запросе, forceReload и новом процессе. Сводный SHA-256 навыков `f967dc1433640a439e1740f0d148d610d1bfdf0a07c75cc383fa2fc891db5ed8`, SHA-256 CLI `b8c20a7af7f4608bd02dea61981fa42de10e49101ae19bfa9bff1ed6bc400ec0`. Одноимённых записей другого scope в этом временном профиле не наблюдалось. Изоляция уровня ОС, Desktop, выбор и применение навыков и рабочий профиль NOT_VERIFIED. Запросов к модели и применения к рабочему профилю не было.
+# Windows-hosted проверка четырёх навыков
+
+Ручной workflow `codex-gh-discovery-pilot.yml` принимает `four_skills=true`. В отдельном временном HOME он устанавливает четыре точных pin из закреплённого каталога 0.1.4 в CODEX_HOME, сверяет дерево и lock до и после запросов app-server. Проверяются initial, forceReload и новый процесс для каждого точного пути. Отсутствие хотя бы одного навыка завершает пилот с ошибкой. Запуск разрешён только на Windows GitHub-hosted runner.
+
+Этот сценарий проверяет обнаружение CLI. Desktop, фактическое применение навыков, эксклюзивность и production update остаются NOT_VERIFIED. Рабочий профиль владельца не используется. Результат подтверждается отдельным запуском workflow на точном SHA.
