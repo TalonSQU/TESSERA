@@ -3,4 +3,5 @@
 *.py text eol=lf
 *.yml text eol=lf
 *.yaml text eol=lf
+docs/audits/value-pilot-3b43725-result.json -text whitespace=cr-at-eol
 skills/design-direction/assets/ui-workbench/components/*.tsx text eol=lf

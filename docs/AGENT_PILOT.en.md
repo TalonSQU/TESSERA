@@ -290,3 +290,53 @@ TEST `d70a70fa0f6af272efd2f4dd633a12858166b02f54a162f2e8efd99affbef4fb`,
 input `6cf3d74a2fc0dc0422e31a13163faef32df33edef2950a7f3c901bf4c539d648896e`,
 result `28461c0bb9b317b3471a173e849af5e5c5b714e2005339ccbad938b3c51d8fb8`.
 Raw files are retained locally. Client activation is NOT_VERIFIED.
+
+## Customer Value Assessment A/A control
+
+At source `3b4372505668b75419286228774fa59e77df797b`, five pairs of the same
+`calculate_value.py` ran with an identical synthetic input. The expected result
+was INSUFFICIENT_DATA for unknown cash flow. Order alternated and timing includes
+process startup. Thresholds and minimum counts were saved before the runs.
+The candidate check returned GO for the A/A control, with median ratio 1/1.
+This does not establish improvement, customer benefit or payback.
+
+Plan SHA-256 `dd78a40d3e1de70904fae8211dc35049cb66d62ab8a0f89898c44e7ac955ad56`,
+input `343c26b2d0590da7acd044b8631ecda2ee43c0e56cca91d7400a29f3eba44210`,
+result `7169e01f31d4c66801412b8c56ee5f44fb836ae9dc6202d61cb0aa159598cce6`.
+The [plan](audits/value-pilot-3b43725-plan.json), [input](audits/value-pilot-3b43725-input.json) and [result](audits/value-pilot-3b43725-result.json) are retained byte for byte. Run order and prior plan storage are operator observations without separate execution receipts. Statistical confidence is NOT_VERIFIED.
+
+## Project Audit local and GitHub pilots
+
+At source `3b4372505668b75419286228774fa59e77df797b`, the Repository Workflow
+scope contained 62 files. Bytes and literal-marker review artifacts were checked
+for two files. The other 60 were METADATA_ONLY. A changed hash was rejected with
+CONTENT_MISMATCH. Full semantic review remains NOT_VERIFIED.
+
+A separate read-only GitHub scan rebuilt the tree for 1064 regular files from
+Git object IDs. Two blob contents matched and 1062 were unchecked. A truncated
+tree was rejected with TREE_INCOMPLETE. Source authenticity and full audit remain
+NOT_VERIFIED.
+
+Local input SHA-256 `e59b11d3e683f7c9058403f696995ddea5154e339bfaf9bf9cc60039915750bf`,
+Git report `50e6494e1ce62c46b0f9747940a16673b8fa1cf597495d9251e0c304d6014455`,
+GitHub input `672c6ce94aaa2b46c695b89a0ec327c2ca34ea9b6ef2e1bea3dad5cf6bf006c3`.
+Raw data is retained locally. Client activation is NOT_VERIFIED.
+
+Python syntax analysis of three scripts at the same source found 0 stub
+candidates among 43 functions. A `NotImplementedError` control was detected.
+This is an AST result. Reachability and semantic completeness remain NOT_VERIFIED.
+Report SHA-256 `dc504e7fa90b0b4300bddcc32664eb2bbc3145a4b675f4d563634de7842b5997`.
+
+## Capability Discovery anonymous observation
+
+At source `3b4372505668b75419286228774fa59e77df797b`, the existing
+`github_public.py` read metadata for TESSERA and NVIDIA/SkillSpector at exact SHAs.
+The SkillSpector commit matched the CI pin
+`c323ad4c43e3c8f2de051572cc25b2711d11e648`. Only metadata and one commit per
+repository were observed. License and source authenticity remain NOT_VERIFIED.
+No additional installation was performed. CI already uses the scanner and no
+gap justifying another integration was established.
+
+Response SHA-256 `228b30fc449e7ea0eb877f61752ea44a5357d9fe325a724f922e33cd7f330277`
+and `a7c6b0b10448e5ccf4827b8abadb84b57509dbda0408575a21c3c351cad08d6a`.
+Raw responses are retained locally. A full audit and adoption decision remain open.

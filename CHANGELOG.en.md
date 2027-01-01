@@ -1,5 +1,9 @@
 # TESSERA changelog
 
+## 0.3.14
+
+- Added paired pilot evaluation and retained self-use results.
+
 ## 0.3.13
 
 - Added supplied CI job timing summaries with SHA and attempt checks.
