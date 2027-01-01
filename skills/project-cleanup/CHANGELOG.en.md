@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.19
+
+- Clarified current usage boundaries without a first-release label.
+
 ## 0.0.18
 
 - Added filesystem refusal diagnostics (#126).

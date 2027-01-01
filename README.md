@@ -13,7 +13,7 @@
 
 **Библиотека независимых навыков для AI-агентов.** Версионируйте проекты, проверяйте факты, планируйте работу и контролируйте рост репозитория. Переносимый формат [Agent Skills](https://agentskills.io/), Python standard library, Git; без обязательных платных API и сервиса-оркестратора.
 
-[Установка](UPDATE.md) · [Каталог](CATALOG.json) · [Архитектура](https://github.com/TalonSQU/TESSERA/blob/main/docs/ARCHITECTURE.md) · [Границы поддержки](https://github.com/TalonSQU/TESSERA/blob/main/docs/RELEASE_0_1_0.md) · [Безопасность](https://github.com/TalonSQU/TESSERA/blob/main/SECURITY.md)
+[Установка](UPDATE.md) · [Каталог](CATALOG.json) · [Архитектура](https://github.com/TalonSQU/TESSERA/blob/main/docs/ARCHITECTURE.md) · [Документация](https://github.com/TalonSQU/TESSERA/blob/main/docs/INDEX.md) · [Безопасность](https://github.com/TalonSQU/TESSERA/blob/main/SECURITY.md)
 
 ### Установить через Codex
 
@@ -28,7 +28,7 @@ Codex сверяет проверенный тег каталога и верс�
 новый сеанс Codex. Подробности и ограничения — в [порядке установки](UPDATE.md#новая-установка-для-codex).
 
 <!-- tessera:status:start -->
-Версия исходников: `0.3.4`. Навыков в каталоге: 15. Версия исходников сама по себе не подтверждает публикацию.
+Версия исходников: `0.3.5`. Навыков в каталоге: 15. Версия исходников сама по себе не подтверждает публикацию.
 <!-- tessera:status:end -->
 
 **Подтверждённый публичный immutable [Release 0.3.2](https://github.com/TalonSQU/TESSERA/releases/tag/v0.3.2)** (проверено 01.01.2027). См. [примечания к выпуску](https://github.com/TalonSQU/TESSERA/blob/v0.3.2/docs/RELEASE_NOTES_0_3_2.md). Исторический тег v0.1.0 не был опубликован.
@@ -44,14 +44,14 @@ Codex сверяет проверенный тег каталога и верс�
 | [Design Direction](skills/design-direction/README.md) | Дизайн, визуальная полировка, цветовой контракт, архив PNG и локальный UI-каталог и интерактивные фигуры | 0.0.19 — кандидат; native и production не подтверждены |
 | [FlowParity](skills/flow-parity/README.md) | Функциональный паритет, пользовательские сценарии, доказательная приёмка | 0.0.2 — принят в каталог; native discovery не подтверждён |
 | [Integration Operations](skills/integration-operations/README.md) | Сверка интеграций, ограниченное чтение Telegram Bot API, Cloudflare deployments и Mutation Recovery | 0.0.3 — проверенный pin; live/native не подтверждены |
-| [Microversion Release](skills/microversion-release/README.md) | Микроверсии, обязательные аннотированные Git-теги релизов, переносимость между агентами | 0.0.16 — проверка рубежа .99 и ручного запроса выпуска |
+| [Microversion Release](skills/microversion-release/README.md) | Микроверсии, обязательные аннотированные Git-теги релизов, переносимость между агентами | 0.0.17 — проверка рубежа .99 и ручного запроса выпуска |
 | [Naming Studio](skills/naming-studio/README.md) | Нейминг, технические идентификаторы и проверка коллизий в предъявленном снимке | 0.0.3 — кандидат; внешняя доступность и native не подтверждены |
 | [Photo Collage Print](skills/photo-collage-print/README.md) | Фотоколлажи из оригинальных фото, контроль DPI, SHA-256 и офлайн-экспорт | 0.0.13 — кандидат; визуальная и печатная приёмка отдельно |
-| [Project Audit](skills/project-audit/README.md) | Доказательный аудит, инвентаризация, семантика и сверка пофайлового охвата | 0.0.32 — кандидат; без автоматических исправлений |
+| [Project Audit](skills/project-audit/README.md) | Доказательный аудит, инвентаризация, семантика и сверка пофайлового охвата | 0.0.33 — кандидат; без автоматических исправлений |
 | [Real Asset Composer](skills/real-asset-composer/README.md) | Обрезка, поворот и ограниченные преобразования RGB-фото с проверкой пикселей | 0.0.5 — кандидат; визуальная приёмка отдельно |
-| [Repository Workflow](skills/repository-workflow/README.md) | Локальный Git и GitHub, независимые задачи, CI, интеграция, технический долг и ScopeAnchor | 0.0.26 — кандидат; переносимое продолжение, контракт задач, диагностика origin и покрытия, пилот gh и планирования |
+| [Repository Workflow](skills/repository-workflow/README.md) | Локальный Git и GitHub, независимые задачи, CI, интеграция, технический долг и ScopeAnchor | 0.0.27 — кандидат; переносимое продолжение, контракт задач, диагностика origin и покрытия, пилот gh и планирования |
 | [Project Bootstrap](skills/project-bootstrap/README.md) | Требования, безопасный план создания файлов и проверяемый MVP | 0.0.5 — кандидат; реальная агентная приёмка ожидается |
-| [Project Cleanup](skills/project-cleanup/README.md) | Инвентаризация, безопасная очистка локального проекта и GitHub, контроль роста | 0.0.18 — кандидат; инвентаризация, REVIEW-план и сверка recovery-манифестов и политика корня и сравнение роста, путей вывода и сроков хранения |
+| [Project Cleanup](skills/project-cleanup/README.md) | Инвентаризация, безопасная очистка локального проекта и GitHub, контроль роста | 0.0.19 — кандидат; инвентаризация, REVIEW-план и сверка recovery-манифестов и политика корня и сравнение роста, путей вывода и сроков хранения |
 
 В таблице указаны текущие pins каталога. Pin сам по себе не подтверждает публичный Release или клиентскую приёмку. См. [переход FlowParity](https://github.com/TalonSQU/TESSERA/blob/main/docs/FLOWPARITY_MIGRATION.md) и [исторические клиентские испытания](https://github.com/TalonSQU/TESSERA/blob/main/docs/AGENT_PILOT.md).
 
@@ -106,7 +106,7 @@ python tools/run_skill_tests.py
 
 [Воспроизводимый ZIP и attestation](https://github.com/TalonSQU/TESSERA/blob/main/docs/TRUSTED_BUILD.md) · [Проверка содержимого ZIP](https://github.com/TalonSQU/TESSERA/blob/main/docs/CATALOG_VERIFICATION.md) · [CI и защита GitHub](https://github.com/TalonSQU/TESSERA/blob/main/docs/GITHUB_SECURITY.md) · [История версий](https://github.com/TalonSQU/TESSERA/blob/main/CHANGELOG.md).
 
-Исторический подписанный ZIP v0.0.21 независимо проверен; доказательство не переносится на новый пакет. Raw Tier 1 policy не пройдена: замечания не подавляются, ограничения описаны в [security review](https://github.com/TalonSQU/TESSERA/blob/v0.1.1/docs/SKILLSPECTOR_REVIEW.md). Проверки не являются гарантией отсутствия уязвимостей.
+Проверки безопасности относятся к точному запуску CI и коммиту. Исторический подписанный ZIP и замечания Raw Tier 1 не подтверждают безопасность нового пакета. См. [обзор безопасности](https://github.com/TalonSQU/TESSERA/blob/main/docs/SKILLSPECTOR_REVIEW.md) и [защиту GitHub](https://github.com/TalonSQU/TESSERA/blob/main/docs/GITHUB_SECURITY.md).
 
 ## 05 / Разработка и участие
 

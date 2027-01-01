@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.27
+
+- Clarified current usage boundaries without a first-release label.
+
 ## 0.0.26
 
 - Added bounded HTTP diagnostics for GitHub reads.

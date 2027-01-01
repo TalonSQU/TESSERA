@@ -2,6 +2,8 @@
 
 [Русский — оригинал](RELEASE_AUDIT.md) | **English — translation**
 
+This is the historical release audit for v0.1.0. For the later file-by-file documentation inventory see [Documentation Audit](DOCUMENTATION_AUDIT.en.md).
+
 ## Pre-change snapshot
 
 Verified main v0.0.132 (6ca0673fe7929b58ee33fdb2b2502db8169edf66), CI 48112741493 SUCCESS. Intermediate PR #144 head 91293f916946071c730ab38f4e2f23e9f821e2a0 contained 372 blob files, 3,409,885 bytes per Git Trees API, truncated=false. This is metadata inventory, not semantic review of every file.

@@ -19,15 +19,15 @@ One public repository, many standalone skills. Each skill lives in `skills/<slug
 
 ## Cross-platform skills
 
-Each skill uses the common Agent Skills format without requiring one particular agent runtime. Codex, DeepSeek Harness, Claude Code, and Hermes can read standard `SKILL.md` bundles but have different discovery, trust, and lifecycle-hook rules. The first skill now has integration instructions and a safe installer. Actual client installations remain `NOT_VERIFIED` until tested. Mandatory release tagging is independently checked by a deterministic Git helper.
+Each skill uses the common Agent Skills format without requiring one particular agent runtime. Codex, DeepSeek Harness, Claude Code, and Hermes can read standard `SKILL.md` bundles but have different discovery, trust, and lifecycle-hook rules. The catalog includes installation instructions and a Codex installer. Actual client installations remain `NOT_VERIFIED` until tested. Mandatory release tagging is independently checked by a deterministic Git helper.
 
 ## Approved architectural direction
 
 Keep the existing `skills/<slug>/` layout. The [roadmap](ROADMAP.en.md) defines **one independent Release Core** (versioning, real checks, Git/tags, evidence) with **thin host adapters** for Codex, DeepSeek Harness, Claude Code, and Hermes. Create new directories only when implementing real functionality, not as empty placeholders.
 
-The **planned** preferred distribution channel is official GitHub CLI `gh skill`, after practical testing and version pinning. The current Python installer remains a minimal offline/custom-profile fallback.
+The official GitHub CLI `gh skill` is checked in CI for pinned installation and dry-run behavior. The Python installer supports local Codex profiles. Native client acceptance remains separate.
 
-The official `skills-ref` validator is planned for standard Agent Skills format checks, while TESSERA's own tools retain its microversioning and release invariants. NVIDIA SkillEvaluator is permitted **at Tier 1 only**, after isolated evaluation without paid API requirements and with measured resource usage. Tier 2/3 and mandatory paid AI APIs are excluded. See [DEPENDENCIES.en.md](DEPENDENCIES.en.md). These are target architecture decisions, not claims of finished integration.
+CI runs the pinned official `skills-ref` validator and TESSERA microversion checks. NVIDIA SkillEvaluator is limited to isolated Tier 1; Tier 2/3 and mandatory paid AI APIs are excluded. See [dependencies](DEPENDENCIES.en.md).
 
 ## Initial independent Release Core
 

@@ -3,7 +3,7 @@
 [Русский — оригинал](DEVELOPMENT_PROTOCOL.md) | **English — translation**
 
 ## Scope and priority
-TESSERA is a skill catalog, not a desktop product. The goal is verifiable portable skills, safe distribution, actual client acceptance and continued development after the first public release v0.1.1. Use ROADMAP for current priority and acceptance criteria; historical first-release constraints remain in its documentation. [Mandatory gates](AGENT_GATES.en.md) remain. This protocol adapts the universal standard without changing publication policy or expanding the release.
+TESSERA is a skill catalog, not a desktop product. The goal is verifiable portable skills, safe distribution, actual client acceptance and continued development after the first public release. Use ROADMAP for current priority and acceptance criteria; historical first-release constraints remain in its documentation. [Mandatory gates](AGENT_GATES.en.md) remain. This protocol adapts the universal standard without changing publication policy or expanding the release.
 
 ## Algorithm First
 For formalizable work prefer Git/gh, existing Release Core, skill scripts, tests and CI. AI handles acceptance criteria, semantic analysis, unknown root causes, architecture choices and creative work. A new algorithm needs explicit inputs/outputs, boundaries, error handling, invariants, negative tests and measurable benefit. Avoid duplicating an existing contract.
@@ -86,3 +86,5 @@ a complete snapshot. The tool grants no authority or execution lock.
 Run `python -B tools/sync_documentation.py` before acceptance. CI checks the source version and skill count in the managed README blocks, both catalog tables against CATALOG.json, and basic relative Markdown links in Git-tracked and new non-ignored files. Use `python -B tools/sync_documentation.py --write` to refresh existing rows and status blocks. New or removed skills require a manual description in both languages; the tool refuses to invent one. Review the diff before committing.
 
 The check does not validate translation meaning, anchors, external URLs, live GitHub state or release evidence. Review current claims against the implementation and exact CI/tag/Release evidence. Update historical records only when correcting factual errors. Record release evidence after independent verification and retain the distinction between source version, tag and published Release.
+
+For a file-by-file inventory run `python -B tools/audit_documentation.py --revision HEAD`. CI prints an advisory summary. Review flagged claims against their sources. The synchronization check also checks security policy projections, skill source versions and changelog headings. See [audit scope](DOCUMENTATION_AUDIT.en.md).

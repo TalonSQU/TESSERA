@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.3.5
+
+- Updated the file-by-file documentation audit and freshness checks.
+
 ## 0.3.4
 
 - Updated documentation and added automated freshness checks.

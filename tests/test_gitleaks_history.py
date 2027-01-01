@@ -31,6 +31,15 @@ class HistoryTests(unittest.TestCase):
         with self.assertRaisesRegex(h.InstallCheckError, "HISTORY_TOTAL_BYTES_LIMIT"):
             h.blob_metadata("".join(rows).encode(), set(ids), max_blobs=h.SHARDED_MAX_BLOBS)
 
+    def test_inventory_accepts_growth_beyond_previous_budget(self):
+        # Metadata only. Scanners must still inspect every accepted blob.
+        size = h.MAX_FILE
+        count = (160 * 1024 * 1024) // size + 1
+        ids = [f"{i + 1:040x}" for i in range(count)]
+        raw = "".join(f"{oid} blob {size}\n" for oid in ids).encode()
+        self.assertGreater(sum(h.blob_metadata(raw, set(ids), max_blobs=h.SHARDED_MAX_BLOBS).values()),
+                           160 * 1024 * 1024)
+
     def test_blob_and_commit(self):
         self.assertEqual(h.blob_metadata(f"{A} blob 5\n{B} commit 10\n".encode(), {A, B}), {A: 5})
 

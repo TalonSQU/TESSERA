@@ -7,7 +7,9 @@ import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-from sync_documentation import END, START, inspect, render_readme
+from sync_documentation import (END, START, SECURITY_END, SECURITY_START, inspect,
+                                render_readme, render_security)
+from audit_documentation import record
 
 
 class DocumentationSyncTests(unittest.TestCase):
@@ -31,6 +33,21 @@ class DocumentationSyncTests(unittest.TestCase):
         from check_release_inventory import relative_links
         self.assertEqual(relative_links("docs/a.md", "[ok](../README.md) [bad](missing.md)",
                                         {"README.md", "docs/a.md"}), ["docs/missing.md"])
+
+    def test_security_projection_tracks_source_and_refuses_missing_markers(self):
+        body = SECURITY_START + "\nold\n" + SECURITY_END
+        updated = render_security(body, "0.3.5", False)
+        self.assertIn("`0.3.5`", updated)
+        self.assertEqual(updated, render_security(updated, "0.3.5", False))
+        with self.assertRaisesRegex(ValueError, "SECURITY_MARKERS_INVALID"):
+            render_security("old policy", "0.3.5", True)
+
+    def test_audit_marks_claims_and_preserves_binary_identity(self):
+        row = record("SECURITY.md", b"## Supported versions\n")
+        self.assertEqual(row["findings"], [{"line": 1, "rule": "CURRENT_CLAIM"}])
+        binary = record("asset.bin", b"\xff")
+        self.assertFalse(binary["text"])
+        self.assertEqual(len(binary["sha256"]), 64)
 
 
 if __name__ == "__main__":

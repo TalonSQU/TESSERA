@@ -4,7 +4,9 @@
 
 ## Supported versions
 
-0.1.0 is the first portable skill library with manual oversight; exact verified tags and documented read-only operations in trusted environments. Do not use unverified main. Automated enforcement, production profile update/rollback and actual cleanup are experimental; do not enable in production. Unknown Git context blocks operations. No long-term SLA is announced. [Release boundaries](docs/RELEASE_0_1_0.en.md).
+<!-- tessera:support:start -->
+Source version: `0.3.5`. This does not establish a published Release or a support SLA. Use an exact verified tag and check the Release and artifact evidence separately. Production profile changes, automatic activation and enforcement require separate acceptance. Unknown Git context blocks operations. See [release boundaries](docs/RELEASE_0_1_0.en.md) for historical criteria.
+<!-- tessera:support:end -->
 
 ## Reporting a vulnerability
 

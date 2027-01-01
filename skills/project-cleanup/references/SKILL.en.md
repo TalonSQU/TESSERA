@@ -6,7 +6,7 @@
 Inventory generated files, temporary caches and obsolete build outputs. Plan safe removal only after checking dependencies and recovery.
 Minimize physical storage and unnecessary objects without losing functionality, reproducibility, development speed or recovery. A smaller project is not more important than safety.
 
-**First release 0.1.0 boundary:** read-only inventory, classification and planning only. Do not delete, quarantine, move, perform Git/GitHub cleanup or change configuration in real projects. Owner approval of a plan does not expand this boundary; execution is deferred, PC03 only in a separate disposable trial.
+**Usage boundary:** read-only inventory, classification and planning only. Do not delete, quarantine, move, perform Git/GitHub cleanup or change configuration in real projects. Owner approval of a plan does not expand this boundary; execution is deferred, PC03 only in a separate disposable trial.
 
 ## Workflow
 1. Establish the explicitly selected root, project policy and authorized operations. Do not leave the root, follow links/reparse points or touch adjacent projects, global caches, profiles or shared Git storage.
