@@ -1,5 +1,9 @@
 # TESSERA changelog
 
+## 0.3.7
+
+- Added narrow Chromium checks for static site elements.
+
 ## 0.3.6
 
 - Added Project Audit command checks in a clean checkout.
