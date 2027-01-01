@@ -1,5 +1,10 @@
 # TESSERA changelog
 
+## 0.3.13
+
+- Added comparison of supplied local and GitHub snapshots.
+- Recorded Project Bootstrap use in a disposable trial.
+
 ## 0.3.12
 
 - Added self-use scope coverage and recorded observed skill use.
