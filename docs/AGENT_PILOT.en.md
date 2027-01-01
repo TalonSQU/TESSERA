@@ -340,3 +340,7 @@ gap justifying another integration was established.
 Response SHA-256 `228b30fc449e7ea0eb877f61752ea44a5357d9fe325a724f922e33cd7f330277`
 and `a7c6b0b10448e5ccf4827b8abadb84b57509dbda0408575a21c3c351cad08d6a`.
 Raw responses are retained locally. A full audit and adoption decision remain open.
+
+## Design Direction screenshot measurement
+
+At source `51126401b4966bb02ba2f51327bf7363106f3836`, screenshots of the interactive figures page were compared. The [control and results](audits/visual-diff-5112640/README.en.md) retain hashes and measurements. Original PNGs are kept locally. The control changed 28 pixels and the background variant changed 283447. Design quality and build authenticity are NOT_VERIFIED.

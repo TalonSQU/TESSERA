@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.21
+
+- Added bounded PNG difference measurement.
+
 ## 0.0.20
 
 - Added narrow viewport element visibility checks in an isolated Chromium profile.

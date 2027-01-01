@@ -1,5 +1,19 @@
 # Visual review and polish
 
+## Measuring screenshot differences
+
+`python -B scripts/visual_diff.py --before before.png --after after.png --threshold 0`
+compares two equally sized PNGs. The bounded RGB/RGBA8 profile excludes ancillary
+PNG chunks and permits up to 4 MiB and 4,194,304 pixels per file. Pillow is
+optional and is never installed automatically. Exit 2 means Pillow is missing,
+exit 1 means invalid input, and exit 0 means a measurement was produced.
+
+A pixel changes when the largest absolute difference in any RGBA channel exceeds
+the threshold from 0 to 255. `bounds` is a rectangle with exclusive right and
+bottom edges, or `null`. The result includes input hashes. Verify screenshot
+versions, states and provenance through the existing visual review contract.
+The measurement does not establish quality, correctness or design acceptance.
+
 [Русский — оригинал](VISUAL_REVIEW.md)
 
 Use this procedure for a bounded change to an existing screen.
