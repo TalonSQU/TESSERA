@@ -1,5 +1,9 @@
 # TESSERA changelog
 
+## 0.3.9
+
+- Added a read-only Codex Plugin cache check.
+
 ## 0.3.8
 
 - Added a hosted Codex discovery pilot for four pinned skills.

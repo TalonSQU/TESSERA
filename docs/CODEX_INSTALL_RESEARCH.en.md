@@ -206,3 +206,19 @@ In the cloud Linux environment, Codex CLI 0.172.0-alpha.2 checked the catalog fr
 The manual `codex-gh-discovery-pilot.yml` workflow accepts `four_skills=true`. In a separate temporary HOME it installs four exact pins from catalog 0.1.4 into CODEX_HOME, checks the tree and lock before and after app-server requests, and checks each exact path at initial load, forceReload and in a fresh process. A missing skill fails the pilot. The run is restricted to Windows GitHub-hosted runners.
 
 This scenario checks CLI discovery. Desktop, actual skill use, exclusivity and production update remain NOT_VERIFIED. The owner's working profile is not used. Verify the result with a separate workflow run at the exact SHA.
+
+Hosted Windows [run 53163258569](https://github.com/TalonSQU/TESSERA/actions/runs/53163258569) for `5f09cf092b69d97f63e980ce01b214be0c7c0c54` passed all three checks for four exact pins from catalog v0.1.4. Installation took 25,315 ms and discovery 734 ms. The tool counted 166 gh api invocations. HTTP requests were unmeasured. Desktop and skill use remain NOT_VERIFIED.
+
+### Plugin cache check
+
+`--check-cache` compares an explicitly selected plugin directory with files prepared from the exact commit's ZIP. Supply an independently confirmed version, commit SHA and archive SHA-256. Verify provenance and signatures separately using [TRUSTED_BUILD](TRUSTED_BUILD.md).
+
+~~~powershell
+python -B tools/build_codex_plugin_pilot.py --archive $archive --version $version --source-commit $commit --archive-sha256 $digest --check-cache $pluginCacheDirectory
+~~~
+
+Exit 0 means a match, 2 means differences, and 1 means invalid input. The check reads expected files only, rejects links and counts extra entries without reading their contents. It leaves the cache unchanged, does not locate the working profile and provides no atomic snapshot guarantee. Updates, recovery and Desktop use remain separate checks under #159/#280.
+
+On Windows, a local ZIP for revision `e4819d3550100efcbdb0a51ec80bbed316004406` with SHA-256 `2f560e151484f3cc258a4d100b2a42e631fa51013f5d59685dbc510b9087562a` was reproducibly built from Git blobs. A synthetic copy of the complete plugin returned MATCH and an added control file returned DIFFERENT. This run did not verify ZIP provenance or a real Codex cache.
+
+A separate Ubuntu build in WSL for the same commit produced the identical SHA-256 and size of 2,352,803 bytes. Reproducibility passed. Attestation was not performed.

@@ -86,12 +86,28 @@ def redirected(info: os.stat_result) -> bool:
 def compare_existing(output: pathlib.Path, files: dict[str, bytes],
                      receipt: dict[str, object]) -> dict[str, object]:
     """Read-only comparison of a generated pilot source directory, never a cache update."""
+    expected = {**files, "PILOT-RECEIPT.json": json_bytes(receipt)}
+    return {"mode": "CHECK_EXISTING", **compare_tree(output, expected)}
+
+
+def compare_cache(output: pathlib.Path, files: dict[str, bytes]) -> dict[str, object]:
+    """Compare only the plugin subtree against independently prepared archive bytes."""
+    prefix = "plugins/tessera/"
+    expected = {name.removeprefix(prefix): data for name, data in files.items()
+                if name.startswith(prefix)}
+    if ".codex-plugin/plugin.json" not in expected or not any(
+            name.startswith("skills/") for name in expected):
+        raise ValueError("PILOT_CACHE_EXPECTED_INVALID")
+    return {"mode": "CHECK_CACHE", **compare_tree(output, expected)}
+
+
+def compare_tree(output: pathlib.Path, expected: dict[str, bytes]) -> dict[str, object]:
+    """Compare exact bytes and names without reading unexpected entries."""
     output = pathlib.Path(os.path.abspath(output))
     for ancestor in reversed((output, *output.parents)):
         info = ancestor.lstat()
         if redirected(info) or not stat.S_ISDIR(info.st_mode):
             raise ValueError("PILOT_OUTPUT_INVALID")
-    expected = {**files, "PILOT-RECEIPT.json": json_bytes(receipt)}
     directories = {""}
     for name in expected:
         parent = pathlib.PurePosixPath(name).parent
@@ -110,27 +126,31 @@ def compare_existing(output: pathlib.Path, files: dict[str, bytes],
                     raise ValueError("PILOT_SCAN_LIMIT")
                 name = prefix + entry.name
                 path = pathlib.Path(entry.path)
-                if redirected(entry.stat(follow_symlinks=False)):
+                # Windows DirEntry.stat may omit file identity and link count.
+                info = path.lstat()
+                if redirected(info) or (stat.S_ISREG(info.st_mode) and info.st_nlink != 1):
                     invalid += 1
-                elif entry.is_dir(follow_symlinks=False):
+                elif stat.S_ISDIR(info.st_mode):
                     if name in directories:
                         pending.append((name + "/", path))
                     else:
                         unexpected += 1
                 elif name not in expected:
                     unexpected += 1
-                elif not entry.is_file(follow_symlinks=False):
+                elif not stat.S_ISREG(info.st_mode):
                     invalid += 1
                 else:
                     seen.add(name)
                     flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0) | getattr(os, "O_NONBLOCK", 0)
                     with os.fdopen(os.open(path, flags), "rb") as stream:
-                        if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+                        opened = os.fstat(stream.fileno())
+                        if (not stat.S_ISREG(opened.st_mode) or opened.st_nlink != 1
+                                or (opened.st_dev, opened.st_ino) != (info.st_dev, info.st_ino)):
                             invalid += 1
                         elif stream.read(len(expected[name]) + 1) != expected[name]:
                             changed += 1
     missing = len(set(expected) - seen)
-    return {"mode": "CHECK_EXISTING", "result": "MATCH" if not (changed or unexpected or invalid or missing) else "DIFFERENT",
+    return {"result": "MATCH" if not (changed or unexpected or invalid or missing) else "DIFFERENT",
             "changed": changed, "unexpected": unexpected, "invalid": invalid, "missing": missing}
 
 
@@ -157,14 +177,25 @@ def main() -> int:
     parser.add_argument("--version", required=True)
     parser.add_argument("--source-commit", required=True)
     parser.add_argument("--archive-sha256", required=True)
-    parser.add_argument("--output", required=True, type=pathlib.Path)
+    parser.add_argument("--output", type=pathlib.Path)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--apply", action="store_true", help="Create a new pilot directory")
     mode.add_argument("--check-existing", action="store_true", help="Compare an existing pilot source without writing")
+    mode.add_argument("--check-cache", type=pathlib.Path,
+                      help="Compare an explicitly selected plugin cache directory without writing")
     args = parser.parse_args()
     inputs = dict(archive=args.archive, version=args.version, source_commit=args.source_commit,
                   archive_sha256=args.archive_sha256)
     try:
+        if args.check_cache is not None:
+            if args.output is not None:
+                raise ValueError("PILOT_OUTPUT_INVALID")
+            files, _ = prepare(**inputs)
+            result = compare_cache(args.check_cache, files)
+            print(json.dumps(result, sort_keys=True))
+            return 0 if result["result"] == "MATCH" else 2
+        if args.output is None:
+            raise ValueError("PILOT_OUTPUT_INVALID")
         if args.check_existing:
             files, receipt = prepare(**inputs)
             result = compare_existing(args.output, files, receipt)
