@@ -244,3 +244,19 @@ Accepted sources from the specified commit checked the worktree, scope and size 
 | project-cleanup 0.0.20 | `inventory.py` | `2059692d550fd4b380cae3e8fe24540bf5c9ffe0` | `ac5db23158598f4658aabda0675b3f8c4fe0b4f13c3e767a2186a1fbd5776ea4` |
 
 Results were OBSERVED / SCOPED_COMPLETE. The target commit is a local development snapshot retained on a separate branch. Raw outputs with private paths and metadata are retained locally. Their hashes allow comparison when the files are provided. Snapshots are non-atomic and source authenticity and client activation remain unverified. Next is independent review and a separate client trial under #183.
+
+## Project Bootstrap in a disposable environment
+
+A synthetic CLI for summing an integer array was created in a separate empty
+directory. The accepted `create_plan.py` checked the plan and two files' bytes
+before exclusive creation. Two tests confirmed the result for `[2,-3,8]` and
+rejection of `[true]`. The existing-path control returned TARGET_EXISTS. This
+used the method and script on synthetic data. Client skill activation is NOT_VERIFIED.
+
+Source `a840f1938576eadb0c838550e15dd716462e5608`, Project Bootstrap 0.0.5,
+Git blob `c61d4f090d0e8a950cfc87c511b93811cd583be1`.
+Plan `85c7d827d8369b5f3792957eff3e1ce00fb1db2fa3acd065a5dcfeac845b341b`,
+manifest `2835181f58b02d515c84dce2bac50c4c6e4b2ba3bf0139566e1bd0615fc61d07`,
+test output `1a14d24e221ff85c7992df54a5fc23d98906aa493167d7362dc35c9b1f4481c5`.
+The plan, files and output are retained locally for comparison. A separate client
+trial is needed to verify skill selection and use.
