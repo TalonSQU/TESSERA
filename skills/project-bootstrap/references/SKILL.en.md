@@ -14,4 +14,6 @@ Create a minimal application or product foundation from requirements, with a saf
 6. Implement one real vertical scenario and a negative case, then the minimal interface. Do not represent scaffolding, mockups, stubs, compilation or a substituted product in a test as an MVP. Check actual input and independent expected output, exact revision, build/run, state and failures. GUI, integrations and native checks are separate; unavailable evidence → NOT_VERIFIED. Do not claim production readiness.
 7. Hand off the accepted result: source scope and decisions, exact source/version, runnable entrypoint, check commands and results, limitations and the next task with its criterion. Reuse Evidence Core, FlowParity, Microversion Release and Repository Workflow as applicable. In TESSERA dogfood the skill on the next authorized new component and preserve independent evidence; synthetic CI scenarios do not prove agent use.
 
+Use the [handoff check](HANDOFF.en.md) to compare supplied run and test output bytes.
+
 Explicit invocation: $project-bootstrap. Standalone manual instructions; not a template generator, executor or source of authority. Actual use and automatic activation require separate acceptance.

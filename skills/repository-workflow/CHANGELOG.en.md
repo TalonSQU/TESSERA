@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.28
+
+- Added comparison of local and GitHub snapshots.
+
 ## 0.0.27
 
 - Clarified current usage boundaries without a first-release label.
