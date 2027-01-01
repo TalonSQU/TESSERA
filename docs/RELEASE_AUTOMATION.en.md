@@ -34,3 +34,5 @@ The controller reads VERSION from the exact target commit through the existing t
 
 For TESSERA catalog version 0.2.29 at `11a98f6ce9b332a50ea6d965d9c62409b9266d90`, required_milestone returned None. Ordinary public release preparation is blocked. Historical `v0.1.99` points to `1c93b29234dafb6a69a16b52d2f85e7aea411fea` and is an ancestor of that revision. This checks the rule against the project version. No manual release or publication was performed.
 On 2026-12-28 a read-only controller check using the GitHub API through the network helper confirmed the annotation, local tag, VERSION and ancestry for that SHA. Publication was not started.
+
+Before preparing a new current release, CI runs `python -B tools/check_release_notes.py`. Both notes must be in the Git tree, with matching version headings and valid relative links. Documents added after tagging do not change the tagged content.
