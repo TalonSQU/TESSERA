@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.3.4
+
+- Updated documentation and added automated freshness checks.
+
 ## 0.3.3
 
 - Requested early preparation of release 0.3.2 by exact tag and CI.

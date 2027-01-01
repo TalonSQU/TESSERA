@@ -80,3 +80,9 @@ Incomplete lists, aliases and unsafe paths are rejected. The tool checks the
 consistency of supplied values and opens no files. The caller must verify hash
 authenticity, absence of nested instructions and observation freshness against
 a complete snapshot. The tool grants no authority or execution lock.
+
+## Documentation freshness
+
+Run `python -B tools/sync_documentation.py` before acceptance. CI checks the source version and skill count in the managed README blocks, both catalog tables against CATALOG.json, and basic relative Markdown links in Git-tracked and new non-ignored files. Use `python -B tools/sync_documentation.py --write` to refresh existing rows and status blocks. New or removed skills require a manual description in both languages; the tool refuses to invent one. Review the diff before committing.
+
+The check does not validate translation meaning, anchors, external URLs, live GitHub state or release evidence. Review current claims against the implementation and exact CI/tag/Release evidence. Update historical records only when correcting factual errors. Record release evidence after independent verification and retain the distinction between source version, tag and published Release.

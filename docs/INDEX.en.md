@@ -21,3 +21,5 @@ Historical results apply to the stated SHAs, versions and environments. They do 
 [GitHub owner rename audit](GITHUB_OWNER_MIGRATION.en.md)
 
 [First public release 0.1.1 notes](RELEASE_NOTES_0_1_1.en.md)
+
+[Release 0.3.2 notes](RELEASE_NOTES_0_3_2.en.md) · [Documentation freshness](DEVELOPMENT_PROTOCOL.en.md#documentation-freshness)

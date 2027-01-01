@@ -27,7 +27,11 @@ are skipped and conflicting files are preserved. Open a fresh Codex session
 after installation. See the [installation guide](UPDATE.en.md#fresh-codex-installation)
 for details and limitations.
 
-**0.1.1 — [first verified public immutable Release](https://github.com/TalonSQU/TESSERA/releases/tag/v0.1.1).** Source version: [VERSION](VERSION). [GitHub Releases](https://github.com/TalonSQU/TESSERA/releases) — publication is established only by an immutable Release and verified attested ZIP. The 0.1.0 tag remains an unpublished historical candidate. Verified skill baseline: v0.0.133, main CI 48159272514, attempt 2 SUCCESS.
+<!-- tessera:status:start -->
+Source version: `0.3.4`. Catalog skills: 15. Source version alone does not establish publication.
+<!-- tessera:status:end -->
+
+**Verified public immutable [Release 0.3.2](https://github.com/TalonSQU/TESSERA/releases/tag/v0.3.2)** (verified 2027-01-01). See [release notes](https://github.com/TalonSQU/TESSERA/blob/v0.3.2/docs/RELEASE_NOTES_0_3_2.en.md). The historical v0.1.0 tag was not published.
 
 ## 01 / Skill catalog
 
@@ -49,7 +53,7 @@ for details and limitations.
 | [Project Bootstrap](skills/project-bootstrap/README.en.md) | Requirements, create-only planning and a verifiable MVP | 0.0.5 — candidate; actual agent acceptance pending |
 | [Project Cleanup](skills/project-cleanup/README.en.md) | Inventory, safe local/GitHub cleanup, growth control | 0.0.18 — candidate; inventory, REVIEW plan and recovery manifest comparison and root policy and growth, output path and retention comparison |
 
-The table matches the current CATALOG.json; four historical pins are retained and FlowParity, Design Direction, Integration Operations, Deep Research, Project Bootstrap, Customer Value Assessment, Naming Studio and Capability Discovery are added. [FlowParity migration](https://github.com/TalonSQU/TESSERA/blob/main/docs/FLOWPARITY_MIGRATION.en.md): TESSERA is canonical, separate pilot replaced with normal owner use; source repository retired by the owner (owner report + API 404, #203 closed). Published Release v0.1.1 does not include the eight new skills. Microversion Release has documentation-only changes; Project Audit adds an optional semantic adapter. Client trials refer to the historical v0.0.133 baseline. Use new pins only after CI and annotated tags are verified. [Historical pins and SHAs](https://github.com/TalonSQU/TESSERA/blob/v0.1.1/docs/AGENT_PILOT.en.md).
+The table lists the current catalog pins. A pin does not establish a public Release or client acceptance. See [FlowParity migration](https://github.com/TalonSQU/TESSERA/blob/main/docs/FLOWPARITY_MIGRATION.en.md) and [historical client trials](https://github.com/TalonSQU/TESSERA/blob/main/docs/AGENT_PILOT.en.md).
 
 ## 02 / Quick start
 
@@ -85,7 +89,7 @@ are retained. Other phrasing remains lexically ranked.
 
 ## 03 / First release boundaries
 
-The 0.1.x line is a catalog of portable instructions and verifiable local helpers for trusted projects with manual oversight. NOT an enforcement system, sandbox, automatic update manager or universal agent. Guarded Run, Stop hooks, automatic activation, profile isolation, production update/rollback and actual cleanup remain experimental; do not enable them in production profiles. Claude Code/Hermes/Harness are not claimed as fully accepted. [Trial matrix](https://github.com/TalonSQU/TESSERA/blob/v0.1.1/docs/AGENT_PILOT.en.md) · [Release criteria](https://github.com/TalonSQU/TESSERA/blob/v0.1.1/docs/RELEASE_0_1_0.en.md).
+TESSERA provides portable instructions and verifiable local helpers for trusted projects with human oversight. Automatic activation, production profile updates and native acceptance require separate evidence. See [trial boundaries](https://github.com/TalonSQU/TESSERA/blob/main/docs/AGENT_PILOT.en.md) and [release criteria](https://github.com/TalonSQU/TESSERA/blob/main/docs/RELEASE_0_1_0.en.md).
 
 ## 04 / Evidence and verification
 
@@ -100,13 +104,13 @@ python -m unittest discover -s tests -v
 python tools/run_skill_tests.py
 ```
 
-[Reproducible ZIP and attestation](https://github.com/TalonSQU/TESSERA/blob/v0.1.1/docs/TRUSTED_BUILD.en.md) · [Verify ZIP contents](https://github.com/TalonSQU/TESSERA/blob/v0.1.1/docs/CATALOG_VERIFICATION.en.md) · [CI and GitHub protection](https://github.com/TalonSQU/TESSERA/blob/v0.1.1/docs/GITHUB_SECURITY.en.md) · [Changelog](https://github.com/TalonSQU/TESSERA/blob/v0.1.1/CHANGELOG.en.md).
+[Reproducible ZIP and attestation](https://github.com/TalonSQU/TESSERA/blob/main/docs/TRUSTED_BUILD.en.md) · [Verify ZIP contents](https://github.com/TalonSQU/TESSERA/blob/main/docs/CATALOG_VERIFICATION.en.md) · [CI and GitHub protection](https://github.com/TalonSQU/TESSERA/blob/main/docs/GITHUB_SECURITY.en.md) · [Changelog](https://github.com/TalonSQU/TESSERA/blob/main/CHANGELOG.en.md).
 
 Historical signed ZIP v0.0.21 was independently verified; evidence does not transfer to a new package. Raw Tier 1 policy does not pass: findings are not suppressed and limits are documented in the [security review](https://github.com/TalonSQU/TESSERA/blob/v0.1.1/docs/SKILLSPECTOR_REVIEW.en.md). Checks are not a guarantee of no vulnerabilities.
 
 ## 05 / Development and contribution
 
-[Documentation](https://github.com/TalonSQU/TESSERA/blob/v0.1.1/docs/INDEX.en.md) · [Roadmap](https://github.com/TalonSQU/TESSERA/blob/v0.1.1/docs/ROADMAP.en.md) · [Development rules](https://github.com/TalonSQU/TESSERA/blob/v0.1.1/AGENTS.en.md) · [Contributing](https://github.com/TalonSQU/TESSERA/blob/v0.1.1/CONTRIBUTING.en.md) · [Report a security issue](https://github.com/TalonSQU/TESSERA/blob/v0.1.1/SECURITY.en.md).
+[Documentation](https://github.com/TalonSQU/TESSERA/blob/main/docs/INDEX.en.md) · [Roadmap](https://github.com/TalonSQU/TESSERA/blob/main/docs/ROADMAP.en.md) · [Development rules](https://github.com/TalonSQU/TESSERA/blob/main/AGENTS.en.md) · [Contributing](https://github.com/TalonSQU/TESSERA/blob/main/CONTRIBUTING.en.md) · [Report a security issue](https://github.com/TalonSQU/TESSERA/blob/main/SECURITY.en.md).
 
 Catalog and skills have independent versions; annotated tags are created only after mandatory CI. Never move published tags. Russian is canonical, English translation synchronized.
 
