@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.20
+
+- Added narrow viewport element visibility checks in an isolated Chromium profile.
+
 ## 0.0.19
 
 - Added declared theme checks before capturing a screenshot.

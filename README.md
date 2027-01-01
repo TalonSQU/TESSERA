@@ -28,7 +28,7 @@ Codex сверяет проверенный тег каталога и верс�
 новый сеанс Codex. Подробности и ограничения — в [порядке установки](UPDATE.md#новая-установка-для-codex).
 
 <!-- tessera:status:start -->
-Версия исходников: `0.3.6`. Навыков в каталоге: 15. Версия исходников сама по себе не подтверждает публикацию.
+Версия исходников: `0.3.7`. Навыков в каталоге: 15. Версия исходников сама по себе не подтверждает публикацию.
 <!-- tessera:status:end -->
 
 **Подтверждённый публичный immutable [Release 0.3.2](https://github.com/TalonSQU/TESSERA/releases/tag/v0.3.2)** (проверено 01.01.2027). См. [примечания к выпуску](https://github.com/TalonSQU/TESSERA/blob/v0.3.2/docs/RELEASE_NOTES_0_3_2.md). Исторический тег v0.1.0 не был опубликован.
@@ -41,7 +41,7 @@ Codex сверяет проверенный тег каталога и верс�
 | [Customer Value Assessment](skills/customer-value-assessment/README.md) | Денежные потоки, TCO, ROI и доказательный пилот | 0.0.5 — кандидат; реальная клиентская приёмка ожидается |
 | [Commercial Readiness](skills/commercial-readiness/README.md) | Проверка коммерческой готовности и сценариев роста | 0.0.9 — кандидат |
 | [Deep Research](skills/deep-research/README.md) | Исследование источников, карта тезисов и противоречий | 0.0.6 — кандидат; фактическое исследование и native требуют приёмки |
-| [Design Direction](skills/design-direction/README.md) | Дизайн, визуальная полировка, цветовой контракт, архив PNG и локальный UI-каталог и интерактивные фигуры | 0.0.19 — кандидат; native и production не подтверждены |
+| [Design Direction](skills/design-direction/README.md) | Дизайн, визуальная полировка, цветовой контракт, архив PNG и локальный UI-каталог и интерактивные фигуры | 0.0.20 — кандидат; native и production не подтверждены |
 | [FlowParity](skills/flow-parity/README.md) | Функциональный паритет, пользовательские сценарии, доказательная приёмка | 0.0.2 — принят в каталог; native discovery не подтверждён |
 | [Integration Operations](skills/integration-operations/README.md) | Сверка интеграций, ограниченное чтение Telegram Bot API, Cloudflare deployments и Mutation Recovery | 0.0.3 — проверенный pin; live/native не подтверждены |
 | [Microversion Release](skills/microversion-release/README.md) | Микроверсии, обязательные аннотированные Git-теги релизов, переносимость между агентами | 0.0.17 — проверка рубежа .99 и ручного запроса выпуска |

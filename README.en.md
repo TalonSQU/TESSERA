@@ -28,7 +28,7 @@ after installation. See the [installation guide](UPDATE.en.md#fresh-codex-instal
 for details and limitations.
 
 <!-- tessera:status:start -->
-Source version: `0.3.6`. Catalog skills: 15. Source version alone does not establish publication.
+Source version: `0.3.7`. Catalog skills: 15. Source version alone does not establish publication.
 <!-- tessera:status:end -->
 
 **Verified public immutable [Release 0.3.2](https://github.com/TalonSQU/TESSERA/releases/tag/v0.3.2)** (verified 2027-01-01). See [release notes](https://github.com/TalonSQU/TESSERA/blob/v0.3.2/docs/RELEASE_NOTES_0_3_2.en.md). The historical v0.1.0 tag was not published.
@@ -41,7 +41,7 @@ Source version: `0.3.6`. Catalog skills: 15. Source version alone does not estab
 | [Customer Value Assessment](skills/customer-value-assessment/README.en.md) | Cash flow, TCO, ROI and evidence-based pilot | 0.0.5 — candidate; actual customer acceptance pending |
 | [Commercial Readiness](skills/commercial-readiness/README.en.md) | Check commercial readiness and growth scenarios | 0.0.9 — candidate |
 | [Deep Research](skills/deep-research/README.en.md) | Source research, claim mapping and conflicting evidence | 0.0.6 — candidate; actual research and native acceptance pending |
-| [Design Direction](skills/design-direction/README.en.md) | Project-specific design, visual polish, color contract, PNG archive and local UI catalog and interactive figures | 0.0.19 — candidate; native and production unverified |
+| [Design Direction](skills/design-direction/README.en.md) | Project-specific design, visual polish, color contract, PNG archive and local UI catalog and interactive figures | 0.0.20 — candidate; native and production unverified |
 | [FlowParity](skills/flow-parity/README.en.md) | Functional parity, user journeys, evidence-linked acceptance | 0.0.2 — accepted into catalog; native discovery unverified |
 | [Integration Operations](skills/integration-operations/README.en.md) | Integration reconciliation, narrow Telegram Bot API, Cloudflare deployment reads and Mutation Recovery | 0.0.3 — verified pin; live/native unverified |
 | [Microversion Release](skills/microversion-release/README.en.md) | Microversions, mandatory annotated release tags, portable use across agents | 0.0.17 — milestone .99 and manual release request checks |

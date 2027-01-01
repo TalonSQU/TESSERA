@@ -1,5 +1,7 @@
 # Design Direction
 
+For a static site, optionally check a selected element at a narrow viewport using `scripts/narrow_browser_smoke.py`. See the [contract](NARROW_SMOKE.en.md) for limitations.
+
 [Русский — оригинал](../SKILL.md) | **English — translation**
 
 ## Purpose
