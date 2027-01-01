@@ -2,6 +2,10 @@
 
 [**Русский — оригинал**](CHANGELOG.md) | [English — перевод](CHANGELOG.en.md)
 
+## 0.0.5
+
+- Added bounded resize, exposure and contrast with pixel verification.
+
 ## 0.0.4
 
 - Declared license and compatibility in frontmatter.
