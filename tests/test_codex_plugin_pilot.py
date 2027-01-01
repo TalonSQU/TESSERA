@@ -1,7 +1,9 @@
 """Offline pilot packaging from an independently identified catalog archive."""
 import hashlib
 import json
+import os
 import pathlib
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -123,6 +125,51 @@ class PilotTests(unittest.TestCase):
              "--output", str(self.output)], capture_output=True, text=True, check=True,
         )
         self.assertEqual(json.loads(run.stdout)["mode"], "PREVIEW")
+        self.assertFalse(self.output.exists())
+
+    def test_cache_check_preserves_edits_and_rejects_extra_files(self):
+        self.build()
+        cache = self.root / "cache"
+        shutil.copytree(self.output / "plugins/tessera", cache)
+        command = [sys.executable, "-B", str(ROOT / "tools/build_codex_plugin_pilot.py"),
+                   "--archive", str(self.archive), "--version", "0.0.14",
+                   "--source-commit", self.sha, "--archive-sha256", self.digest,
+                   "--check-cache", str(cache)]
+        matched = subprocess.run(command, capture_output=True, text=True)
+        self.assertEqual((matched.returncode, json.loads(matched.stdout)["result"]), (0, "MATCH"))
+        marker = cache / "skills/example/SKILL.md"
+        marker.write_bytes(b"local edit")
+        (cache / "extra.txt").write_bytes(b"private")
+        changed = subprocess.run(command, capture_output=True, text=True)
+        result = json.loads(changed.stdout)
+        self.assertEqual((changed.returncode, result["result"], result["changed"], result["unexpected"]),
+                         (2, "DIFFERENT", 1, 1))
+        self.assertEqual(marker.read_bytes(), b"local edit")
+        self.assertNotIn("private", changed.stdout)
+
+    def test_cache_check_rejects_hardlinks_and_missing_files(self):
+        self.build()
+        files, _ = pilot.prepare(archive=self.archive, version="0.0.14",
+                                 source_commit=self.sha, archive_sha256=self.digest)
+        cache = self.output / "plugins/tessera"
+        marker = cache / "skills/example/SKILL.md"
+        marker.unlink()
+        self.assertEqual(pilot.compare_cache(cache, files)["missing"], 1)
+        try:
+            os.link(self.archive, marker)
+        except OSError:
+            self.skipTest("hard links unavailable")
+        result = pilot.compare_cache(cache, files)
+        self.assertEqual((result["result"], result["invalid"]), ("DIFFERENT", 1))
+
+    def test_cache_cli_rejects_output_argument(self):
+        run = subprocess.run(
+            [sys.executable, "-B", str(ROOT / "tools/build_codex_plugin_pilot.py"),
+             "--archive", str(self.archive), "--version", "0.0.14",
+             "--source-commit", self.sha, "--archive-sha256", self.digest,
+             "--check-cache", str(self.root / "cache"), "--output", str(self.output)],
+            capture_output=True, text=True)
+        self.assertEqual(run.returncode, 1)
         self.assertFalse(self.output.exists())
 
     def test_modified_archive_is_rejected(self):

@@ -8,6 +8,10 @@
 
 [Tool map](TOOLCHAIN.en.md) connects tasks to local helpers and optional engines. Engine integrations require separate pilots.
 
+### Codex Plugin cache check
+
+For #280, a read-only comparison checks an explicitly selected cache against the ZIP. Local changes prevent a match. Updates and migration remain unverified. [Method and limits](CODEX_INSTALL_RESEARCH.en.md#plugin-cache-check).
+
 ### 2026-12-26 — Codex Plugin pilot
 
 For #280, an isolated marketplace can be prepared from a ZIP. Installation of signed v0.2.0 in a separate CLI profile, local upgrade and return, and a synthetic SHA-pinned Git pilot were checked. Repeated add overwrites cache edits. HTTPS marketplace, Desktop discovery and safe migration remain open. [Results and limitations](CODEX_INSTALL_RESEARCH.en.md).

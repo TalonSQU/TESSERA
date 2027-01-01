@@ -16,6 +16,8 @@ The [tool map](TOOLCHAIN.en.md) connects the proposed tools to tasks and existin
 
 The [research and audit](CODEX_INSTALL_RESEARCH.en.md) compare UP02, native Codex Plugin distribution, verified ZIPs and actual activation. Complete safe updates and add a thin interface. Implementation [#280](https://github.com/TalonSQU/TESSERA/issues/280) is P1 and depends on P0 [#159](https://github.com/TalonSQU/TESSERA/issues/159). Signed ZIP evidence applies to v0.2.0; production updates and Plugin migration remain NOT_VERIFIED.
 
+The [read-only cache check](CODEX_INSTALL_RESEARCH.en.md#plugin-cache-check) for #280 does not establish safe updates or migration.
+
 ## 2026-12-20 — interactive SVG figures
 
 The [roadmap and handoff](INTERACTIVE_FIGURES_ROADMAP.en.md) describe implementation
