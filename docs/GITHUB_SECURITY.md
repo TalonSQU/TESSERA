@@ -2,7 +2,11 @@
 
 [**Русский — оригинал**](GITHUB_SECURITY.md) | [English — перевод](GITHUB_SECURITY.en.md)
 
-## Подтверждённое состояние на 23.11.2026
+## Наблюдение 01.01.2027
+
+GitHub Rulesets API сообщил об активных Protect main (27932550) и release tags (27932769), без bypass actors. Для основной ветки требуются squash PR, строгий `validate` от GitHub Actions, линейная история; удаление и non-fast-forward запрещены. Правила тегов охватывают `refs/tags/v*` и `refs/tags/*/v*`, запрещают удаление, обновление и non-fast-forward. API репозитория сообщил о включённых secret scanning и push protection, выключенных Dependabot security updates и приватных отчётах об уязвимостях. Настройки могут измениться, перед использованием сверяйте API. Разрушительные испытания защиты не проводились.
+
+## Историческая проверка 23.11.2026
 
 Через GitHub API подтверждены два активных Rulesets: `Protect main` (ID `27932550`) для основной ветки и `release tags` (ID `27932769`) для тегов `v*`.
 

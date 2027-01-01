@@ -2,6 +2,8 @@
 
 [Русский — оригинал](RELEASE_ASSETS.md) | **English — translation**
 
+This document records historical acceptance stages. For the later published v0.3.2 and the limits of its evidence, see [release automation](RELEASE_AUTOMATION.en.md).
+
 ## Purpose
 
 `core/release_assets.py` downloads an asset of an actually published **public** GitHub Release **only after explicit authorization** and stream-verifies its byte length and SHA-256 against GitHub REST API metadata. Results are independent of any AI agent's assertions. No files are written to disk and no Git tags are modified.

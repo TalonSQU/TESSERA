@@ -12,7 +12,7 @@ The source repository includes an experimental [interactive SVG figures module](
 
 **A library of independent skills for AI agents.** Version projects, verify evidence, plan work and control repository growth. Portable [Agent Skills](https://agentskills.io/), Python standard library and Git; no mandatory paid API or orchestration service.
 
-[Install](UPDATE.en.md) · [Catalog](CATALOG.json) · [Architecture](https://github.com/TalonSQU/TESSERA/blob/v0.1.1/docs/ARCHITECTURE.en.md) · [Support boundaries](https://github.com/TalonSQU/TESSERA/blob/v0.1.1/docs/RELEASE_0_1_0.en.md) · [Security](https://github.com/TalonSQU/TESSERA/blob/v0.1.1/SECURITY.en.md)
+[Install](UPDATE.en.md) · [Catalog](CATALOG.json) · [Architecture](https://github.com/TalonSQU/TESSERA/blob/main/docs/ARCHITECTURE.en.md) · [Documentation](https://github.com/TalonSQU/TESSERA/blob/main/docs/INDEX.en.md) · [Security](https://github.com/TalonSQU/TESSERA/blob/main/SECURITY.en.md)
 
 ### Install with Codex
 
@@ -28,7 +28,7 @@ after installation. See the [installation guide](UPDATE.en.md#fresh-codex-instal
 for details and limitations.
 
 <!-- tessera:status:start -->
-Source version: `0.3.4`. Catalog skills: 15. Source version alone does not establish publication.
+Source version: `0.3.5`. Catalog skills: 15. Source version alone does not establish publication.
 <!-- tessera:status:end -->
 
 **Verified public immutable [Release 0.3.2](https://github.com/TalonSQU/TESSERA/releases/tag/v0.3.2)** (verified 2027-01-01). See [release notes](https://github.com/TalonSQU/TESSERA/blob/v0.3.2/docs/RELEASE_NOTES_0_3_2.en.md). The historical v0.1.0 tag was not published.
@@ -44,14 +44,14 @@ Source version: `0.3.4`. Catalog skills: 15. Source version alone does not estab
 | [Design Direction](skills/design-direction/README.en.md) | Project-specific design, visual polish, color contract, PNG archive and local UI catalog and interactive figures | 0.0.19 — candidate; native and production unverified |
 | [FlowParity](skills/flow-parity/README.en.md) | Functional parity, user journeys, evidence-linked acceptance | 0.0.2 — accepted into catalog; native discovery unverified |
 | [Integration Operations](skills/integration-operations/README.en.md) | Integration reconciliation, narrow Telegram Bot API, Cloudflare deployment reads and Mutation Recovery | 0.0.3 — verified pin; live/native unverified |
-| [Microversion Release](skills/microversion-release/README.en.md) | Microversions, mandatory annotated release tags, portable use across agents | 0.0.16 — milestone .99 and manual release request checks |
+| [Microversion Release](skills/microversion-release/README.en.md) | Microversions, mandatory annotated release tags, portable use across agents | 0.0.17 — milestone .99 and manual release request checks |
 | [Naming Studio](skills/naming-studio/README.en.md) | Naming, technical identifiers and supplied-snapshot collision screening | 0.0.3 — candidate; external availability and native unverified |
 | [Photo Collage Print](skills/photo-collage-print/README.en.md) | Original-photo collages, DPI, SHA-256 and offline export | 0.0.13 — candidate; visual and printer acceptance pending |
-| [Project Audit](skills/project-audit/README.en.md) | Evidence-based audit, inventory, semantics and per-file coverage reconciliation | 0.0.32 — candidate; no automatic fixes |
+| [Project Audit](skills/project-audit/README.en.md) | Evidence-based audit, inventory, semantics and per-file coverage reconciliation | 0.0.33 — candidate; no automatic fixes |
 | [Real Asset Composer](skills/real-asset-composer/README.en.md) | Crop, rotation and bounded RGB photo transformations with pixel verification | 0.0.5 — candidate; visual acceptance separate |
-| [Repository Workflow](skills/repository-workflow/README.en.md) | Local Git and GitHub, independent tasks, CI, integration, technical debt and ScopeAnchor | 0.0.26 — candidate; portable continuation, task contract, origin and coverage diagnostics, gh and planning pilot |
+| [Repository Workflow](skills/repository-workflow/README.en.md) | Local Git and GitHub, independent tasks, CI, integration, technical debt and ScopeAnchor | 0.0.27 — candidate; portable continuation, task contract, origin and coverage diagnostics, gh and planning pilot |
 | [Project Bootstrap](skills/project-bootstrap/README.en.md) | Requirements, create-only planning and a verifiable MVP | 0.0.5 — candidate; actual agent acceptance pending |
-| [Project Cleanup](skills/project-cleanup/README.en.md) | Inventory, safe local/GitHub cleanup, growth control | 0.0.18 — candidate; inventory, REVIEW plan and recovery manifest comparison and root policy and growth, output path and retention comparison |
+| [Project Cleanup](skills/project-cleanup/README.en.md) | Inventory, safe local/GitHub cleanup, growth control | 0.0.19 — candidate; inventory, REVIEW plan and recovery manifest comparison and root policy and growth, output path and retention comparison |
 
 The table lists the current catalog pins. A pin does not establish a public Release or client acceptance. See [FlowParity migration](https://github.com/TalonSQU/TESSERA/blob/main/docs/FLOWPARITY_MIGRATION.en.md) and [historical client trials](https://github.com/TalonSQU/TESSERA/blob/main/docs/AGENT_PILOT.en.md).
 
@@ -106,7 +106,7 @@ python tools/run_skill_tests.py
 
 [Reproducible ZIP and attestation](https://github.com/TalonSQU/TESSERA/blob/main/docs/TRUSTED_BUILD.en.md) · [Verify ZIP contents](https://github.com/TalonSQU/TESSERA/blob/main/docs/CATALOG_VERIFICATION.en.md) · [CI and GitHub protection](https://github.com/TalonSQU/TESSERA/blob/main/docs/GITHUB_SECURITY.en.md) · [Changelog](https://github.com/TalonSQU/TESSERA/blob/main/CHANGELOG.en.md).
 
-Historical signed ZIP v0.0.21 was independently verified; evidence does not transfer to a new package. Raw Tier 1 policy does not pass: findings are not suppressed and limits are documented in the [security review](https://github.com/TalonSQU/TESSERA/blob/v0.1.1/docs/SKILLSPECTOR_REVIEW.en.md). Checks are not a guarantee of no vulnerabilities.
+Security checks apply to the exact CI run and commit. Historical signed ZIP and raw Tier 1 findings do not establish the security of a new package. See [security review](https://github.com/TalonSQU/TESSERA/blob/main/docs/SKILLSPECTOR_REVIEW.en.md) and [GitHub protection](https://github.com/TalonSQU/TESSERA/blob/main/docs/GITHUB_SECURITY.en.md).
 
 ## 05 / Development and contribution
 

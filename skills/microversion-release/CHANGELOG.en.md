@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.17
+
+- Clarified usage boundaries in the README.
+
 ## 0.0.16
 
 - Added preparation receipt comparison against an independent record.

@@ -1,5 +1,9 @@
 # Project Audit changelog
 
+## 0.0.33
+
+- Clarified current usage boundaries without a first-release label.
+
 ## 0.0.32
 
 - Fixed coverage binding to the report snapshot.

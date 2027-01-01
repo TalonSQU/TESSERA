@@ -2,6 +2,10 @@
 
 [Русский — оригинал](GITHUB_SECURITY.md) | **English — translation**
 
+## Current observation, 2027-01-01
+
+GitHub Rulesets API reported active Protect main (27932550) and release tags (27932769), both with no bypass actors. The default branch requires squash PRs, strict `validate` from GitHub Actions, linear history and blocks deletion/non-fast-forward updates. Tag rules cover `refs/tags/v*` and `refs/tags/*/v*` and block deletion, update and non-fast-forward. The repository API reported secret scanning and push protection enabled, Dependabot security updates disabled, and private vulnerability reporting disabled. Settings can change; recheck the API before relying on them. No destructive protection test was performed.
+
 ## Verified state on 23 November 2026
 
 Two active GitHub Rulesets have been confirmed via the GitHub API: `Protect main` (ID `27932550`) for the default branch and `release tags` (ID `27932769`) for `v*` tags.

@@ -42,6 +42,8 @@ jobs:
         run: python tools/check_translations.py
       - name: Проверить актуальность документации и локальные ссылки
         run: python -B tools/sync_documentation.py
+      - name: Получить пофайловую сводку документации
+        run: python -B tools/audit_documentation.py --summary
       - name: Проверить release notes до тегирования
         run: python -B tools/check_release_notes.py
       - name: Проверить микроверсию TESSERA

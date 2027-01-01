@@ -2,7 +2,7 @@
 
 [Русский — оригинал](../SKILL.md) | **English — translation**
 
-**First release 0.1.0 boundary:** advisory guidance and read-only planning; a plan is neither write authority nor an automatic lock. Do not perform autonomous integration, branch deletion, force-push, publication or cleanup; the owner handles these operations separately under project rules.
+**Usage boundary:** advisory guidance and read-only planning; a plan is neither write authority nor an automatic lock. Do not perform autonomous integration, branch deletion, force-push, publication or cleanup; the owner handles these operations separately under project rules.
 
 For complex requests with multiple outcomes, use [stage coordination](COORDINATION.en.md). Define goals and permissions, then use `scripts/workflow_route.py` for one next step. Verify facts with native tools. Simple questions do not need this route.
 

@@ -2,6 +2,8 @@
 
 [Русский — оригинал](RELEASE_PUBLICATION.md) | **English — translation**
 
+Historical acceptance records below refer to their exact tags. Current publication procedure and later evidence are in [release automation](RELEASE_AUTOMATION.en.md).
+
 ## What is being proved
 
 A public Agent Skills catalog must distinguish a **commit with passing CI**, an **annotated Git tag**, a **GitHub Release of source code**, and **verified binary/installable artifacts**. These are separate facts. A `vX.Y.Z` Git tag does not establish a GitHub Release. A GitHub Release does not prove application delivery or operation.

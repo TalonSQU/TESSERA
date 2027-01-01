@@ -37,7 +37,7 @@ Use `--dest <skills-root>` to select a shared user skills directory. Append
 additional skill paths after `--path`. Inspect existing copies before installing.
 The router and skills must be available to the same Codex session.
 
-**0.1.x scope:** targeted installation into a fresh empty project at an exact verified pin and manual checks. Production update/rollback and universal automatic activation are post-0.1.0. Do not apply transactional tools to a production profile before separate acceptance. [Release boundaries](https://github.com/TalonSQU/TESSERA/blob/v0.1.1/docs/RELEASE_0_1_0.en.md).
+**Usage boundaries:** install selected skills by exact verified pins into a new directory. Production update/rollback and universal automatic activation require separate client acceptance. Do not apply transactional tools to a production profile before acceptance. [Historical first-release criteria](https://github.com/TalonSQU/TESSERA/blob/main/docs/RELEASE_0_1_0.en.md).
 
 For the owner's requests to install or update one, several, or all skills from this repository, follow this route, not a repository audit. [CATALOG.json](CATALOG.json) is the machine-readable list of names, paths, versions and full independent refs. A record on main is not a release.
 

@@ -26,7 +26,7 @@ A bounded Windows Actions pilot uses a pinned gh version and read-only permissio
 
 Added bounded diagnostics for matching 403/429 statuses from the same response, including allowed counters and endpoint category. Known gh 2.106.1 wrappers distinguish tag lookup from dereference. History mismatches report differing field names only. Mandatory checks remain in force and diagnostics grant no retry authority. Full CI and native acceptance require separate verification. Next measure actual cycles and quotas under R6–R9 in [#176](https://github.com/TalonSQU/TESSERA/issues/176).
 
-**Current priority (2026-12-10):** the first public release [v0.1.1](https://github.com/TalonSQU/TESSERA/releases/tag/v0.1.1) is complete within the approved four-skill manual scope. v0.1.0 remains a historical tag: explicit publication intent was replaced by v0.1.1 (see CHANGELOG and #148). Current P0 is production UP02 (#159), followed by Assurance & Security and minimal component contracts under #141/#140; native enforcement, AUTO_USE, profile isolation and production update/rollback remain unfinished 0.1.x/0.2.0 tasks. [First-release history and boundaries](RELEASE_0_1_0.en.md) are preserved. Required CI, exact tags and attested ZIP are not weakened.
+**Historical priority (2026-12-10):** the first public release [v0.1.1](https://github.com/TalonSQU/TESSERA/releases/tag/v0.1.1) is complete within the approved four-skill manual scope. v0.1.0 remains a historical tag: explicit publication intent was replaced by v0.1.1 (see CHANGELOG and #148). Current P0 is production UP02 (#159), followed by Assurance & Security and minimal component contracts under #141/#140; native enforcement, AUTO_USE, profile isolation and production update/rollback remain unfinished 0.1.x/0.2.0 tasks. [First-release history and boundaries](RELEASE_0_1_0.en.md) are preserved. Required CI, exact tags and attested ZIP are not weakened.
 
 ## Post-release baseline and next stage (2026-12-10)
 
@@ -70,7 +70,7 @@ The following sections preserve historical snapshots and plans; earlier pending 
 ## Development standard adaptation (30 November 2026)
 
 - Candidate 0.0.114: [concise standing rules](../AGENTS.en.md), [full contract](AGENT_GATES.en.md), [Algorithm First and queue](DEVELOPMENT_PROTOCOL.en.md), read-only two-write-stream budget on top of existing planner. Acceptance: mandatory CI on exact SHA, no lost gates, separate actual client trials. PARTIAL until CI and confirmed tag.
-- P0: do not expand mandatory [0.1.0](RELEASE_0_1_0.en.md) scope; #81, client pilot, exact pin/update/rollback, attested ZIP and Immutable Release remain open.
+- At this historical planning date, P0: do not expand mandatory [0.1.0](RELEASE_0_1_0.en.md) scope; #81, client pilot, exact pin/update/rollback, attested ZIP and Immutable Release remain open.
 - After release: measure context savings and time to acceptance on comparable tasks; if beneficial, move budget into Repository Workflow in a separate microversion with independent pin verification. Advisory planner is not an atomic lock.
 - After release: separate interactive architecture presentation prototype with actual statuses and safe fixtures; do not add GUI/mandatory dependencies to catalog. Criteria and triggers in protocol. NOT_STARTED.
 

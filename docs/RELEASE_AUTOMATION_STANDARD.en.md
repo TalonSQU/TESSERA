@@ -2,7 +2,7 @@
 
 [Русский — оригинал](RELEASE_AUTOMATION_STANDARD.md) | **English — translation**
 
-Status: owner approved the semi-automatic standard on 2026-12-09; TESSERA reference implementation is under acceptance. AI prepares; owner performs final publication. Applies to all owner projects hosted on GitHub, adapted to each stack and release product. This does not mean every repository already has the workflow.
+Status: owner approved the semi-automatic standard on 2026-12-09; TESSERA v0.3.2 publication was owner-reported and its immutable metadata verified; see [runbook](RELEASE_AUTOMATION.en.md). AI prepares; owner performs final publication. Applies to all owner projects hosted on GitHub, adapted to each stack and release product. This does not mean every repository already has the workflow.
 
 ## Mandatory contract
 

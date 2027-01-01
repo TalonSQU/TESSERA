@@ -47,8 +47,8 @@
     {
       "id": "microversion-release",
       "path": "skills/microversion-release",
-      "version": "0.0.16",
-      "ref": "refs/tags/microversion-release/v0.0.16"
+      "version": "0.0.17",
+      "ref": "refs/tags/microversion-release/v0.0.17"
     },
     {
       "id": "naming-studio",
@@ -65,8 +65,8 @@
     {
       "id": "project-audit",
       "path": "skills/project-audit",
-      "version": "0.0.32",
-      "ref": "refs/tags/project-audit/v0.0.32"
+      "version": "0.0.33",
+      "ref": "refs/tags/project-audit/v0.0.33"
     },
     {
       "id": "project-bootstrap",
@@ -77,8 +77,8 @@
     {
       "id": "project-cleanup",
       "path": "skills/project-cleanup",
-      "version": "0.0.18",
-      "ref": "refs/tags/project-cleanup/v0.0.18"
+      "version": "0.0.19",
+      "ref": "refs/tags/project-cleanup/v0.0.19"
     },
     {
       "id": "real-asset-composer",
@@ -89,8 +89,8 @@
     {
       "id": "repository-workflow",
       "path": "skills/repository-workflow",
-      "version": "0.0.26",
-      "ref": "refs/tags/repository-workflow/v0.0.26"
+      "version": "0.0.27",
+      "ref": "refs/tags/repository-workflow/v0.0.27"
     }
   ]
 }
