@@ -50,7 +50,7 @@ Codex сверяет проверенный тег каталога и верс�
 | [Project Audit](skills/project-audit/README.md) | Доказательный аудит, инвентаризация, семантика и сверка пофайлового охвата | 0.0.35 — кандидат; без автоматических исправлений |
 | [Real Asset Composer](skills/real-asset-composer/README.md) | Обрезка, поворот и ограниченные преобразования RGB-фото с проверкой пикселей | 0.0.5 — кандидат; визуальная приёмка отдельно |
 | [Repository Workflow](skills/repository-workflow/README.md) | Локальный Git и GitHub, независимые задачи, CI, интеграция, технический долг и ScopeAnchor | 0.0.28 — кандидат; переносимое продолжение, контракт задач, диагностика origin и покрытия, пилот gh и планирования |
-| [Project Bootstrap](skills/project-bootstrap/README.md) | Требования, безопасный план создания файлов и проверяемый MVP | 0.0.5 — кандидат; реальная агентная приёмка ожидается |
+| [Project Bootstrap](skills/project-bootstrap/README.md) | Требования, безопасный план создания файлов и проверяемый MVP | 0.0.6 — кандидат; реальная агентная приёмка ожидается |
 | [Project Cleanup](skills/project-cleanup/README.md) | Инвентаризация, безопасная очистка локального проекта и GitHub, контроль роста | 0.0.21 — кандидат; инвентаризация, REVIEW-план и сверка recovery-манифестов и политика корня и сравнение роста, путей вывода и сроков хранения |
 
 В таблице указаны текущие pins каталога. Pin сам по себе не подтверждает публичный Release или клиентскую приёмку. См. [переход FlowParity](https://github.com/TalonSQU/TESSERA/blob/main/docs/FLOWPARITY_MIGRATION.md) и [исторические клиентские испытания](https://github.com/TalonSQU/TESSERA/blob/main/docs/AGENT_PILOT.md).

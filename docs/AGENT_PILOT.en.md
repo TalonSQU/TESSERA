@@ -275,3 +275,18 @@ not authorized.
 Input SHA-256 `89a93c6d565cf602b66e6a564ed1b7d4e2d1d96079a1e37ba058410950cbffd2`,
 result `5f21fa5e60967f7f6e66b5b33e0af42115535b331747d876b23b4dcd6b35e6e5`.
 Raw files are retained locally. Observations apply to the recorded time window.
+
+## Handoff check in a separate checkout
+
+At source `eadb71d5a1a71e47e09139f36595421c496047c1`, a clean detached
+checkout ran `create_plan.py` with a synthetic plan and the Project Bootstrap
+tests. The candidate `check_handoff.py` matched the supplied bytes of both
+outputs and returned SUPPLIED_HANDOFF_MATCH. This checks a narrow scenario and
+does not accept an MVP. The checker itself reports execution and source
+authenticity as NOT_VERIFIED.
+
+SHA-256 RUN `e885b973d2fdc4b08313af4354b75cec23fe55c32efbe86a2b7df46cab658974`,
+TEST `d70a70fa0f6af272efd2f4dd633a12858166b02f54a162f2e8efd99affbef4fb`,
+input `6cf3d74a2fc0dc0422e31a13163faef32df33edef2950a7f3c901bf4c539d648896e`,
+result `28461c0bb9b317b3471a173e849af5e5c5b714e2005339ccbad938b3c51d8fb8`.
+Raw files are retained locally. Client activation is NOT_VERIFIED.

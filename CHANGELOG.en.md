@@ -2,6 +2,8 @@
 
 ## 0.3.13
 
+- Added Project Bootstrap handoff byte checks.
+
 - Added comparison of supplied local and GitHub snapshots.
 - Recorded Project Bootstrap use in a disposable trial.
 
