@@ -1,5 +1,9 @@
 # TESSERA changelog
 
+## 0.3.16
+
+- Added byte checks for Project Audit review artifacts.
+
 ## 0.3.15
 
 - Recorded observed use of accepted skills during TESSERA development.
