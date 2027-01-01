@@ -201,3 +201,8 @@ The manually dispatched `codex-gh-discovery-pilot.yml` workflow targets a dispos
 ### Linux CLI catalog discovery, 30 December 2026
 
 In the cloud Linux environment, Codex CLI 0.172.0-alpha.2 checked the catalog from `03624c9ce9d7961e45c5139e06f03e14ebe848a5` using `check_codex_discovery_pilot.py --catalog-self-test` with temporary HOME, CODEX_HOME and repository directories. All 15 skills were discovered on initial load, forceReload and a fresh process. The aggregate skill SHA-256 was `f967dc1433640a439e1740f0d148d610d1bfdf0a07c75cc383fa2fc891db5ed8` and the CLI SHA-256 was `b8c20a7af7f4608bd02dea61981fa42de10e49101ae19bfa9bff1ed6bc400ec0`. No same-name entries in other scopes were observed in this temporary profile. OS-level isolation, Desktop, skill selection and execution, and the working profile remain NOT_VERIFIED. No model requests or working-profile changes were made.
+# Windows-hosted four-skill check
+
+The manual `codex-gh-discovery-pilot.yml` workflow accepts `four_skills=true`. In a separate temporary HOME it installs four exact pins from catalog 0.1.4 into CODEX_HOME, checks the tree and lock before and after app-server requests, and checks each exact path at initial load, forceReload and in a fresh process. A missing skill fails the pilot. The run is restricted to Windows GitHub-hosted runners.
+
+This scenario checks CLI discovery. Desktop, actual skill use, exclusivity and production update remain NOT_VERIFIED. The owner's working profile is not used. Verify the result with a separate workflow run at the exact SHA.

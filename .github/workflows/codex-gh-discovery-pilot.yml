@@ -2,6 +2,11 @@ name: Пилот обнаружения навыка gh в Codex
 
 on:
   workflow_dispatch:
+    inputs:
+      four_skills:
+        description: Проверить четыре навыка в отдельном профиле
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -40,11 +45,14 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          TESSERA_FOUR_SKILLS: ${{ inputs.four_skills }}
         run: |
           $ErrorActionPreference = 'Stop'
           $head = (git rev-parse HEAD).Trim()
           if ($LASTEXITCODE -ne 0 -or $head -ne $env:GITHUB_SHA) { throw 'Source SHA mismatch' }
           Write-Output "Source SHA: $head"
           $stage = Join-Path $env:RUNNER_TEMP 'tessera-codex-pilot-input'
-          python -B tools/check_codex_gh_discovery.py --gh-archive (Join-Path $stage 'gh.zip') --codex-archive (Join-Path $stage 'codex.tar.gz')
+          $pilotArgs = @('-B', 'tools/check_codex_gh_discovery.py', '--gh-archive', (Join-Path $stage 'gh.zip'), '--codex-archive', (Join-Path $stage 'codex.tar.gz'))
+          if ($env:TESSERA_FOUR_SKILLS -eq 'true') { $pilotArgs += '--four-skills' }
+          python @pilotArgs
           if ($LASTEXITCODE -ne 0) { throw 'Discovery probe blocked' }

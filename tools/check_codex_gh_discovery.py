@@ -25,10 +25,12 @@ from catalog_index import REPO, gh_transport, resolve
 from catalog_raw import prepare
 from check_codex_discovery_pilot import (Server, disposable_directory, fixture_environment, observed_user_scope,
                                          synthetic_at)
-from check_official_catalog_pins import (QUALITY_CATALOG, UPDATED, encoded, quality_pin,
+from check_official_catalog_pins import (QUALITY_CATALOG, QUALITY_CATALOG_COMMIT,
+                                        QUALITY_CATALOG_TAG, UPDATED, encoded, quality_pin,
                                         verify_lock, windows_fixture_env, windows_runner_temp)
 from check_official_local_install import VERSION, run_command
 from gh_stage import verify
+from profile_plan import ordinary_root
 
 CODEX_VERSION = "0.180.0-alpha.5.1"
 CODEX_ARCHIVE_SHA256 = "11bf48eac730f1aea1b4d6f32834492ea61cd7d05c4d0be763fa844d8e573c03"
@@ -37,6 +39,7 @@ MAX_ARCHIVE = 1024 * 1024 * 1024
 MAX_EXECUTABLE = 512 * 1024 * 1024
 MAX_PACKAGE = 1024 * 1024 * 1024
 RESERVED = re.compile(r"^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)", re.IGNORECASE)
+FOUR_SKILLS = ("microversion-release", "project-audit", "project-cleanup", "repository-workflow")
 
 
 class HostedProbeError(ValueError):
@@ -222,6 +225,97 @@ def observe_install(executable, repo, env, skill_path, control_path):
     return results
 
 
+def observe_four(executable, repo, env, expected, control_path):
+    """Observe every selected exact user path across reload and a fresh process."""
+    require(bool(expected) and "tessera-hosted-control" not in expected, "HOSTED_CONTROL")
+    control = {"tessera-hosted-control": control_path}
+
+    def observe(server, request_id, reload=False):
+        options = {"cwds": [str(repo)]}
+        if reload:
+            options["forceReload"] = True
+        response = server.request(request_id, "skills/list", options)
+        require(observed_user_scope(response, control) == "PASS", "HOSTED_CONTROL")
+        status = observed_user_scope(response, expected)
+        return {"status": status, "skills": {
+            name: discovery_evidence(response, name, path) for name, path in expected.items()}}
+
+    results = {}
+    for fresh in (False, True):
+        server = Server(executable, repo, env)
+        try:
+            server.initialize()
+            if fresh:
+                results["fresh_process"] = observe(server, 2)
+            else:
+                results["initial"] = observe(server, 2)
+                results["force_reload"] = observe(server, 3, True)
+        except BaseException:
+            try:
+                server.close()
+            except Exception:
+                pass
+            raise
+        else:
+            server.close()
+    return results
+
+
+def probe_four(codex, gh, home, codex_home, repo, codex_env, gh_env, raw, resolution):
+    """Install exact selected pins only in a hosted disposable fixture."""
+    parent = windows_runner_temp()
+    home, codex_home, repo, raw = map(ordinary_root, (home, codex_home, repo, raw))
+    fixture = ordinary_root(home.parent)
+    hosted = ordinary_root(fixture.parent)
+    require(hosted.parent == parent and hosted.name.startswith("tessera-hosted-discovery-")
+            and all(p.parent == fixture for p in (codex_home, repo, raw))
+            and (home.name, codex_home.name, repo.name, raw.name) == ("home", "codex", "repo", "raw")
+            and pathlib.Path(codex).resolve().is_relative_to(hosted)
+            and pathlib.Path(gh).resolve().is_relative_to(hosted)
+            and codex_env.get("CODEX_HOME") == str(codex_home)
+            and codex_env.get("USERPROFILE") == gh_env.get("USERPROFILE") == str(home)
+            and not any(k in codex_env for k in ("GH_TOKEN", "GITHUB_TOKEN")), "HOSTED_ENV")
+    rows = resolution["skills"]
+    require(resolution["catalog_ref"] == "refs/tags/v" + QUALITY_CATALOG
+            and resolution["catalog_commit"] == QUALITY_CATALOG_COMMIT
+            and resolution["catalog_tag_object"] == QUALITY_CATALOG_TAG
+            and resolution["selection"] == "EXPLICIT"
+            and len(rows) == len(FOUR_SKILLS)
+            and {r["id"] for r in rows} == set(FOUR_SKILLS)
+            and all(r["path"] == "skills/" + r["id"]
+                    and r["ref"] == "refs/tags/" + r["id"] + "/v" + r["version"]
+                    for r in rows), "HOSTED_CATALOG")
+    stage = codex_home / "skills"
+    metrics = {}
+    start = time.perf_counter_ns()
+    for row in rows:
+        result = checked("HOSTED_GH_INSTALL", run_command, subprocess.run,
+                         [str(gh), "skill", "install", REPO, row["path"], "--pin", row["ref"],
+                          "--dir", str(stage)], cwd=home, env=gh_env)
+        require(result.returncode == 0, "HOSTED_GH_INSTALL")
+    metrics["install_ms"] = (time.perf_counter_ns() - start) // 1_000_000
+    lock = home / ".agents" / ".skill-lock.json"
+    checked("HOSTED_LOCK", verify_lock, lock, resolution)
+    before_lock = checked("HOSTED_LOCK", lock.read_bytes)
+    before = checked("HOSTED_TREE", verify, raw, stage, encoded(resolution), require_repo_id=True)
+    control = checked("HOSTED_CONTROL", synthetic_at, stage, "tessera-hosted-control")
+    expected = {r["id"]: stage / r["id"] / "SKILL.md" for r in rows}
+    observations = timed(metrics, "discovery_ms", checked, "HOSTED_DISCOVERY", observe_four,
+                         codex, repo, codex_env, expected, control)
+    require(set(observations) == {"initial", "force_reload", "fresh_process"}, "HOSTED_DISCOVERY")
+    require(checked("HOSTED_TREE", verify, raw, stage, encoded(resolution), require_repo_id=True) == before
+            and checked("HOSTED_LOCK", lock.read_bytes) == before_lock, "HOSTED_INSTALL_CHANGED")
+    checked("HOSTED_LOCK", verify_lock, lock, resolution)
+    return {"status": "PASS" if all(r["status"] == "PASS" for r in observations.values()) else "PARTIAL",
+            "observations": observations, "metrics": metrics,
+            "catalog": {"ref": resolution["catalog_ref"], "commit": resolution["catalog_commit"],
+                        "tag_object": resolution["catalog_tag_object"]},
+            "pins": [{k: row[k] for k in ("id", "version", "ref", "commit", "tree", "tag_object")}
+                     for row in rows],
+            "gh_install_invocations": len(rows), "github_http_requests": "NOT_MEASURED",
+            "desktop_discovery": "NOT_VERIFIED", "production_apply": False}
+
+
 def timed(metrics, name, function, *args, **kwargs):
     """Measure elapsed wall time without recording arguments or raw output."""
     start = time.perf_counter_ns()
@@ -280,7 +374,7 @@ def source_request_metrics(resolution, raw_proof):
             "native_install_http_requests": "NOT_MEASURED"}
 
 
-def run(archive, gh_archive, token):
+def run(archive, gh_archive, token, *, four_skills=False):
     parent = checked("HOSTED_RUNNER", windows_runner_temp)
     require(isinstance(token, str) and bool(token.strip()), "HOSTED_READ_TOKEN")
     with hosted_directory(parent) as root:
@@ -323,6 +417,25 @@ def run(archive, gh_archive, token):
         require(not any(k in env2 for k in ("GH_TOKEN", "GITHUB_TOKEN")), "HOSTED_ENV")
         explicit = probe_arm(codex, gh, home2, codex2, repo2, env2, gh_env2, raw, resolution, row,
                              placement="CODEX_HOME")
+        four = None
+        if four_skills:
+            four_root = root / "four"
+            checked("HOSTED_FIXTURE", four_root.mkdir)
+            home3, codex3, repo3, env3 = checked("HOSTED_FIXTURE", fixture_environment, four_root)
+            checked("HOSTED_FIXTURE", windows_fixture_env, env3, home3)
+            config3 = four_root / "gh-config"
+            checked("HOSTED_FIXTURE", config3.mkdir)
+            gh_env3 = dict(env3, GH_CONFIG_DIR=str(config3), GH_TOKEN=token,
+                           GH_PROMPT_DISABLED="1", GH_NO_UPDATE_NOTIFIER="1", GH_TELEMETRY="off",
+                           GIT_TERMINAL_PROMPT="0", NO_COLOR="1")
+            require(not any(k in env3 for k in ("GH_TOKEN", "GITHUB_TOKEN")), "HOSTED_ENV")
+            four_resolution = checked("HOSTED_CATALOG", resolve, get, QUALITY_CATALOG,
+                                      skills=FOUR_SKILLS, operation="install")
+            four_raw = four_root / "raw"
+            four_raw_proof = checked("HOSTED_RAW", prepare, get, four_resolution, four_raw)
+            four = checked("HOSTED_DISCOVERY", probe_four, codex, gh, home3, codex3, repo3,
+                           env3, gh_env3, four_raw, four_resolution)
+            four["source_metrics"] = source_request_metrics(four_resolution, four_raw_proof)
         return {"status": "OBSERVED", "scope": "HOSTED_DISPOSABLE_GH_TO_CODEX_APP_SERVER",
                 "codex_version": CODEX_VERSION, "codex_archive_sha256": CODEX_ARCHIVE_SHA256,
                 "gh_version": VERSION, "gh_archive_sha256": GH_ARCHIVE_SHA256,
@@ -330,6 +443,7 @@ def run(archive, gh_archive, token):
                 "skill_tree": row["tree"], "shared_source_metrics": source_metrics,
                 "default": arm_report(observations),
                 "codex_home": arm_report(explicit),
+                "four_skills": four,
                 "desktop_discovery": "NOT_VERIFIED", "owner_user_scope": "NOT_VERIFIED",
                 "activation": "NOT_VERIFIED", "production_apply": False}
 
@@ -338,16 +452,19 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--codex-archive", required=True, type=pathlib.Path)
     parser.add_argument("--gh-archive", required=True, type=pathlib.Path)
+    parser.add_argument("--four-skills", action="store_true",
+                        help="also observe four exact pins in a disposable hosted home")
     args = parser.parse_args()
     try:
-        result = run(args.codex_archive, args.gh_archive, os.environ.get("GH_TOKEN", ""))
+        result = run(args.codex_archive, args.gh_archive, os.environ.get("GH_TOKEN", ""),
+                     four_skills=args.four_skills)
     except Exception as exc:
         # Exceptions can contain private paths, server output or credentials.
         code = str(exc) if isinstance(exc, HostedProbeError) and str(exc) in FAILURE_CODES else "HOSTED_PROBE_FAILED"
         print(json.dumps({"status": "BLOCKED", "code": code}))
         return 1
     print(json.dumps(result, sort_keys=True))
-    return 0
+    return 1 if result.get("four_skills") and result["four_skills"]["status"] != "PASS" else 0
 
 
 if __name__ == "__main__":

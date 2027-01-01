@@ -5,7 +5,7 @@
 ## Supported versions
 
 <!-- tessera:support:start -->
-Source version: `0.3.7`. This does not establish a published Release or a support SLA. Use an exact verified tag and check the Release and artifact evidence separately. Production profile changes, automatic activation and enforcement require separate acceptance. Unknown Git context blocks operations. See [release boundaries](docs/RELEASE_0_1_0.en.md) for historical criteria.
+Source version: `0.3.8`. This does not establish a published Release or a support SLA. Use an exact verified tag and check the Release and artifact evidence separately. Production profile changes, automatic activation and enforcement require separate acceptance. Unknown Git context blocks operations. See [release boundaries](docs/RELEASE_0_1_0.en.md) for historical criteria.
 <!-- tessera:support:end -->
 
 ## Reporting a vulnerability

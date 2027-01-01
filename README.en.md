@@ -28,7 +28,7 @@ after installation. See the [installation guide](UPDATE.en.md#fresh-codex-instal
 for details and limitations.
 
 <!-- tessera:status:start -->
-Source version: `0.3.7`. Catalog skills: 15. Source version alone does not establish publication.
+Source version: `0.3.8`. Catalog skills: 15. Source version alone does not establish publication.
 <!-- tessera:status:end -->
 
 **Verified public immutable [Release 0.3.2](https://github.com/TalonSQU/TESSERA/releases/tag/v0.3.2)** (verified 2027-01-01). See [release notes](https://github.com/TalonSQU/TESSERA/blob/v0.3.2/docs/RELEASE_NOTES_0_3_2.en.md). The historical v0.1.0 tag was not published.
