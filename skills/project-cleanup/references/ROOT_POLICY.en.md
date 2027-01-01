@@ -14,6 +14,12 @@ The helper does not read disk or verify evidence, completeness, freshness or rec
 
 ## Temporary workspace placement
 
+Add `--verify-ignore` to a project-local check to have Git confirm the directory
+is ignored and contains no tracked files. The check verifies the repository root
+and disables global excludes. Missing Git, an unverified root or tracked files
+produce BLOCKED. The check grants no creation authority and provides no atomic
+snapshot guarantee.
+
 `python -B skills/project-cleanup/scripts/workspace_target.py --project <project-root> --name <new-name>` checks an unused name under an existing `.tessera-local`. For a separately approved external parent, pass `--external-root <absolute-directory>`. Verify ignore rules separately. The check rejects links, reparse points, overlapping roots and existing names, including case variants. It creates nothing.
 
 For another project policy, pass `--local-directory <hidden-directory-name>` for an existing direct child of the project. Verify that Git ignores it.

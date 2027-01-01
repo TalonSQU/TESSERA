@@ -1,10 +1,11 @@
 """Read-only preflight for a proposed temporary workspace."""
 import argparse
 import json
-from pathlib import Path
 import os
+from pathlib import Path
 import re
 import stat
+import subprocess
 import sys
 import unicodedata
 
@@ -29,6 +30,65 @@ def directory_identity(info):
 
 def key(name):
     return unicodedata.normalize('NFKC', name).casefold()
+
+
+def valid_local_directory(name):
+    return (isinstance(name, str) and name.startswith('.') and NAME.fullmatch(name[1:])
+            and not name.endswith('.') and name.casefold() != '.git' and not DEVICE.fullmatch(name[1:])
+            and category((name,)) != 'protected_hint')
+
+
+def ordinary_git_marker(path):
+    marker = present(path / '.git')
+    return (marker is not None and not reparse(marker)
+            and (stat.S_ISDIR(marker.st_mode) or stat.S_ISREG(marker.st_mode) and marker.st_nlink == 1))
+
+
+def git_read_context(project, *, user_excludes=False):
+    """Return a bounded read-only Git command bound to the explicit root."""
+    project = ordinary_root(project)
+    if not ordinary_git_marker(project):
+        raise InventoryError('WORKSPACE_GIT_ROOT_UNVERIFIED')
+    env = {k: v for k, v in os.environ.items() if not k.upper().startswith('GIT_')}
+    env.update(GIT_CONFIG_NOSYSTEM='1', GIT_OPTIONAL_LOCKS='0', GIT_TERMINAL_PROMPT='0')
+    command = ['git', '-C', str(project), '-c', 'core.fsmonitor=false',
+               '-c', 'core.untrackedCache=false']
+    if not user_excludes:
+        env['GIT_CONFIG_GLOBAL'] = os.devnull
+        command.extend(['-c', 'core.excludesFile=' + os.devnull])
+    try:
+        root = subprocess.run(command + ['rev-parse', '--show-toplevel'], env=env,
+                              capture_output=True, timeout=10)
+        if root.returncode or not os.path.samefile(os.fsdecode(root.stdout.rstrip(b'\r\n')), project):
+            raise InventoryError('WORKSPACE_GIT_ROOT_UNVERIFIED')
+    except (OSError, subprocess.SubprocessError):
+        raise InventoryError('WORKSPACE_GIT_CHECK_FAILED') from None
+    return command, env
+
+
+def verify_ignored(project, local_directory):
+    """Verify a project-local Git ignore rule without listing or changing files."""
+    if not valid_local_directory(local_directory):
+        raise InventoryError('WORKSPACE_LOCAL_DIRECTORY_INVALID')
+    project = ordinary_root(project)
+    ordinary_root(project / local_directory)
+    command, env = git_read_context(project)
+    try:
+        tracked = subprocess.run(command + ['ls-files', '--error-unmatch', '--', local_directory],
+                                 env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10)
+        if tracked.returncode == 0:
+            raise InventoryError('WORKSPACE_TRACKED_CONTENT')
+        if tracked.returncode != 1:
+            raise InventoryError('WORKSPACE_GIT_CHECK_FAILED')
+        ignored = subprocess.run(command + ['check-ignore', '--quiet', '--', local_directory + '/'],
+                                 env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10)
+        if ignored.returncode == 1:
+            raise InventoryError('WORKSPACE_NOT_IGNORED')
+        if ignored.returncode != 0:
+            raise InventoryError('WORKSPACE_GIT_CHECK_FAILED')
+    except (OSError, subprocess.SubprocessError):
+        raise InventoryError('WORKSPACE_GIT_CHECK_FAILED') from None
+    return 'VERIFIED_IGNORED'
 
 
 def has_profile_marker(path):
@@ -73,10 +133,7 @@ def inspect_target(project, name, external_root=None, *, local_directory='.tesse
     """Return an unused target after a bounded check. This grants no creation authority."""
     if not isinstance(name, str) or not NAME.fullmatch(name) or name.endswith('.') or DEVICE.fullmatch(name):
         raise InventoryError('WORKSPACE_NAME_INVALID')
-    if (not isinstance(local_directory, str) or not local_directory.startswith('.')
-            or not NAME.fullmatch(local_directory[1:]) or local_directory.endswith('.')
-            or local_directory.casefold() == '.git' or DEVICE.fullmatch(local_directory[1:])
-            or category((local_directory,)) == 'protected_hint'):
+    if not valid_local_directory(local_directory):
         raise InventoryError('WORKSPACE_LOCAL_DIRECTORY_INVALID')
     if external_root is not None and local_directory != '.tessera-local':
         raise InventoryError('WORKSPACE_ROOT_CONFLICT')
@@ -96,12 +153,19 @@ def inspect_target(project, name, external_root=None, *, local_directory='.tesse
             raise InventoryError('WORKSPACE_IDENTITY_UNKNOWN')
         if external_root is None and before.st_dev != project.lstat().st_dev:
             raise InventoryError('WORKSPACE_VOLUME_CHANGED')
+        project_is_git_root = external_root is None and ordinary_git_marker(project)
+        if external_root is None and present(project / '.git') is not None and not project_is_git_root:
+            raise InventoryError('WORKSPACE_GIT_ROOT_UNVERIFIED')
+        if project_is_git_root and any(present(p / '.git') is not None for p in project.parents):
+            git_read_context(project)
+        reached_project = False
         for ancestor in (parent, *parent.parents):
             if has_profile_marker(ancestor):
                 raise InventoryError('BROWSER_PROFILE_PROTECTED')
             if ancestor == project and external_root is None:
+                reached_project = True
                 continue
-            if present(ancestor / '.git') is not None:
+            if present(ancestor / '.git') is not None and not (reached_project and project_is_git_root):
                 raise InventoryError('WORKSPACE_PARENT_REPOSITORY')
         with os.scandir(parent) as entries:
             for index, entry in enumerate(entries):
@@ -127,9 +191,13 @@ def main():
     roots.add_argument('--external-root', type=Path, help='Explicitly approved external parent')
     roots.add_argument('--local-directory', default='.tessera-local', help='Existing ignored project directory')
     parser.add_argument('--status-capture', type=Path, help='Explicit git status --porcelain=v1 -z capture')
+    parser.add_argument('--verify-ignore', action='store_true', help='Verify project-local Git ignore and tracked paths')
     args = parser.parse_args()
     try:
         inspect_target(args.project, args.name, args.external_root, local_directory=args.local_directory)
+        if args.verify_ignore and args.external_root is not None:
+            raise InventoryError('WORKSPACE_ROOT_CONFLICT')
+        ignore_status = verify_ignored(args.project, args.local_directory) if args.verify_ignore else 'NOT_VERIFIED'
     except (InventoryError, OSError) as exc:
         reason = str(exc) if isinstance(exc, InventoryError) else 'WORKSPACE_METADATA_UNAVAILABLE'
         result = {'status': 'BLOCKED', 'reason': reason, 'creation_authorized': False}
@@ -149,7 +217,7 @@ def main():
                           'creation_authorized': False}))
         return 1
     print(json.dumps({'status': 'AVAILABLE', 'scope': 'EXTERNAL' if args.external_root else 'PROJECT',
-                      'creation_authorized': False, 'atomic': False, 'ignore_status': 'NOT_VERIFIED'}))
+                      'creation_authorized': False, 'atomic': False, 'ignore_status': ignore_status}))
     return 0
 
 

@@ -29,6 +29,11 @@ def ordinary_directory(path):
     return path
 
 
+def confirmed_pin_conflict(result):
+    expected = b"Error: marketplace 'tessera-pilot' is already added from a different source; remove it before adding this source"
+    return result.returncode != 0 and result.stderr.strip() == expected
+
+
 def main():
     parser = argparse.ArgumentParser(description="Exercise Codex marketplace over loopback TLS Git.")
     parser.add_argument("--codex", type=Path, required=True, help="Trusted native Codex executable")
@@ -181,8 +186,8 @@ def main():
             if actual != original or compare_cache(cache, first_files)["result"] != "MATCH":
                 raise RuntimeError("CACHE_BYTES_DIFFERENT")
             conflict = run([str(native), "plugin", "marketplace", "add", url, "--ref", second_sha])
-            if conflict.returncode == 0:
-                raise RuntimeError("PIN_CHANGE_CONFLICT_EXPECTED")
+            if not confirmed_pin_conflict(conflict):
+                raise RuntimeError("PIN_CHANGE_CONFLICT_NOT_VERIFIED")
             checked([str(native), "plugin", "marketplace", "remove", "tessera-pilot"])
             checked([str(native), "plugin", "marketplace", "add", url, "--ref", second_sha])
             checked([str(native), "plugin", "add", "tessera@tessera-pilot"])

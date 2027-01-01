@@ -29,6 +29,20 @@ Keep the `stage` JSON response: it contains `operation_id`, logical bytes and th
 ## PC03 checks
 
 Fixtures cover confirmed stage/restore, refusal when a file changes after planning, destination conflict, quarantine collision, and recovery after interrupted stage and restore. The positive scenario compares the same before/after size and SHA-256; no physical savings are claimed. Status remains PARTIAL until Linux/Windows CI passes for the exact SHA and any later operation has a separate rationale.
+## Staging a scoped untracked candidate
+
+Plans include ignored files by default. `--review-untracked` adds only
+cache/build/temp/dependency candidates within the exact scope. After separate
+plan review, `stage` requires exact path confirmation and rechecks the file's
+untracked Git state. It moves the source into quarantine without replacement.
+After interruption, retain the operation ID from the operation directory and
+use the existing `restore` command. It checks bytes and destination conflicts.
+Unique data and unexpected states require review. Git and filesystem checks
+do not form an atomic snapshot.
+
+For ignored candidates, current Git ignore status and absence from the index are
+checked before linking and again before removing the source name.
+
 ## Untracked file recovery in a fixture
 
 `restore-untracked-fixture` checks content recovery of one file in a separately created disposable Git project. Its root must contain an ordinary `.workspace-recovery-fixture` file with the exact text `TESSERA_DISPOSABLE_FIXTURE_V1` followed by a newline. The marker alone does not establish isolation or authority. Use the command only with synthetic data.

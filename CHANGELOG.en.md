@@ -1,5 +1,10 @@
 # TESSERA changelog
 
+## 0.3.14
+
+- Added ignore verification and reversible staging of selected untracked files.
+- Protected tracked files during staging and tightened Codex Plugin refusal checks.
+
 ## 0.3.13
 
 - Added a local HTTPS Codex Plugin pilot with cache verification.

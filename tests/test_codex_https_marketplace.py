@@ -11,6 +11,14 @@ import check_codex_https_marketplace as pilot
 
 
 class HttpsMarketplaceTests(unittest.TestCase):
+    def test_only_specific_client_refusal_confirms_pin_conflict(self):
+        diagnostic = b"Error: marketplace 'tessera-pilot' is already added from a different source; remove it before adding this source\n"
+        for code, stderr, expected in ((1, diagnostic, True), (0, diagnostic, False),
+                                       (1, b'TLS failure', False), (1, b'', False)):
+            with self.subTest(code=code, stderr=stderr):
+                result = subprocess.CompletedProcess([], code, b'', stderr)
+                self.assertEqual(pilot.confirmed_pin_conflict(result), expected)
+
     def test_workspace_must_be_existing_absolute_ordinary_directory(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

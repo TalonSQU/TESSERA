@@ -6,6 +6,7 @@ import argparse
 from bisect import bisect_left
 import hashlib
 import heapq
+from itertools import chain
 import json
 import os
 from pathlib import Path
@@ -289,7 +290,8 @@ def recheck_root_marker(root, expected):
     require(actual == expected, "ROOT_CHANGED")
 
 
-def plan(root, first, second, scopes, details=False):
+def plan(root, first, second, scopes, details=False, include_untracked=False):
+    require(type(include_untracked) is bool, "UNTRACKED_OPTION_INVALID")
     result = {"schema_version": 1, "deletion_authorized": False,
               "capture_authenticity": "NOT_VERIFIED", "snapshot_atomic": False,
               "reproducibility": "NOT_VERIFIED", "reclaimable_bytes": None}
@@ -313,6 +315,8 @@ def plan(root, first, second, scopes, details=False):
     ordered = sorted(tracked)
     untracked = set(parsed["untracked.z"])
     ordered_untracked = sorted(untracked)
+    ignored = set(parsed["ignored.z"])
+    ordered_ignored = sorted(ignored)
     counts = dict.fromkeys(("outside_scope", "protected_or_unknown", "tracked_overlap",
                             "untracked_overlap", "metadata_unverified", "review"), 0)
     private = []
@@ -320,7 +324,10 @@ def plan(root, first, second, scopes, details=False):
     started = time.monotonic()
     processed = 0
     status = "OBSERVED"
-    for key, parts in parsed["ignored.z"].items():
+    candidates = ((key, parts, "IGNORED") for key, parts in parsed["ignored.z"].items())
+    if include_untracked:
+        candidates = chain(candidates, ((key, parts, "UNTRACKED") for key, parts in parsed["untracked.z"].items()))
+    for key, parts, source_state in candidates:
         if processed >= MAX_REVIEW or time.monotonic() - started >= MAX_SECONDS:
             status = "PARTIAL"
             break
@@ -333,7 +340,8 @@ def plan(root, first, second, scopes, details=False):
             counts["protected_or_unknown"] += 1
         elif overlaps(key, tracked, ordered):
             counts["tracked_overlap"] += 1
-        elif overlaps(key, untracked, ordered_untracked):
+        elif (overlaps(key, untracked, ordered_untracked) if source_state == "IGNORED"
+              else overlaps(key, ignored, ordered_ignored)):
             counts["untracked_overlap"] += 1
         else:
             info = metadata(root, parts, base)
@@ -344,7 +352,7 @@ def plan(root, first, second, scopes, details=False):
             logical += info.st_size
             if details:
                 entry = (info.st_size, "/".join(parts), kind, info.st_mtime_ns,
-                         identity_record(info))
+                         identity_record(info), source_state)
                 if len(private) < MAX_DETAILS:
                     heapq.heappush(private, entry)
                 elif entry > private[0]:
@@ -358,11 +366,13 @@ def plan(root, first, second, scopes, details=False):
     result.update(status=status, capture_sha256=digest.hexdigest(), ignored_observed=len(parsed["ignored.z"]),
                   processed=processed, counts=counts, review_logical_bytes=logical,
                   elapsed_ms=round((time.monotonic() - started) * 1000))
+    if include_untracked:
+        result["untracked_review_enabled"] = True
     if details and status == "OBSERVED":
         result["private_review"] = [
             {"relative_path": path, "logical_bytes": size, "category": kind, "mtime_ns": mtime,
-             "identity": object_identity}
-            for size, path, kind, mtime, object_identity in sorted(private, reverse=True)
+             "identity": object_identity, **({"source_state": source_state} if source_state == "UNTRACKED" else {})}
+            for size, path, kind, mtime, object_identity, source_state in sorted(private, reverse=True)
         ]
         result["private_details_complete"] = len(private) == counts["review"]
     return result
@@ -375,11 +385,13 @@ def main():
     parser.add_argument("--second", type=Path, required=True)
     parser.add_argument("--scope", action="append", required=True)
     parser.add_argument("--details", action="store_true")
+    parser.add_argument("--review-untracked", action="store_true", help="Include scoped untracked cache candidates")
     args = parser.parse_args()
     try:
         root = ordinary_root(args.root)
         first, second = read_pair(root, args.first, args.second)
-        result = plan(root, first, second, [x.encode("utf-8") for x in args.scope], args.details)
+        result = plan(root, first, second, [x.encode("utf-8") for x in args.scope], args.details,
+                      include_untracked=args.review_untracked)
     except (PlanError, InventoryError) as exc:
         print(json.dumps({"status": "BLOCKED", "reason": str(exc), "deletion_authorized": False}))
         return 2

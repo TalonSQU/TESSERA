@@ -251,3 +251,8 @@ python -B tools/check_codex_https_marketplace.py --codex $codex --openssl $opens
 клиентом, поэтому тест удаляет регистрацию marketplace и добавляет её заново.
 Это синтетический маршрут CLI с временным CODEX_HOME. GitHub HTTPS, подпись
 выпуска, изоляция ОС и Codex Desktop остаются NOT_VERIFIED.
+
+Windows Codex CLI 0.180.0-alpha.5.1 с SHA-256
+`fec77e622ad6f7f56da64dfc0cfc52adc0b5e2d86fe05c70460c2ec1c3d2c330`
+подтвердил MATCH для обеих версий и возврата. Отказ смены pin подтверждён
+конкретной диагностикой клиента. Проверка отклоняет другие ошибки CLI.

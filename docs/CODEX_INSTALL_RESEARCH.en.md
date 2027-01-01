@@ -239,3 +239,8 @@ blobs and tests restoration of the first version. The client must reject a
 direct pin change, so the test removes and re-adds the marketplace registration.
 This is a synthetic CLI route with a temporary CODEX_HOME. GitHub HTTPS,
 release attestation, OS isolation and Codex Desktop remain NOT_VERIFIED.
+
+Windows Codex CLI 0.180.0-alpha.5.1 with SHA-256
+`fec77e622ad6f7f56da64dfc0cfc52adc0b5e2d86fe05c70460c2ec1c3d2c330`
+matched both versions and the rollback. The client diagnostic confirmed the
+pin-change refusal. The check rejects unrelated CLI errors.
