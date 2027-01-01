@@ -42,7 +42,7 @@ Codex сверяет проверенный тег каталога и верс�
 | [Integration Operations](skills/integration-operations/README.md) | Сверка интеграций, ограниченное чтение Telegram Bot API, Cloudflare deployments и Mutation Recovery | 0.0.3 — проверенный pin; live/native не подтверждены |
 | [Microversion Release](skills/microversion-release/README.md) | Микроверсии, обязательные аннотированные Git-теги релизов, переносимость между агентами | 0.0.16 — проверка рубежа .99 и ручного запроса выпуска |
 | [Naming Studio](skills/naming-studio/README.md) | Нейминг, технические идентификаторы и проверка коллизий в предъявленном снимке | 0.0.3 — кандидат; внешняя доступность и native не подтверждены |
-| [Photo Collage Print](skills/photo-collage-print/README.md) | Фотоколлажи из оригинальных фото, контроль DPI, SHA-256 и офлайн-экспорт | 0.0.12 — кандидат; визуальная и печатная приёмка отдельно |
+| [Photo Collage Print](skills/photo-collage-print/README.md) | Фотоколлажи из оригинальных фото, контроль DPI, SHA-256 и офлайн-экспорт | 0.0.13 — кандидат; визуальная и печатная приёмка отдельно |
 | [Project Audit](skills/project-audit/README.md) | Доказательный аудит, инвентаризация, семантика и сверка пофайлового охвата | 0.0.32 — кандидат; без автоматических исправлений |
 | [Real Asset Composer](skills/real-asset-composer/README.md) | Обрезка, поворот и ограниченные преобразования RGB-фото с проверкой пикселей | 0.0.5 — кандидат; визуальная приёмка отдельно |
 | [Repository Workflow](skills/repository-workflow/README.md) | Локальный Git и GitHub, независимые задачи, CI, интеграция, технический долг и ScopeAnchor | 0.0.26 — кандидат; переносимое продолжение, контракт задач, диагностика origin и покрытия, пилот gh и планирования |
