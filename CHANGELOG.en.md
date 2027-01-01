@@ -1,5 +1,9 @@
 # TESSERA changelog
 
+## 0.3.12
+
+- Added recorded coverage against a pinned self-use scope.
+
 ## 0.3.11
 
 - Added byte and pinned-input checks for self-use evidence.
