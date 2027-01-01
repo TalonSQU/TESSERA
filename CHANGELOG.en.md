@@ -2,6 +2,11 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.3.0
+
+- Prepared the portable skills catalog release with audit, planning, visual tooling and provenance checks updated.
+- Experimental component limitations remain in effect. Production UP02, automatic activation and native acceptance remain unverified.
+
 ## 0.2.149
 
 - Added collage planning with declared composition tags and protected regions (#277).
