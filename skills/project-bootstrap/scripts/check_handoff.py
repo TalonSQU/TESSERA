@@ -15,14 +15,15 @@ def check(document):
             {'schema_version', 'source_commit', 'version', 'entrypoint', 'evidence'}, 'HANDOFF_SCHEMA')
     require(type(document['schema_version']) is int and document['schema_version'] == 1, 'HANDOFF_SCHEMA')
     commit = document['source_commit']
-    require(type(commit) is str and re.fullmatch(r'(?:[0-9a-f]{40}|[0-9a-f]{64})', commit), 'HANDOFF_COMMIT')
+    require(type(commit) is str and re.fullmatch(r'(?:[0-9a-f]{40}|[0-9a-f]{64})', commit)
+            and any(c != '0' for c in commit), 'HANDOFF_COMMIT')
     version = document['version']
     require(type(version) is str and len(version) <= 32 and
             re.fullmatch(r'(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)', version), 'HANDOFF_VERSION')
     parts(document['entrypoint'])
     evidence = document['evidence']
     require(type(evidence) is list and len(evidence) == 2, 'HANDOFF_EVIDENCE_SET')
-    seen = set()
+    seen, hashes = set(), set()
     for row in evidence:
         require(type(row) is dict and set(row) == {'kind', 'source_commit', 'exit_code', 'sha256', 'bytes_base64'},
                 'HANDOFF_EVIDENCE_SCHEMA')
@@ -40,6 +41,8 @@ def check(document):
         require(0 < len(raw) <= MAX_ARTIFACT_BYTES and base64.b64encode(raw).decode('ascii') == encoded,
                 'HANDOFF_BYTES')
         require(hashlib.sha256(raw).hexdigest() == row['sha256'], 'HANDOFF_HASH')
+        require(row['sha256'] not in hashes, 'HANDOFF_DUPLICATE_OUTPUT')
+        hashes.add(row['sha256'])
     return dict(status='SUPPLIED_HANDOFF_MATCH', source_commit=commit, evidence_kinds=sorted(seen),
                 execution='NOT_VERIFIED', source_authenticity='NOT_VERIFIED', production_ready=False,
                 authorization_granted=False)

@@ -60,5 +60,18 @@ class HandoffTests(unittest.TestCase):
         result = subprocess.run(command, input=b' ' * (256 * 1024 + 1), capture_output=True)
         self.assertEqual(result.returncode, 2)
         self.assertEqual(json.loads(result.stdout)['reason'], 'INPUT_LIMIT')
+
+    def test_rejects_null_commit(self):
+        data = packet()
+        data['source_commit'] = '0' * 40
+        for row in data['evidence']:
+            row['source_commit'] = data['source_commit']
+        with self.assertRaises(PlanError): check(data)
+
+    def test_rejects_reused_output(self):
+        data = packet()
+        data['evidence'][1].update(sha256=data['evidence'][0]['sha256'],
+                                   bytes_base64=data['evidence'][0]['bytes_base64'])
+        with self.assertRaises(PlanError): check(data)
         data = packet(); data['evidence'][0]['exit_code'] = False
         with self.assertRaises(PlanError): check(data)
