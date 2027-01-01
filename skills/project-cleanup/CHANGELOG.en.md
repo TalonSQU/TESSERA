@@ -2,6 +2,10 @@
 
 [Русский — оригинал](CHANGELOG.md) | **English — translation**
 
+## 0.0.20
+
+- Added workspace placement checks and file restoration in disposable fixtures.
+
 ## 0.0.19
 
 - Clarified current usage boundaries without a first-release label.

@@ -29,3 +29,14 @@ python -B scripts/cleanup_executor.py restore --root <project-root> --operation-
 ## Проверки PC03
 
 Fixtures покрывают подтверждённый stage/restore, отказ при изменённом после плана файле, конфликт назначения, коллизию quarantine, а также восстановление после прерывания stage и restore. Положительный сценарий сверяет одинаковые до/после размер и SHA-256; физическая экономия не заявляется. Статус останется PARTIAL до прохождения Linux/Windows CI для точного SHA и отдельного обоснования любых следующих операций.
+## Восстановление незарегистрированного файла в fixture
+
+`restore-untracked-fixture` проверяет восстановление содержимого одного файла в отдельно созданном одноразовом Git-проекте. В корне fixture нужен обычный файл `.workspace-recovery-fixture` с точным содержимым `TESSERA_DISPOSABLE_FIXTURE_V1` и переводом строки. Маркер сам по себе не подтверждает изоляцию или полномочия. Используй команду только на синтетических данных.
+
+До моделирования сбоя сохрани SHA-256 файла и вывод `git status --porcelain=v1 -z --untracked-files=all`. После перемещения в fixture укажи исходный относительный путь и сохранённый файл в `.tessera-local/recovery/<name>`.
+
+~~~bash
+python -B scripts/cleanup_executor.py restore-untracked-fixture --root <fixture-root> --status-capture <capture-file> --source .tessera-local/recovery/<name> --destination <original-relative-path> --sha256 <expected-sha256> --confirm-fixture <original-relative-path>
+~~~
+
+Команда создаёт только отсутствующий файл, проверяет байты и сохраняет исходную копию. При прерывании частичный файл остаётся для проверки, перезапись запрещена. Метаданные файла и связь снимка Git с целью не подтверждаются. Постусловия проверяют содержимое и сохранность копии. Для реальных проектов этот маршрут не принят.

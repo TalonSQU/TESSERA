@@ -28,7 +28,7 @@ after installation. See the [installation guide](UPDATE.en.md#fresh-codex-instal
 for details and limitations.
 
 <!-- tessera:status:start -->
-Source version: `0.3.9`. Catalog skills: 15. Source version alone does not establish publication.
+Source version: `0.3.10`. Catalog skills: 15. Source version alone does not establish publication.
 <!-- tessera:status:end -->
 
 **Verified public immutable [Release 0.3.2](https://github.com/TalonSQU/TESSERA/releases/tag/v0.3.2)** (verified 2027-01-01). See [release notes](https://github.com/TalonSQU/TESSERA/blob/v0.3.2/docs/RELEASE_NOTES_0_3_2.en.md). The historical v0.1.0 tag was not published.
@@ -51,7 +51,7 @@ Source version: `0.3.9`. Catalog skills: 15. Source version alone does not estab
 | [Real Asset Composer](skills/real-asset-composer/README.en.md) | Crop, rotation and bounded RGB photo transformations with pixel verification | 0.0.5 — candidate; visual acceptance separate |
 | [Repository Workflow](skills/repository-workflow/README.en.md) | Local Git and GitHub, independent tasks, CI, integration, technical debt and ScopeAnchor | 0.0.27 — candidate; portable continuation, task contract, origin and coverage diagnostics, gh and planning pilot |
 | [Project Bootstrap](skills/project-bootstrap/README.en.md) | Requirements, create-only planning and a verifiable MVP | 0.0.5 — candidate; actual agent acceptance pending |
-| [Project Cleanup](skills/project-cleanup/README.en.md) | Inventory, safe local/GitHub cleanup, growth control | 0.0.19 — candidate; inventory, REVIEW plan and recovery manifest comparison and root policy and growth, output path and retention comparison |
+| [Project Cleanup](skills/project-cleanup/README.en.md) | Inventory, safe local/GitHub cleanup, growth control | 0.0.20 — candidate; inventory, REVIEW plan and recovery manifest comparison and root policy and growth, output path and retention comparison |
 
 The table lists the current catalog pins. A pin does not establish a public Release or client acceptance. See [FlowParity migration](https://github.com/TalonSQU/TESSERA/blob/main/docs/FLOWPARITY_MIGRATION.en.md) and [historical client trials](https://github.com/TalonSQU/TESSERA/blob/main/docs/AGENT_PILOT.en.md).
 

@@ -19,6 +19,7 @@ Minimize physical storage and unnecessary objects without losing functionality, 
 6. Handle [Git and GitHub storage](GIT_STORAGE.en.md) separately. Do not delete tags, history, stash, evidence, releases or CI proof to reduce counts; do not rewrite history. Coordinate branch deletion with Repository Workflow.
 7. Repeat comparable measurements. Verify source preservation, Git status, fsck when needed, relevant tests, build/run and recovery. Separate measured reclaimed bytes from deleted logical size and GitHub estimates.
 8. Prevent growth under project policy: dedicated ignored temporary root, bounded caches/logs and old builds, artifact retention, pre-commit and post-release growth checks. Run quick inventory at task completion; full inventory periodically and when growth is detected. Do not schedule background jobs without owner consent.
+   Before creating a temporary workspace, use the [location check](ROOT_POLICY.en.md). Verify ignore rules separately and preserve existing directories.
    Use [ROOT_POLICY](ROOT_POLICY.en.md) to assess supplied root policy and consumers. Preserve unknown entries for review.
 
 ## Limits
