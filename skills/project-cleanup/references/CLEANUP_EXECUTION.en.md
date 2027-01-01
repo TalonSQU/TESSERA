@@ -29,3 +29,14 @@ Keep the `stage` JSON response: it contains `operation_id`, logical bytes and th
 ## PC03 checks
 
 Fixtures cover confirmed stage/restore, refusal when a file changes after planning, destination conflict, quarantine collision, and recovery after interrupted stage and restore. The positive scenario compares the same before/after size and SHA-256; no physical savings are claimed. Status remains PARTIAL until Linux/Windows CI passes for the exact SHA and any later operation has a separate rationale.
+## Untracked file recovery in a fixture
+
+`restore-untracked-fixture` checks content recovery of one file in a separately created disposable Git project. Its root must contain an ordinary `.workspace-recovery-fixture` file with the exact text `TESSERA_DISPOSABLE_FIXTURE_V1` followed by a newline. The marker alone does not establish isolation or authority. Use the command only with synthetic data.
+
+Before simulating failure, save the file SHA-256 and `git status --porcelain=v1 -z --untracked-files=all` output. After moving the file within the fixture, supply its original relative path and the saved file under `.tessera-local/recovery/<name>`.
+
+~~~bash
+python -B scripts/cleanup_executor.py restore-untracked-fixture --root <fixture-root> --status-capture <capture-file> --source .tessera-local/recovery/<name> --destination <original-relative-path> --sha256 <expected-sha256> --confirm-fixture <original-relative-path>
+~~~
+
+The command creates only a missing file, verifies its bytes and retains the source copy. An interrupted partial file remains for review. Overwriting is forbidden. File metadata and the Git capture's binding to the target remain unverified. Postconditions cover content and source preservation. This route remains unaccepted for real projects.

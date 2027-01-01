@@ -13,7 +13,7 @@ import stat
 import sys
 import uuid
 
-from cleanup_plan import PlanError, cross_identity, identity, identity_record, path_parts, root_marker
+from cleanup_plan import PlanError, cross_identity, identity, identity_record, path_parts, read_record, root_marker, review_category
 from inventory import InventoryError, ordinary_root, reparse
 
 STORE = ".cleanup-quarantine"
@@ -64,13 +64,14 @@ def same_linked_object(actual, expected):
     return all(current.get(name) == expected.get(name) for name in fields)
 
 
-def hash_open_file(path, expected=None, allowed_links=(1,)):
+def hash_open_file(path, expected=None, allowed_links=(1,), max_bytes=None):
     before = path.lstat()
     require(stat.S_ISREG(before.st_mode) and not reparse(before) and before.st_nlink in allowed_links,
             "OBJECT_NOT_ORDINARY")
     if expected is not None:
         require(same_planned_identity(before, expected), "OBJECT_CHANGED")
-    flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
+    flags = (os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
+             | getattr(os, "O_NONBLOCK", 0))
     fd = os.open(path, flags)
     try:
         opened = os.fstat(fd)
@@ -78,11 +79,14 @@ def hash_open_file(path, expected=None, allowed_links=(1,)):
                 "OBJECT_CHANGED")
         require(cross_identity(opened) == cross_identity(before), "OBJECT_CHANGED")
         digest = hashlib.sha256()
+        total = 0
         with os.fdopen(fd, "rb", closefd=False) as stream:
             while True:
                 block = stream.read(1024 * 1024)
                 if not block:
                     break
+                total += len(block)
+                require(max_bytes is None or total <= max_bytes, "OBJECT_TOO_LARGE")
                 digest.update(block)
         after_fd, after_path = os.fstat(fd), path.lstat()
         require(identity(after_fd) == identity(opened) and identity(after_path) == identity(before),
@@ -338,6 +342,82 @@ def restore(root, operation_id):
     return {"status": "RESTORED", "operation_id": operation_id, "logical_bytes": restored.st_size}
 
 
+def copy_fixture_bytes(reader, writer, size):
+    require(isinstance(size, int) and 0 <= size <= 16 * 1024 * 1024, "OBJECT_TOO_LARGE")
+    remaining = size
+    while remaining:
+        block = reader.read(min(1024 * 1024, remaining))
+        require(bool(block), "SOURCE_CHANGED")
+        writer.write(block)
+        remaining -= len(block)
+    require(not reader.read(1), "SOURCE_CHANGED")
+
+
+def restore_untracked_fixture(root, capture_path, source_relative, destination_relative, expected_sha256, confirmation):
+    """Restore content in a marked disposable fixture without removing the retained source."""
+    require(confirmation == destination_relative, "EXPLICIT_PATH_CONFIRMATION_REQUIRED")
+    require(isinstance(expected_sha256, str) and re.fullmatch(r"[0-9a-f]{64}", expected_sha256), "DIGEST_INVALID")
+    root = ordinary_root(root)
+    def root_identity():
+        base, git_marker = root_marker(root)
+        # Creating a root-level destination changes directory timestamps.
+        return (base.st_dev, base.st_ino, stat.S_IFMT(base.st_mode)), identity(git_marker)
+    try:
+        marker = root_identity()
+        fixture, _ = read_record(root / ".workspace-recovery-fixture")
+    except OSError:
+        raise ExecutionError("FIXTURE_MARKER_INVALID") from None
+    require(fixture == b"TESSERA_DISPOSABLE_FIXTURE_V1\n", "FIXTURE_MARKER_INVALID")
+    source_parts, _ = path_parts(source_relative.encode("utf-8"))
+    dest_parts, dest_key = path_parts(destination_relative.encode("utf-8"))
+    require(len(source_parts) == 3 and source_parts[:2] == (".tessera-local", "recovery"), "SOURCE_SCOPE_INVALID")
+    require(review_category(dest_parts, dest_key) != "protected_hint" and dest_key.split("/")[0] != ".tessera-local", "DESTINATION_PROTECTED")
+    ordinary_root(Path(capture_path).parent)
+    capture, _ = read_record(Path(capture_path))
+    from workspace_target import reported_git_status
+    require(reported_git_status(capture) == "DIRTY_REPORTED"
+            and b"?? " + destination_relative.encode("utf-8") in capture.split(b"\0"), "UNTRACKED_REPORT_REQUIRED")
+    source, info, source_parents = root_and_parents(root, source_parts)
+    require(info.st_size <= 16 * 1024 * 1024, "FIXTURE_SIZE_LIMIT")
+    dest_parents = parents_for(root, dest_parts)
+    dest = root.joinpath(*dest_parts)
+    require(not target_exists(root, dest_parts), "RESTORE_TARGET_EXISTS")
+    digest, _ = hash_open_file(source, max_bytes=16 * 1024 * 1024)
+    require(digest == expected_sha256, "SOURCE_DIGEST_MISMATCH")
+    recheck_parents(source_parents + dest_parents)
+    def recheck_destination():
+        # Creating the destination changes its parent directory's timestamps.
+        for path, expected in dest_parents:
+            current = path.lstat()
+            require(stat.S_ISDIR(current.st_mode) and not reparse(current)
+                    and (current.st_dev, current.st_ino) == expected[:2], "PARENT_CHANGED")
+    require(root_identity() == marker and identity(source.lstat()) == identity(info),
+            "ROOT_OR_SOURCE_CHANGED")
+    flags = (os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
+             | getattr(os, "O_NONBLOCK", 0))
+    try:
+        fd = os.open(source, flags)
+        with os.fdopen(fd, "rb") as reader:
+            opened = os.fstat(reader.fileno())
+            require(cross_identity(opened) == cross_identity(info), "SOURCE_CHANGED")
+            with dest.open("xb") as writer:
+                copy_fixture_bytes(reader, writer, size=info.st_size)
+            require(identity(os.fstat(reader.fileno())) == identity(opened), "SOURCE_CHANGED")
+        recheck_parents(source_parents)
+        recheck_destination()
+        require(root_identity() == marker, "ROOT_CHANGED")
+        source_digest, _ = hash_open_file(source, max_bytes=16 * 1024 * 1024)
+        dest_digest, restored = hash_open_file(dest, max_bytes=16 * 1024 * 1024)
+        require(identity(source.lstat()) == identity(info) and source_digest == dest_digest == expected_sha256,
+                "RESTORE_VERIFY_FAILED")
+    except (OSError, ExecutionError):
+        # A partial destination is preserved for review. The source is never removed.
+        raise ExecutionError("RESTORE_NEEDS_RECOVERY") from None
+    return {"status": "RESTORED_FIXTURE", "logical_bytes": restored.st_size,
+            "sha256": dest_digest, "source_preserved": True, "capture_binding": "NOT_VERIFIED",
+            "metadata_restored": False, "deletion_authorized": False}
+
+
 def target_exists(root, parts):
     try:
         parents_for(root, parts)
@@ -385,10 +465,22 @@ def main():
     restore_parser = sub.add_parser("restore")
     restore_parser.add_argument("--root", type=Path, required=True)
     restore_parser.add_argument("--operation-id", required=True)
+    fixture_parser = sub.add_parser("restore-untracked-fixture")
+    fixture_parser.add_argument("--root", type=Path, required=True)
+    fixture_parser.add_argument("--status-capture", type=Path, required=True)
+    fixture_parser.add_argument("--source", required=True)
+    fixture_parser.add_argument("--destination", required=True)
+    fixture_parser.add_argument("--sha256", required=True)
+    fixture_parser.add_argument("--confirm-fixture", required=True)
     args = parser.parse_args()
     try:
-        result = (stage(args.root, args.plan, args.relative_path, args.confirm)
-                  if args.command == "stage" else restore(args.root, args.operation_id))
+        if args.command == "stage":
+            result = stage(args.root, args.plan, args.relative_path, args.confirm)
+        elif args.command == "restore":
+            result = restore(args.root, args.operation_id)
+        else:
+            result = restore_untracked_fixture(args.root, args.status_capture, args.source, args.destination,
+                                               args.sha256, args.confirm_fixture)
     except (ExecutionError, PlanError, InventoryError) as exc:
         result = {"status": "BLOCKED", "reason": "EXECUTION_REFUSED", "deletion_authorized": False}
         if isinstance(exc, ExecutionError):

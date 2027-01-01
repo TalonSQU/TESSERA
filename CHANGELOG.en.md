@@ -1,5 +1,9 @@
 # TESSERA changelog
 
+## 0.3.10
+
+- Added workspace placement checks and a file recovery rehearsal.
+
 ## 0.3.9
 
 - Added a read-only Codex Plugin cache check.

@@ -8,6 +8,10 @@
 
 [Tool map](TOOLCHAIN.en.md) connects tasks to local helpers and optional engines. Engine integrations require separate pilots.
 
+### Temporary workspace placement check
+
+For #436, a read-only check validates an unused name under an ignored project directory or a separately approved external root. Existing directories are protected. A Git capture only reports the supplied state. Content recovery of one untracked file is checked in a disposable fixture while retaining the source. Production relocation and recovery remain open.
+
 ### Codex Plugin cache check
 
 For #280, a read-only comparison checks an explicitly selected cache against the ZIP. Local changes prevent a match. Updates and migration remain unverified. [Method and limits](CODEX_INSTALL_RESEARCH.en.md#plugin-cache-check).
