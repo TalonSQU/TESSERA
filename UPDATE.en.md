@@ -29,10 +29,10 @@ local files and does not establish ZIP provenance.
 
 ### Codex Skill Installer
 
-After the verified `v0.1.83` tag is published, Codex can install the router and
+After the verified `v0.3.2` tag is published, Codex can install the router and
 selected skills directly from GitHub. Give the agent the repository link and
 skill names, or use the standard `install-skill-from-github.py` with
-`--repo TalonSQU/TESSERA --ref v0.1.83 --path tools/integrations/codex/tessera skills/repository-workflow`.
+`--repo TalonSQU/TESSERA --ref v0.3.2 --path tools/integrations/codex/tessera skills/repository-workflow`.
 Use `--dest <skills-root>` to select a shared user skills directory. Append
 additional skill paths after `--path`. Inspect existing copies before installing.
 The router and skills must be available to the same Codex session.

@@ -13,7 +13,7 @@
 
 **Библиотека независимых навыков для AI-агентов.** Версионируйте проекты, проверяйте факты, планируйте работу и контролируйте рост репозитория. Переносимый формат [Agent Skills](https://agentskills.io/), Python standard library, Git; без обязательных платных API и сервиса-оркестратора.
 
-[Установка](UPDATE.md) · [Каталог](CATALOG.json) · [Архитектура](https://github.com/TalonSQU/TESSERA/blob/v0.1.1/docs/ARCHITECTURE.md) · [Границы поддержки](https://github.com/TalonSQU/TESSERA/blob/v0.1.1/docs/RELEASE_0_1_0.md) · [Безопасность](https://github.com/TalonSQU/TESSERA/blob/v0.1.1/SECURITY.md)
+[Установка](UPDATE.md) · [Каталог](CATALOG.json) · [Архитектура](https://github.com/TalonSQU/TESSERA/blob/main/docs/ARCHITECTURE.md) · [Границы поддержки](https://github.com/TalonSQU/TESSERA/blob/main/docs/RELEASE_0_1_0.md) · [Безопасность](https://github.com/TalonSQU/TESSERA/blob/main/SECURITY.md)
 
 ### Установить через Codex
 
@@ -27,7 +27,11 @@ Codex сверяет проверенный тег каталога и верс�
 установки пропускаются, конфликтующие файлы сохраняются. После установки открой
 новый сеанс Codex. Подробности и ограничения — в [порядке установки](UPDATE.md#новая-установка-для-codex).
 
-**0.1.1 — [первый подтверждённый публичный immutable Release](https://github.com/TalonSQU/TESSERA/releases/tag/v0.1.1).** Версия исходников: [VERSION](VERSION). [GitHub Releases](https://github.com/TalonSQU/TESSERA/releases) — публикацию подтверждают только immutable Release и проверенный аттестованный ZIP. Тег 0.1.0 сохранён как исторический непубликованный кандидат. Проверенная база навыков: v0.0.133, main CI 48159272514, attempt 2 SUCCESS.
+<!-- tessera:status:start -->
+Версия исходников: `0.3.4`. Навыков в каталоге: 15. Версия исходников сама по себе не подтверждает публикацию.
+<!-- tessera:status:end -->
+
+**Подтверждённый публичный immutable [Release 0.3.2](https://github.com/TalonSQU/TESSERA/releases/tag/v0.3.2)** (проверено 01.01.2027). См. [примечания к выпуску](https://github.com/TalonSQU/TESSERA/blob/v0.3.2/docs/RELEASE_NOTES_0_3_2.md). Исторический тег v0.1.0 не был опубликован.
 
 ## 01 / Каталог навыков
 
@@ -49,7 +53,7 @@ Codex сверяет проверенный тег каталога и верс�
 | [Project Bootstrap](skills/project-bootstrap/README.md) | Требования, безопасный план создания файлов и проверяемый MVP | 0.0.5 — кандидат; реальная агентная приёмка ожидается |
 | [Project Cleanup](skills/project-cleanup/README.md) | Инвентаризация, безопасная очистка локального проекта и GitHub, контроль роста | 0.0.18 — кандидат; инвентаризация, REVIEW-план и сверка recovery-манифестов и политика корня и сравнение роста, путей вывода и сроков хранения |
 
-Таблица соответствует текущему CATALOG.json; четыре исторических pin сохранены, добавлены FlowParity, Design Direction, Integration Operations, Deep Research, Project Bootstrap, Customer Value Assessment, Naming Studio и Capability Discovery. [Переход FlowParity](https://github.com/TalonSQU/TESSERA/blob/main/docs/FLOWPARITY_MIGRATION.md): канонический источник — TESSERA, отдельный пилот заменён обычным использованием владельцем; исходный репозиторий удалён владельцем (owner report + API 404, #203 закрыта). Опубликованный Release v0.1.1 не включает восемь новых навыков. Microversion Release изменён документально; Project Audit дополнен опциональным семантическим адаптером. Клиентские испытания относятся к исторической базе v0.0.133. Используйте новые pin только после проверки CI и аннотированных тегов. [Исторические pin и SHA](https://github.com/TalonSQU/TESSERA/blob/v0.1.1/docs/AGENT_PILOT.md).
+В таблице указаны текущие pins каталога. Pin сам по себе не подтверждает публичный Release или клиентскую приёмку. См. [переход FlowParity](https://github.com/TalonSQU/TESSERA/blob/main/docs/FLOWPARITY_MIGRATION.md) и [исторические клиентские испытания](https://github.com/TalonSQU/TESSERA/blob/main/docs/AGENT_PILOT.md).
 
 ## 02 / Быстрый старт
 
@@ -85,7 +89,7 @@ python -B tools/catalog_index.py search project-audit --limit 1 --json
 
 ## 03 / Границы первого релиза
 
-Линия 0.1.x — каталог переносимых инструкций и проверяемых локальных помощников для доверенных проектов, с ручным контролем. НЕ система обязательного исполнения, sandbox, автоматический менеджер обновлений или универсальный агент. Guarded Run, Stop hooks, автоактивация, изоляция профиля, production update/rollback и реальная очистка остаются экспериментальными; не включайте их в рабочем профиле. Claude Code/Hermes/Harness не объявляются полностью принятыми. [Матрица испытаний](https://github.com/TalonSQU/TESSERA/blob/v0.1.1/docs/AGENT_PILOT.md) · [Критерии выпуска](https://github.com/TalonSQU/TESSERA/blob/v0.1.1/docs/RELEASE_0_1_0.md).
+TESSERA предоставляет переносимые инструкции и проверяемые локальные помощники для доверенных проектов с ручным контролем. Автоматическая активация, production-обновление профиля и нативная приёмка требуют отдельных доказательств. См. [границы испытаний](https://github.com/TalonSQU/TESSERA/blob/main/docs/AGENT_PILOT.md) и [критерии выпуска](https://github.com/TalonSQU/TESSERA/blob/main/docs/RELEASE_0_1_0.md).
 
 ## 04 / Доказательства и проверка
 
@@ -100,13 +104,13 @@ python -m unittest discover -s tests -v
 python tools/run_skill_tests.py
 ```
 
-[Воспроизводимый ZIP и attestation](https://github.com/TalonSQU/TESSERA/blob/v0.1.1/docs/TRUSTED_BUILD.md) · [Проверка содержимого ZIP](https://github.com/TalonSQU/TESSERA/blob/v0.1.1/docs/CATALOG_VERIFICATION.md) · [CI и защита GitHub](https://github.com/TalonSQU/TESSERA/blob/v0.1.1/docs/GITHUB_SECURITY.md) · [История версий](https://github.com/TalonSQU/TESSERA/blob/v0.1.1/CHANGELOG.md).
+[Воспроизводимый ZIP и attestation](https://github.com/TalonSQU/TESSERA/blob/main/docs/TRUSTED_BUILD.md) · [Проверка содержимого ZIP](https://github.com/TalonSQU/TESSERA/blob/main/docs/CATALOG_VERIFICATION.md) · [CI и защита GitHub](https://github.com/TalonSQU/TESSERA/blob/main/docs/GITHUB_SECURITY.md) · [История версий](https://github.com/TalonSQU/TESSERA/blob/main/CHANGELOG.md).
 
 Исторический подписанный ZIP v0.0.21 независимо проверен; доказательство не переносится на новый пакет. Raw Tier 1 policy не пройдена: замечания не подавляются, ограничения описаны в [security review](https://github.com/TalonSQU/TESSERA/blob/v0.1.1/docs/SKILLSPECTOR_REVIEW.md). Проверки не являются гарантией отсутствия уязвимостей.
 
 ## 05 / Разработка и участие
 
-[Документация](https://github.com/TalonSQU/TESSERA/blob/v0.1.1/docs/INDEX.md) · [Дорожная карта](https://github.com/TalonSQU/TESSERA/blob/v0.1.1/docs/ROADMAP.md) · [Правила разработки](https://github.com/TalonSQU/TESSERA/blob/v0.1.1/AGENTS.md) · [Как участвовать](https://github.com/TalonSQU/TESSERA/blob/v0.1.1/CONTRIBUTING.md) · [Сообщить о проблеме безопасности](https://github.com/TalonSQU/TESSERA/blob/v0.1.1/SECURITY.md).
+[Документация](https://github.com/TalonSQU/TESSERA/blob/main/docs/INDEX.md) · [Дорожная карта](https://github.com/TalonSQU/TESSERA/blob/main/docs/ROADMAP.md) · [Правила разработки](https://github.com/TalonSQU/TESSERA/blob/main/AGENTS.md) · [Как участвовать](https://github.com/TalonSQU/TESSERA/blob/main/CONTRIBUTING.md) · [Сообщить о проблеме безопасности](https://github.com/TalonSQU/TESSERA/blob/main/SECURITY.md).
 
 Каталог и навыки имеют отдельные версии; аннотированные теги создаются только после обязательного CI. Не изменяйте опубликованные теги. Русский — основной язык, английский перевод синхронизируется.
 
