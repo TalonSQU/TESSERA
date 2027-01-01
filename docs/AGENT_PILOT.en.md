@@ -260,3 +260,18 @@ manifest `2835181f58b02d515c84dce2bac50c4c6e4b2ba3bf0139566e1bd0615fc61d07`,
 test output `1a14d24e221ff85c7992df54a5fc23d98906aa493167d7362dc35c9b1f4481c5`.
 The plan, files and output are retained locally for comparison. A separate client
 trial is needed to verify skill selection and use.
+
+## Hybrid snapshot comparison with GitHub
+
+At source `eadb71d5a1a71e47e09139f36595421c496047c1`, two local Git
+observations and two read-only GitHub scans for TalonSQU/TESSERA were compared.
+The intervals overlapped and the inventories matched across reads. The result
+was OBSERVATIONS_MATCH, HEAD_DIFFERENT, CLEAN_REPORTED. The local HEAD is shown
+above and GitHub main was `a31fad349276503a4bf479a8f4f196365c6ef0ce`.
+The development branch differs from main as expected. Repository and branch
+binding, authenticity, ancestry and atomicity remain unverified. Execution was
+not authorized.
+
+Input SHA-256 `89a93c6d565cf602b66e6a564ed1b7d4e2d1d96079a1e37ba058410950cbffd2`,
+result `5f21fa5e60967f7f6e66b5b33e0af42115535b331747d876b23b4dcd6b35e6e5`.
+Raw files are retained locally. Observations apply to the recorded time window.
