@@ -1,5 +1,9 @@
 # Project Audit changelog
 
+## 0.0.34
+
+- Added command checks in a clean checkout of an exact commit.
+
 ## 0.0.33
 
 - Clarified current usage boundaries without a first-release label.

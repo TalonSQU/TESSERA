@@ -1,5 +1,9 @@
 # История изменений TESSERA
 
+## 0.3.6
+
+- Добавил проверку команд Project Audit в чистом checkout.
+
 [**Русский — оригинал**](CHANGELOG.md) | [English — перевод](CHANGELOG.en.md)
 
 ## 0.3.5

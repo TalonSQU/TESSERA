@@ -28,7 +28,7 @@ after installation. See the [installation guide](UPDATE.en.md#fresh-codex-instal
 for details and limitations.
 
 <!-- tessera:status:start -->
-Source version: `0.3.5`. Catalog skills: 15. Source version alone does not establish publication.
+Source version: `0.3.6`. Catalog skills: 15. Source version alone does not establish publication.
 <!-- tessera:status:end -->
 
 **Verified public immutable [Release 0.3.2](https://github.com/TalonSQU/TESSERA/releases/tag/v0.3.2)** (verified 2027-01-01). See [release notes](https://github.com/TalonSQU/TESSERA/blob/v0.3.2/docs/RELEASE_NOTES_0_3_2.en.md). The historical v0.1.0 tag was not published.
@@ -47,7 +47,7 @@ Source version: `0.3.5`. Catalog skills: 15. Source version alone does not estab
 | [Microversion Release](skills/microversion-release/README.en.md) | Microversions, mandatory annotated release tags, portable use across agents | 0.0.17 — milestone .99 and manual release request checks |
 | [Naming Studio](skills/naming-studio/README.en.md) | Naming, technical identifiers and supplied-snapshot collision screening | 0.0.3 — candidate; external availability and native unverified |
 | [Photo Collage Print](skills/photo-collage-print/README.en.md) | Original-photo collages, DPI, SHA-256 and offline export | 0.0.13 — candidate; visual and printer acceptance pending |
-| [Project Audit](skills/project-audit/README.en.md) | Evidence-based audit, inventory, semantics and per-file coverage reconciliation | 0.0.33 — candidate; no automatic fixes |
+| [Project Audit](skills/project-audit/README.en.md) | Evidence-based audit, inventory, semantics and per-file coverage reconciliation | 0.0.34 — candidate; no automatic fixes |
 | [Real Asset Composer](skills/real-asset-composer/README.en.md) | Crop, rotation and bounded RGB photo transformations with pixel verification | 0.0.5 — candidate; visual acceptance separate |
 | [Repository Workflow](skills/repository-workflow/README.en.md) | Local Git and GitHub, independent tasks, CI, integration, technical debt and ScopeAnchor | 0.0.27 — candidate; portable continuation, task contract, origin and coverage diagnostics, gh and planning pilot |
 | [Project Bootstrap](skills/project-bootstrap/README.en.md) | Requirements, create-only planning and a verifiable MVP | 0.0.5 — candidate; actual agent acceptance pending |

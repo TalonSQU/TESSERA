@@ -1,5 +1,9 @@
 # TESSERA changelog
 
+## 0.3.6
+
+- Added Project Audit command checks in a clean checkout.
+
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
 ## 0.3.5
