@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.2.149
+
+- Added collage planning with declared composition tags and protected regions (#277).
+
 ## 0.2.148
 
 - Added bounded RGB photo operations with replay verification (#229).

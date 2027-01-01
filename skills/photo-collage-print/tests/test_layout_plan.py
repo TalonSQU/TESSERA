@@ -19,6 +19,30 @@ except ImportError:
 
 
 class LayoutPlanTests(unittest.TestCase):
+    def test_explicit_composition_preferences_and_protected_crop_fallback(self):
+        sources = self.sources()
+        composition = {"schema_version": 1,
+                       "sources": {s["sha256"]: {"tags": ["subject-" + str(i)],
+                                    "protected_px": [[0, 0, 10, 10]]}
+                                   for i, s in enumerate(sources)},
+                       "slots": {layer["id"]: {"preferred_tags": ["subject-" + str(3 - i)]}
+                                 for i, layer in enumerate(self.template()["layers"])}}
+        result = planner.plan(self.template(), sources, ["a", "b", "c", "d"],
+                              fit="cover", allow_crop=True, composition=composition)
+        self.assertEqual([a["source_index"] for a in result["assignments"]], [4, 3, 2, 1])
+        self.assertTrue(all(f["fit"] == "contain" for f in result["layout"]["frames"]))
+        self.assertIn("PROTECTED_CROP_FALLBACK", result["warnings"])
+        self.assertTrue(all(a["composition"]["preference_match"] for a in result["assignments"]))
+
+    def test_invalid_composition_is_rejected(self):
+        sources = self.sources()
+        composition = {"schema_version": 1,
+                       "sources": {s["sha256"]: {"tags": [], "protected_px": []} for s in sources},
+                       "slots": {layer["id"]: {"preferred_tags": []} for layer in self.template()["layers"]}}
+        composition["sources"][sources[0]["sha256"]]["protected_px"] = [[0, 0, 5000, 1]]
+        with self.assertRaisesRegex(ValueError, "COMPOSITION_REGION"):
+            planner.plan(self.template(), sources, ["a", "b", "c", "d"], composition=composition)
+
     def template(self):
         return json.loads((ROOT / 'templates' / 'four-grid.json').read_text(encoding='utf-8'))
 
@@ -107,6 +131,18 @@ class LayoutPlanTests(unittest.TestCase):
             response = subprocess.run(command, capture_output=True, text=True, check=True,
                                       env={**os.environ, 'PYTHONIOENCODING': 'ascii'})
             result = json.loads(response.stdout)
+            import hashlib
+            metadata = {"schema_version": 1,
+                        "sources": {hashlib.sha256(p.read_bytes()).hexdigest():
+                                    {"tags": [], "protected_px": []} for p in photos},
+                        "slots": {layer["id"]: {"preferred_tags": []}
+                                  for layer in self.template()["layers"]}}
+            composition = root / "composition.json"
+            composition.write_text(json.dumps(metadata), encoding="utf-8")
+            with_metadata = subprocess.run(command[:7] + ["--composition", str(composition)] + command[7:],
+                                           capture_output=True, text=True, check=True)
+            self.assertTrue(all(a["composition"]["preference_match"] is None
+                                for a in json.loads(with_metadata.stdout)["assignments"]))
             spec = root / 'layout.json'
             spec.write_text(json.dumps(result['layout']), encoding='utf-8')
             subprocess.run([sys.executable, '-B', str(ROOT / 'scripts' / 'collage.py'), '--spec', str(spec),

@@ -2,6 +2,10 @@
 
 [**Русский — original**](CHANGELOG.md) | [English — translation](CHANGELOG.en.md)
 
+## 0.0.13
+
+- Added declared composition tags and protected regions to layout planning.
+
 ## 0.0.12
 
 - Added bleed, CMYK TIFF, PDF geometry and print handoff checks.
