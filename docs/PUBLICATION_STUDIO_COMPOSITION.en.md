@@ -22,3 +22,28 @@ Sources to recheck before implementation: https://core.telegram.org/bots/api ; h
 Run `python -m unittest discover -s tests -p 'test_publication_*.py' -v` from the repository root. The review helper accepts supplied claim IDs, optional PNG bytes and explicit crop geometry. No native preview, semantic verification or publishing authority.
 
 `rules.file_verified` belongs to the platform metadata check and remains `NOT_VERIFIED`. Separately, `media.png_structure=PASS` confirms only the bounded PNG structure, not native acceptance.
+
+## Local image export
+
+Create a separate feed or story image from an authorized local PNG with an
+independently recorded SHA-256. No network or publication is involved.
+
+```text
+python -B tools/publication_image_export.py --source <source.png> --sha256 <sha256> --output <new.png> --platform vk --surface feed
+```
+
+Use `--platform telegram` for Telegram and `--surface story` for a story.
+Repeat `--region left,top,right,bottom` to protect source-coordinate rectangles.
+Export is blocked if the center crop clips any protected region. The local
+recommended sizes are 1080×1080 and 1080×1920. Scaling uses nearest neighbor
+and accepts the bounded RGB/RGBA PNG profile. The JSON reports geometry and
+upscaling. Downsampling also blocks if the sampling grid entirely misses any
+protected rectangle. A sampled pixel does not establish visual legibility.
+Telegram story export also checks the existing rule's validity
+window and blocks when it is stale.
+
+The source is unchanged and existing output files are never overwritten.
+Use a trusted directory without concurrent writers. Path checks do not defend
+against hostile filesystem races. An interruption may leave a new partial file.
+Structural validation does not establish rights, visual quality, text approval,
+native preview or permission to publish. Review those separately.

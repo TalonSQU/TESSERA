@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.2.147
+
+- Added local PNG exports for feed and story surfaces (#228).
+
 ## 0.2.146
 
 - Added evidence field and timestamp checks before capability review (#166).
