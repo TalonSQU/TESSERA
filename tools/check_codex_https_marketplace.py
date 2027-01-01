@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 from build_codex_plugin_pilot import compare_cache
 
 
@@ -32,6 +33,15 @@ def ordinary_directory(path):
 def confirmed_pin_conflict(result):
     expected = b"Error: marketplace 'tessera-pilot' is already added from a different source; remove it before adding this source"
     return result.returncode != 0 and result.stderr.strip() == expected
+
+
+def measure_command(phase, command, run, requests, clock=None):
+    clock = clock or time.perf_counter_ns
+    before, request_count = clock(), len(requests)
+    result = run(command)
+    elapsed = (clock() - before) / 1_000_000
+    return result, {'phase': phase, 'elapsed_ms': round(elapsed, 3),
+                    'loopback_requests': len(requests) - request_count, 'exit_code': result.returncode}
 
 
 def main():
@@ -172,12 +182,20 @@ def main():
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
+            measurements = []
+            def measured(phase, command, require_success=True):
+                result, record = measure_command(phase, command, run, requests)
+                measurements.append(record)
+                if require_success and result.returncode:
+                    raise RuntimeError("COMMAND_FAILED")
+                return result
+
             url = f"https://localhost:{server.server_port}/fixture.git"
-            probe = run(["git", "ls-remote", url])
+            probe = measured("git_probe", ["git", "ls-remote", url], False)
             if probe.returncode:
                 raise RuntimeError("HTTPS_GIT_PROBE_FAILED")
-            checked([str(native), "plugin", "marketplace", "add", url, "--ref", sha])
-            checked([str(native), "plugin", "add", "tessera@tessera-pilot"])
+            measured("install_marketplace", [str(native), "plugin", "marketplace", "add", url, "--ref", sha])
+            measured("install_plugin", [str(native), "plugin", "add", "tessera@tessera-pilot"])
             manifests = [p for p in (codex / "plugins/cache").rglob("plugin.json") if p.parent.name == ".codex-plugin"]
             if len(manifests) != 1:
                 raise RuntimeError("CACHE_COUNT_INVALID")
@@ -185,20 +203,20 @@ def main():
             actual = (cache / "skills/probe/SKILL.md").read_bytes()
             if actual != original or compare_cache(cache, first_files)["result"] != "MATCH":
                 raise RuntimeError("CACHE_BYTES_DIFFERENT")
-            conflict = run([str(native), "plugin", "marketplace", "add", url, "--ref", second_sha])
+            conflict = measured("direct_pin_change", [str(native), "plugin", "marketplace", "add", url, "--ref", second_sha], False)
             if not confirmed_pin_conflict(conflict):
                 raise RuntimeError("PIN_CHANGE_CONFLICT_NOT_VERIFIED")
-            checked([str(native), "plugin", "marketplace", "remove", "tessera-pilot"])
-            checked([str(native), "plugin", "marketplace", "add", url, "--ref", second_sha])
-            checked([str(native), "plugin", "add", "tessera@tessera-pilot"])
+            measured("update_remove", [str(native), "plugin", "marketplace", "remove", "tessera-pilot"])
+            measured("update_marketplace", [str(native), "plugin", "marketplace", "add", url, "--ref", second_sha])
+            measured("update_plugin", [str(native), "plugin", "add", "tessera@tessera-pilot"])
             manifests = [p for p in (codex / "plugins/cache").rglob("plugin.json") if p.parent.name == ".codex-plugin"]
             second = [p.parent.parent for p in manifests if json.loads(p.read_bytes())["version"] == "0.0.2"]
             if (len(second) != 1 or (second[0] / "skills/probe/SKILL.md").read_bytes() != updated
                     or compare_cache(second[0], second_files)["result"] != "MATCH"):
                 raise RuntimeError("UPDATE_CACHE_BYTES_DIFFERENT")
-            checked([str(native), "plugin", "marketplace", "remove", "tessera-pilot"])
-            checked([str(native), "plugin", "marketplace", "add", url, "--ref", sha])
-            checked([str(native), "plugin", "add", "tessera@tessera-pilot"])
+            measured("rollback_remove", [str(native), "plugin", "marketplace", "remove", "tessera-pilot"])
+            measured("rollback_marketplace", [str(native), "plugin", "marketplace", "add", url, "--ref", sha])
+            measured("rollback_plugin", [str(native), "plugin", "add", "tessera@tessera-pilot"])
             manifests = [p for p in (codex / "plugins/cache").rglob("plugin.json") if p.parent.name == ".codex-plugin"]
             restored = [p.parent.parent for p in manifests if json.loads(p.read_bytes())["version"] == "0.0.1"]
             if (len(restored) != 1 or (restored[0] / "skills/probe/SKILL.md").read_bytes() != original
@@ -207,7 +225,8 @@ def main():
             print(json.dumps(dict(cli_version=cli_version, cli_sha256=cli_hash.hexdigest(),
                                   https_git="PASS", pinned_commit=sha, cache_bytes="MATCH",
                                   updated_commit=second_sha, update_bytes="MATCH", rollback_bytes="MATCH",
-                                  direct_pin_change="REFUSED", requests=len(requests), github_https="NOT_VERIFIED",
+                                  direct_pin_change="REFUSED", requests=len(requests), measurements=measurements,
+                                  github_https="NOT_VERIFIED",
                                   os_isolation="NOT_VERIFIED", production_profile="NOT_USED")))
         finally:
             server.shutdown()

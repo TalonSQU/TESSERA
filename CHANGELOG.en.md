@@ -1,5 +1,9 @@
 # TESSERA changelog
 
+## 0.3.17
+
+- Added command timings and local HTTPS request counts to the Codex Plugin pilot.
+
 ## 0.3.16
 
 - Added byte checks for Project Audit review artifacts.

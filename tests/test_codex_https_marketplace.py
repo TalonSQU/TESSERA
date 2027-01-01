@@ -11,6 +11,17 @@ import check_codex_https_marketplace as pilot
 
 
 class HttpsMarketplaceTests(unittest.TestCase):
+    def test_command_measurement_counts_only_observed_loopback_requests(self):
+        requests = ['GET']
+        ticks = iter((1_000_000, 4_500_000))
+        def run(command):
+            self.assertEqual(command, ['fixture'])
+            requests.extend(['GET', 'POST'])
+            return subprocess.CompletedProcess(command, 0, b'', b'')
+        result, record = pilot.measure_command('install', ['fixture'], run, requests, lambda: next(ticks))
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(record, {'phase': 'install', 'elapsed_ms': 3.5, 'loopback_requests': 2, 'exit_code': 0})
+
     def test_only_specific_client_refusal_confirms_pin_conflict(self):
         diagnostic = b"Error: marketplace 'tessera-pilot' is already added from a different source; remove it before adding this source\n"
         for code, stderr, expected in ((1, diagnostic, True), (0, diagnostic, False),

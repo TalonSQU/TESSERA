@@ -244,3 +244,10 @@ Windows Codex CLI 0.180.0-alpha.5.1 with SHA-256
 `fec77e622ad6f7f56da64dfc0cfc52adc0b5e2d86fe05c70460c2ec1c3d2c330`
 matched both versions and the rollback. The client diagnostic confirmed the
 pin-change refusal. The check rejects unrelated CLI errors.
+
+The pilot measures each command with a monotonic clock and counts requests to
+the local HTTPS server. In one run marketplace and plugin installation took
+323.395 and 29.566 ms, update took 339.839 and 31.263 ms, and rollback took
+331.753 and 31.551 ms. Each marketplace made two requests. Removal is measured
+separately. This is one loopback observation. Comparison with UP02 and GitHub
+network traffic remain NOT_VERIFIED.
