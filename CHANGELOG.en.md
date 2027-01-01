@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.3.2
+
+- Prepared catalog release 0.3.2 with versioned release notes.
+
 ## 0.3.1
 
 - Added release notes preflight before tagging and 0.3.0 release documents (#439).
