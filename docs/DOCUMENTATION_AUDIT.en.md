@@ -14,6 +14,7 @@ The algorithm reported 230 rule matches, including historical examples and test 
 - Checked protection settings using GitHub Rulesets API and repository settings. The dated result is in [GitHub Security](GITHUB_SECURITY.en.md). Private vulnerability reporting was disabled at observation time.
 - Clarified the boundaries of four skills and their source versions in READMEs. Independent source versions and both changelogs were updated. Catalog pins target the new independent tags, verified after CI.
 - Historical CI results, instructions for old tags and examples were preserved. Historical qualifiers were added to older release claims.
+- The first candidate CI stopped at `HISTORY_TOTAL_BYTES_LIMIT`. A local reachable-ref inventory measured 168457513 unique blob bytes against the previous 160 MiB limit. The budget was raised to 192 MiB, retaining all-blob scanning and other limits. The new CI must confirm execution.
 
 ## Repeat the checks
 
