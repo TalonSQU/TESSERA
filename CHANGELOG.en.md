@@ -2,6 +2,10 @@
 
 [Русский — основной язык](CHANGELOG.md) | **English — translation**
 
+## 0.3.1
+
+- Added release notes preflight before tagging and 0.3.0 release documents (#439).
+
 ## 0.3.0
 
 - Prepared the portable skills catalog release with audit, planning, visual tooling and provenance checks updated.
