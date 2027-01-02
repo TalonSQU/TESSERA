@@ -58,7 +58,7 @@ def verify(repo, observation, expected_sha256, expected_commit):
         require(time.monotonic() < deadline, "SOURCE_TIMEOUT")
         return value
     top = read("rev-parse", "--show-toplevel").decode("utf-8").strip()
-    require(Path(top).resolve(strict=True) == repo, "SOURCE_REPO_MISMATCH")
+    require(Path(top).resolve(strict=True) == repo.resolve(strict=True), "SOURCE_REPO_MISMATCH")
     require(read("cat-file", "-t", expected_commit).strip() == b"commit", "SOURCE_COMMIT_INVALID")
     for path, oid in sorted(blobs.items()):
         entry = read("ls-tree", "-z", expected_commit, "--", path)

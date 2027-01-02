@@ -61,6 +61,18 @@ class SourceBindingTests(unittest.TestCase):
         self.assertEqual([row["result"]["matched_blobs"] for row in report["observations"]], [5, 3])
         self.assertTrue(all(row["result"]["execution"] == "NOT_VERIFIED" for row in report["observations"]))
 
+    def test_repository_identity_compares_canonical_paths(self):
+        from unittest.mock import patch
+        sys.path.insert(0, str(TOOL.parent))
+        import check_self_use_source as source
+        self.observation.write_text(json.dumps({"source_commit": self.commit,
+            "source_blobs": {"skills/probe/SKILL.md": self.blob}}), encoding="utf-8")
+        pin = hashlib.sha256(self.observation.read_bytes()).hexdigest()
+        alias = self.root / ".." / self.root.name
+        with patch.object(source, "ordinary_root", return_value=alias):
+            result = source.verify(self.root, self.observation, pin, self.commit)
+        self.assertEqual(result["status"], "GIT_BLOBS_MATCH")
+
     def test_time_budget_blocks_late_observation(self):
         from unittest.mock import patch
         sys.path.insert(0, str(TOOL.parent))
