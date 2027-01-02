@@ -6,3 +6,4 @@
 docs/audits/value-pilot-3b43725-result.json -text whitespace=cr-at-eol
 skills/design-direction/assets/ui-workbench/components/*.tsx text eol=lf
 docs/audits/self-use-861af0b/*.json text eol=lf
+docs/audits/self-use-release-e293970/*.json text eol=lf

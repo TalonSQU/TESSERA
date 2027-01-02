@@ -350,3 +350,13 @@ At source `51126401b4966bb02ba2f51327bf7363106f3836`, screenshots of the interac
 At source `861af0bb9448698a7e64eff3aaf317b64c04e2ba`, the planner ran on a manually mapped #164/#165/#183 snapshot. It selected the read-only #183 audit with one write slot held. The [receipt and input](audits/self-use-861af0b/receipt.json) record versions and hashes. Artifact verification returned BYTES_MATCH and PASS_RECORDED for one declared criterion. Scope completeness, source authenticity, client activation and enforcement remain NOT_VERIFIED.
 
 The Codex delivery pilot also used catalog building and cache comparison on all 15 actual skills. [Paired observations](audits/codex-delivery-1da0048.json) cover local CLI installation. Desktop activation and production UP02 remain NOT_VERIFIED.
+
+## Microversion Release next-version check
+
+On main e2939708ff7a0aad64a6d3845fb6b7a84aa8bd80, read the source skill,
+calculated work version 0.3.17 from 0.3.16 and checked annotated tag v0.3.15.
+The [receipt](audits/self-use-release-e293970/result.json) confirms matching
+observation bytes for one declared criterion. The [input](audits/self-use-release-e293970/review.json)
+and [scope](audits/self-use-release-e293970/scope.json) are recorded separately.
+The incorrect-pin negative control was rejected. Client activation, scope
+completeness and enforcement remain NOT_VERIFIED.

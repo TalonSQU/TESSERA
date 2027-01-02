@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "tool_source_commit": "b30fc0acf4f0a954d095884e4d6ec99e0a8642d7",
+  "tool_blob": "5f284d3f989eabc4043bcacbb248baf732bc2c61",
+  "observation": "codex-delivery-release-0.3.2.json",
+  "attestation_receipt": "release-0.3.2-attestation.json",
+  "scope": "WINDOWS_LOCAL_CLI_FRESH_INSTALL",
+  "limitations": ["The pilot rebuild matched the independently verified release digest. GitHub marketplace traffic and Desktop activation remain unverified."]
+}
