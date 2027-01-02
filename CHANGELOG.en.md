@@ -2,6 +2,11 @@
 
 [Русский — оригинал](CHANGELOG.md) | [**English — translation**](CHANGELOG.en.md)
 
+## 0.3.18
+
+- Recorded the paired published-ZIP pilot on Windows.
+- Recorded observed Microversion Release use and a negative control.
+
 ## 0.3.17
 
 - Added a paired local Codex delivery pilot.

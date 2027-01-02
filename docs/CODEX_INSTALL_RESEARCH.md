@@ -279,3 +279,11 @@ Windows Codex CLI 0.180.0-alpha.5.1 с SHA-256
 дали SHA-256 `a867011a105b2830faac14011ffc305725653ca93e9e172a278505901b21f8b2`.
 [Квитанция](audits/release-0.3.2-attestation.json) фиксирует результат проверки
 конкретного файла. Проверка не подтверждает миграцию профиля или активацию Desktop.
+## Пилот опубликованного выпуска
+
+На Windows повторил парную установку содержимого выпуска v0.3.2. SHA-256
+повторной сборки совпал с [проверенным ZIP](audits/release-0.3.2-attestation.json).
+[Три пары](audits/codex-delivery-release-0.3.2.json) дали медианы 399,292 мс
+для standalone и 125,975 мс для локального плагина. Байты 15 навыков совпали.
+Это наблюдение одного CLI на одной машине. GitHub marketplace, Desktop и
+production UP02 остаются NOT_VERIFIED.

@@ -268,3 +268,11 @@ The downloaded ZIP and a reproducible rebuild from
 `a867011a105b2830faac14011ffc305725653ca93e9e172a278505901b21f8b2`.
 The [receipt](audits/release-0.3.2-attestation.json) records verification of the
 specific file. Profile migration and Desktop activation remain unverified.
+## Published release pilot
+
+On Windows, repeated paired installation using the content of release v0.3.2.
+The rebuild SHA-256 matched the [verified ZIP](audits/release-0.3.2-attestation.json).
+[Three pairs](audits/codex-delivery-release-0.3.2.json) yielded medians of
+399.292 ms for standalone and 125.975 ms for the local plugin. Bytes matched
+for 15 skills. This is one CLI on one machine. GitHub marketplace, Desktop
+and production UP02 remain NOT_VERIFIED.
