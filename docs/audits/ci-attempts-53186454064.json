@@ -1,0 +1,22 @@
+{
+  "attempts": [
+    {
+      "id": 53186454064,
+      "run_attempt": 1,
+      "head_sha": "8d2c4b684fac91b7f62faf50ef5acfd8adf0ceab",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_started_at": "2027-01-01T19:16:08Z",
+      "updated_at": "2027-01-01T19:29:08Z"
+    },
+    {
+      "id": 53186454064,
+      "run_attempt": 2,
+      "head_sha": "8d2c4b684fac91b7f62faf50ef5acfd8adf0ceab",
+      "status": "completed",
+      "conclusion": "success",
+      "run_started_at": "2027-01-01T19:30:16Z",
+      "updated_at": "2027-01-01T19:38:31Z"
+    }
+  ]
+}

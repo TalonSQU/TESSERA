@@ -1,5 +1,9 @@
 # TESSERA changelog
 
+## 0.3.16
+
+- Added summaries of CI retry windows.
+
 ## 0.3.15
 
 - Added screenshot difference measurement and replay of recorded results.
