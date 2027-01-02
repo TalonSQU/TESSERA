@@ -1,5 +1,4 @@
 import pathlib
-import os
 import json
 from statistics import median
 import sys
@@ -27,13 +26,13 @@ class DeliveryPilotTests(unittest.TestCase):
             self.assertTrue(all(value > 0 for value in values))
             self.assertEqual(report['median_ms'][arm], median(values))
 
-    def test_git_context_is_scoped_and_restored_on_failure(self):
-        with patch.dict(os.environ, {'GIT_DIR': 'untrusted'}):
+    def test_pilot_preserves_process_environment_on_failure(self):
+        import os
+        before = dict(os.environ)
+        with patch.object(pilot, 'run_pilot', side_effect=RuntimeError()):
             with self.assertRaises(RuntimeError):
-                with pilot.clean_git_context():
-                    self.assertNotIn('GIT_DIR', os.environ)
-                    raise RuntimeError()
-            self.assertEqual(os.environ['GIT_DIR'], 'untrusted')
+                pilot.pilot(None, None, None, None, 3)
+        self.assertEqual(dict(os.environ), before)
 
     def test_invalid_codex_pin_stops_before_source_access(self):
         with tempfile.TemporaryDirectory() as temp:

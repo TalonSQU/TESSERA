@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Measure fresh standalone and local Codex plugin installs on one catalog."""
 import argparse
-from contextlib import contextmanager
 import hashlib
 import json
 import os
@@ -35,17 +34,6 @@ def file_hash(path):
 
 def order(index):
     return ('standalone', 'plugin') if index % 2 == 0 else ('plugin', 'standalone')
-
-
-@contextmanager
-def clean_git_context():
-    inherited = {key: value for key, value in os.environ.items() if key.upper().startswith('GIT_')}
-    for key in inherited:
-        del os.environ[key]
-    try:
-        yield
-    finally:
-        os.environ.update(inherited)
 
 
 def measure(commands, run, clock=time.perf_counter_ns):
@@ -82,8 +70,7 @@ def fixture_env(base):
 
 
 def pilot(repo, codex, workspace, expected_codex_sha256, pairs):
-    with clean_git_context():
-        return run_pilot(repo, codex, workspace, expected_codex_sha256, pairs)
+    return run_pilot(repo, codex, workspace, expected_codex_sha256, pairs)
 
 
 def run_pilot(repo, codex, workspace, expected_codex_sha256, pairs):
