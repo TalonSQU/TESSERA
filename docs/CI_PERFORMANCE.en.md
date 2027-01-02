@@ -139,3 +139,19 @@ the preflight reported only DOCKER_PREFLIGHT_PULL_FAILED. The cause is unknown.
 Future runs classify bounded daemon message markers. Raw stderr and addresses
 are not printed. A category describes a text marker only. No automatic retry
 takes place.
+
+
+## Three sequential #176 cycles
+
+[GitHub Actions snapshots](audits/ci-cycles-457-459.json) contain main CI attempts
+for PRs #457–#459, exact SHAs and job metadata. PR open-to-merge times were
+1165, 3529 and 764 s. Main CI windows were 2835, 833 and 1422 s, including
+retry windows of 808, 0 and 546 s. Summed job times were 16345, 5062 and
+11848 s. Job time is a proxy for runner time. Billing and quota use are unknown.
+
+The interval from the first PR opening to the last main CI completion was
+8312 s, or 1.30 accepted slices per hour in this window. PR time approximates
+READY-to-accepted. One skipped job with a negative one-second interval was
+excluded from job time and its original record retained. Differences in
+changes and retries prevent a causal speedup claim. API authenticity was
+not independently verified. Three cycles do not establish a sustained gain.

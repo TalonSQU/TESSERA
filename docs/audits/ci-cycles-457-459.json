@@ -1,0 +1,1270 @@
+{
+  "ci_acceptance": "SEPARATELY_VERIFIED",
+  "limitations": [
+    "PR open-to-merge is a proxy for ready-to-accepted and excludes post-merge CI.",
+    "Job seconds are a runner-time proxy, not billing or quota consumption.",
+    "One skipped job has a negative interval of one second and is excluded from job-time totals.",
+    "The three changes and retry counts differ; no causal speedup is established.",
+    "GitHub API responses and source authenticity were not independently verified."
+  ],
+  "runner_time": "JOB_SECONDS_PROXY_NOT_BILLING",
+  "runs": [
+    {
+      "attempt_metadata": [
+        {
+          "conclusion": "failure",
+          "head_sha": "1665d78e1149456dedaeb5afbc1a1a9915444799",
+          "id": 53274867769,
+          "run_attempt": 1,
+          "run_started_at": "2027-01-02T08:53:50Z",
+          "status": "completed",
+          "updated_at": "2027-01-02T09:06:49Z"
+        },
+        {
+          "conclusion": "failure",
+          "head_sha": "1665d78e1149456dedaeb5afbc1a1a9915444799",
+          "id": 53274867769,
+          "run_attempt": 2,
+          "run_started_at": "2027-01-02T09:11:19Z",
+          "status": "completed",
+          "updated_at": "2027-01-02T09:14:08Z"
+        },
+        {
+          "conclusion": "success",
+          "head_sha": "1665d78e1149456dedaeb5afbc1a1a9915444799",
+          "id": 53274867769,
+          "run_attempt": 3,
+          "run_started_at": "2027-01-02T09:30:26Z",
+          "status": "completed",
+          "updated_at": "2027-01-02T09:41:05Z"
+        }
+      ],
+      "attempt_snapshots": [
+        {
+          "jobs": [
+            {
+              "completed_at": "2027-01-02T08:53:59Z",
+              "conclusion": "success",
+              "head_sha": "1665d78e1149456dedaeb5afbc1a1a9915444799",
+              "id": 164983840757,
+              "name": "history_ref_snapshot",
+              "run_attempt": 1,
+              "run_id": 53274867769,
+              "started_at": "2027-01-02T08:53:53Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T08:59:26Z",
+              "conclusion": "failure",
+              "head_sha": "1665d78e1149456dedaeb5afbc1a1a9915444799",
+              "id": 164983840841,
+              "name": "catalog_checks",
+              "run_attempt": 1,
+              "run_id": 53274867769,
+              "started_at": "2027-01-02T08:53:53Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T08:59:50Z",
+              "conclusion": "success",
+              "head_sha": "1665d78e1149456dedaeb5afbc1a1a9915444799",
+              "id": 164983840857,
+              "name": "skillspector_checks",
+              "run_attempt": 1,
+              "run_id": 53274867769,
+              "started_at": "2027-01-02T08:53:53Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T08:58:07Z",
+              "conclusion": "success",
+              "head_sha": "1665d78e1149456dedaeb5afbc1a1a9915444799",
+              "id": 164983840914,
+              "name": "windows_skill_checks",
+              "run_attempt": 1,
+              "run_id": 53274867769,
+              "started_at": "2027-01-02T08:53:53Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T09:01:03Z",
+              "conclusion": "success",
+              "head_sha": "1665d78e1149456dedaeb5afbc1a1a9915444799",
+              "id": 164983840944,
+              "name": "windows_unit_checks",
+              "run_attempt": 1,
+              "run_id": 53274867769,
+              "started_at": "2027-01-02T08:53:53Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T09:01:19Z",
+              "conclusion": "success",
+              "head_sha": "1665d78e1149456dedaeb5afbc1a1a9915444799",
+              "id": 164983840967,
+              "name": "integrated_nvidia_shard_0",
+              "run_attempt": 1,
+              "run_id": 53274867769,
+              "started_at": "2027-01-02T08:53:53Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T08:58:08Z",
+              "conclusion": "success",
+              "head_sha": "1665d78e1149456dedaeb5afbc1a1a9915444799",
+              "id": 164983840978,
+              "name": "integrated_nvidia_shard_1",
+              "run_attempt": 1,
+              "run_id": 53274867769,
+              "started_at": "2027-01-02T08:54:05Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T09:02:40Z",
+              "conclusion": "success",
+              "head_sha": "1665d78e1149456dedaeb5afbc1a1a9915444799",
+              "id": 164983840981,
+              "name": "source_secret_checks",
+              "run_attempt": 1,
+              "run_id": 53274867769,
+              "started_at": "2027-01-02T08:53:53Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T09:06:13Z",
+              "conclusion": "success",
+              "head_sha": "1665d78e1149456dedaeb5afbc1a1a9915444799",
+              "id": 164983882802,
+              "name": "history_shard_3",
+              "run_attempt": 1,
+              "run_id": 53274867769,
+              "started_at": "2027-01-02T08:54:01Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T09:06:32Z",
+              "conclusion": "success",
+              "head_sha": "1665d78e1149456dedaeb5afbc1a1a9915444799",
+              "id": 164983882850,
+              "name": "history_shard_0",
+              "run_attempt": 1,
+              "run_id": 53274867769,
+              "started_at": "2027-01-02T08:54:01Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T09:03:37Z",
+              "conclusion": "success",
+              "head_sha": "1665d78e1149456dedaeb5afbc1a1a9915444799",
+              "id": 164983882868,
+              "name": "history_shard_2",
+              "run_attempt": 1,
+              "run_id": 53274867769,
+              "started_at": "2027-01-02T08:54:01Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T09:06:27Z",
+              "conclusion": "success",
+              "head_sha": "1665d78e1149456dedaeb5afbc1a1a9915444799",
+              "id": 164983882876,
+              "name": "history_shard_1",
+              "run_attempt": 1,
+              "run_id": 53274867769,
+              "started_at": "2027-01-02T08:54:00Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T09:06:44Z",
+              "conclusion": "success",
+              "head_sha": "1665d78e1149456dedaeb5afbc1a1a9915444799",
+              "id": 164988005571,
+              "name": "history_checks",
+              "run_attempt": 1,
+              "run_id": 53274867769,
+              "started_at": "2027-01-02T09:06:34Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T09:06:48Z",
+              "conclusion": "failure",
+              "head_sha": "1665d78e1149456dedaeb5afbc1a1a9915444799",
+              "id": 164988073723,
+              "name": "validate",
+              "run_attempt": 1,
+              "run_id": 53274867769,
+              "started_at": "2027-01-02T09:06:46Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T09:06:48Z",
+              "conclusion": "skipped",
+              "head_sha": "1665d78e1149456dedaeb5afbc1a1a9915444799",
+              "id": 164988100479,
+              "name": "\u0421\u043e\u0437\u0434\u0430\u0442\u044c \u0430\u043d\u043d\u043e\u0442\u0438\u0440\u043e\u0432\u0430\u043d\u043d\u044b\u0439 \u0442\u0435\u0433 \u043f\u0440\u043e\u0432\u0435\u0440\u0435\u043d\u043d\u043e\u0439 \u0432\u0435\u0440\u0441\u0438\u0438",
+              "run_attempt": 1,
+              "run_id": 53274867769,
+              "started_at": "2027-01-02T09:06:48Z",
+              "status": "completed"
+            }
+          ],
+          "total_count": 15
+        },
+        {
+          "jobs": [
+            {
+              "completed_at": "2027-01-02T09:14:02Z",
+              "conclusion": "failure",
+              "head_sha": "1665d78e1149456dedaeb5afbc1a1a9915444799",
+              "id": 164989649702,
+              "name": "catalog_checks",
+              "run_attempt": 2,
+              "run_id": 53274867769,
+              "started_at": "2027-01-02T09:11:35Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T09:02:40Z",
+              "conclusion": "success",
+              "head_sha": "1665d78e1149456dedaeb5afbc1a1a9915444799",
+              "id": 164989651003,
+              "name": "source_secret_checks",
+              "run_attempt": 2,
+              "run_id": 53274867769,
+              "started_at": "2027-01-02T08:53:53Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T08:58:07Z",
+              "conclusion": "success",
+              "head_sha": "1665d78e1149456dedaeb5afbc1a1a9915444799",
+              "id": 164989651580,
+              "name": "windows_skill_checks",
+              "run_attempt": 2,
+              "run_id": 53274867769,
+              "started_at": "2027-01-02T08:53:53Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T09:06:13Z",
+              "conclusion": "success",
+              "head_sha": "1665d78e1149456dedaeb5afbc1a1a9915444799",
+              "id": 164989651828,
+              "name": "history_shard_3",
+              "run_attempt": 2,
+              "run_id": 53274867769,
+              "started_at": "2027-01-02T08:54:01Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T09:06:27Z",
+              "conclusion": "success",
+              "head_sha": "1665d78e1149456dedaeb5afbc1a1a9915444799",
+              "id": 164989652412,
+              "name": "history_shard_1",
+              "run_attempt": 2,
+              "run_id": 53274867769,
+              "started_at": "2027-01-02T08:54:00Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T09:06:44Z",
+              "conclusion": "success",
+              "head_sha": "1665d78e1149456dedaeb5afbc1a1a9915444799",
+              "id": 164989653267,
+              "name": "history_checks",
+              "run_attempt": 2,
+              "run_id": 53274867769,
+              "started_at": "2027-01-02T09:06:34Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T09:01:19Z",
+              "conclusion": "success",
+              "head_sha": "1665d78e1149456dedaeb5afbc1a1a9915444799",
+              "id": 164989680908,
+              "name": "integrated_nvidia_shard_0",
+              "run_attempt": 2,
+              "run_id": 53274867769,
+              "started_at": "2027-01-02T08:53:53Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T08:59:50Z",
+              "conclusion": "success",
+              "head_sha": "1665d78e1149456dedaeb5afbc1a1a9915444799",
+              "id": 164989682519,
+              "name": "skillspector_checks",
+              "run_attempt": 2,
+              "run_id": 53274867769,
+              "started_at": "2027-01-02T08:53:53Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T09:01:03Z",
+              "conclusion": "success",
+              "head_sha": "1665d78e1149456dedaeb5afbc1a1a9915444799",
+              "id": 164989683879,
+              "name": "windows_unit_checks",
+              "run_attempt": 2,
+              "run_id": 53274867769,
+              "started_at": "2027-01-02T08:53:53Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T08:53:59Z",
+              "conclusion": "success",
+              "head_sha": "1665d78e1149456dedaeb5afbc1a1a9915444799",
+              "id": 164989688374,
+              "name": "history_ref_snapshot",
+              "run_attempt": 2,
+              "run_id": 53274867769,
+              "started_at": "2027-01-02T08:53:53Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T08:58:08Z",
+              "conclusion": "success",
+              "head_sha": "1665d78e1149456dedaeb5afbc1a1a9915444799",
+              "id": 164989690210,
+              "name": "integrated_nvidia_shard_1",
+              "run_attempt": 2,
+              "run_id": 53274867769,
+              "started_at": "2027-01-02T08:54:05Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T09:06:32Z",
+              "conclusion": "success",
+              "head_sha": "1665d78e1149456dedaeb5afbc1a1a9915444799",
+              "id": 164989693314,
+              "name": "history_shard_0",
+              "run_attempt": 2,
+              "run_id": 53274867769,
+              "started_at": "2027-01-02T08:54:01Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T09:03:37Z",
+              "conclusion": "success",
+              "head_sha": "1665d78e1149456dedaeb5afbc1a1a9915444799",
+              "id": 164989703847,
+              "name": "history_shard_2",
+              "run_attempt": 2,
+              "run_id": 53274867769,
+              "started_at": "2027-01-02T08:54:01Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T09:14:07Z",
+              "conclusion": "failure",
+              "head_sha": "1665d78e1149456dedaeb5afbc1a1a9915444799",
+              "id": 164990580062,
+              "name": "validate",
+              "run_attempt": 2,
+              "run_id": 53274867769,
+              "started_at": "2027-01-02T09:14:05Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T09:14:07Z",
+              "conclusion": "skipped",
+              "head_sha": "1665d78e1149456dedaeb5afbc1a1a9915444799",
+              "id": 164990609459,
+              "name": "\u0421\u043e\u0437\u0434\u0430\u0442\u044c \u0430\u043d\u043d\u043e\u0442\u0438\u0440\u043e\u0432\u0430\u043d\u043d\u044b\u0439 \u0442\u0435\u0433 \u043f\u0440\u043e\u0432\u0435\u0440\u0435\u043d\u043d\u043e\u0439 \u0432\u0435\u0440\u0441\u0438\u0438",
+              "run_attempt": 2,
+              "run_id": 53274867769,
+              "started_at": "2027-01-02T09:14:08Z",
+              "status": "completed"
+            }
+          ],
+          "total_count": 15
+        },
+        {
+          "jobs": [
+            {
+              "completed_at": "2027-01-02T09:40:34Z",
+              "conclusion": "success",
+              "head_sha": "1665d78e1149456dedaeb5afbc1a1a9915444799",
+              "id": 164996111894,
+              "name": "catalog_checks",
+              "run_attempt": 3,
+              "run_id": 53274867769,
+              "started_at": "2027-01-02T09:30:30Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T08:58:07Z",
+              "conclusion": "success",
+              "head_sha": "1665d78e1149456dedaeb5afbc1a1a9915444799",
+              "id": 164996113314,
+              "name": "windows_skill_checks",
+              "run_attempt": 3,
+              "run_id": 53274867769,
+              "started_at": "2027-01-02T08:53:53Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T08:53:59Z",
+              "conclusion": "success",
+              "head_sha": "1665d78e1149456dedaeb5afbc1a1a9915444799",
+              "id": 164996113534,
+              "name": "history_ref_snapshot",
+              "run_attempt": 3,
+              "run_id": 53274867769,
+              "started_at": "2027-01-02T08:53:53Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T09:01:19Z",
+              "conclusion": "success",
+              "head_sha": "1665d78e1149456dedaeb5afbc1a1a9915444799",
+              "id": 164996113984,
+              "name": "integrated_nvidia_shard_0",
+              "run_attempt": 3,
+              "run_id": 53274867769,
+              "started_at": "2027-01-02T08:53:53Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T09:06:13Z",
+              "conclusion": "success",
+              "head_sha": "1665d78e1149456dedaeb5afbc1a1a9915444799",
+              "id": 164996114106,
+              "name": "history_shard_3",
+              "run_attempt": 3,
+              "run_id": 53274867769,
+              "started_at": "2027-01-02T08:54:01Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T09:06:44Z",
+              "conclusion": "success",
+              "head_sha": "1665d78e1149456dedaeb5afbc1a1a9915444799",
+              "id": 164996114304,
+              "name": "history_checks",
+              "run_attempt": 3,
+              "run_id": 53274867769,
+              "started_at": "2027-01-02T09:06:34Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T09:03:37Z",
+              "conclusion": "success",
+              "head_sha": "1665d78e1149456dedaeb5afbc1a1a9915444799",
+              "id": 164996148662,
+              "name": "history_shard_2",
+              "run_attempt": 3,
+              "run_id": 53274867769,
+              "started_at": "2027-01-02T08:54:01Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T09:01:03Z",
+              "conclusion": "success",
+              "head_sha": "1665d78e1149456dedaeb5afbc1a1a9915444799",
+              "id": 164996149432,
+              "name": "windows_unit_checks",
+              "run_attempt": 3,
+              "run_id": 53274867769,
+              "started_at": "2027-01-02T08:53:53Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T09:06:27Z",
+              "conclusion": "success",
+              "head_sha": "1665d78e1149456dedaeb5afbc1a1a9915444799",
+              "id": 164996156207,
+              "name": "history_shard_1",
+              "run_attempt": 3,
+              "run_id": 53274867769,
+              "started_at": "2027-01-02T08:54:00Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T09:06:32Z",
+              "conclusion": "success",
+              "head_sha": "1665d78e1149456dedaeb5afbc1a1a9915444799",
+              "id": 164996158146,
+              "name": "history_shard_0",
+              "run_attempt": 3,
+              "run_id": 53274867769,
+              "started_at": "2027-01-02T08:54:01Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T08:58:08Z",
+              "conclusion": "success",
+              "head_sha": "1665d78e1149456dedaeb5afbc1a1a9915444799",
+              "id": 164996161602,
+              "name": "integrated_nvidia_shard_1",
+              "run_attempt": 3,
+              "run_id": 53274867769,
+              "started_at": "2027-01-02T08:54:05Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T08:59:50Z",
+              "conclusion": "success",
+              "head_sha": "1665d78e1149456dedaeb5afbc1a1a9915444799",
+              "id": 164996168240,
+              "name": "skillspector_checks",
+              "run_attempt": 3,
+              "run_id": 53274867769,
+              "started_at": "2027-01-02T08:53:53Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T09:02:40Z",
+              "conclusion": "success",
+              "head_sha": "1665d78e1149456dedaeb5afbc1a1a9915444799",
+              "id": 164996169634,
+              "name": "source_secret_checks",
+              "run_attempt": 3,
+              "run_id": 53274867769,
+              "started_at": "2027-01-02T08:53:53Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T09:40:43Z",
+              "conclusion": "success",
+              "head_sha": "1665d78e1149456dedaeb5afbc1a1a9915444799",
+              "id": 164999420448,
+              "name": "validate",
+              "run_attempt": 3,
+              "run_id": 53274867769,
+              "started_at": "2027-01-02T09:40:41Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T09:41:04Z",
+              "conclusion": "success",
+              "head_sha": "1665d78e1149456dedaeb5afbc1a1a9915444799",
+              "id": 164999473160,
+              "name": "\u0421\u043e\u0437\u0434\u0430\u0442\u044c \u0430\u043d\u043d\u043e\u0442\u0438\u0440\u043e\u0432\u0430\u043d\u043d\u044b\u0439 \u0442\u0435\u0433 \u043f\u0440\u043e\u0432\u0435\u0440\u0435\u043d\u043d\u043e\u0439 \u0432\u0435\u0440\u0441\u0438\u0438",
+              "run_attempt": 3,
+              "run_id": 53274867769,
+              "started_at": "2027-01-02T09:40:46Z",
+              "status": "completed"
+            }
+          ],
+          "total_count": 15
+        }
+      ],
+      "attempt_wall_seconds": [
+        775,
+        1214,
+        2831
+      ],
+      "conclusions": [
+        {
+          "failure": 2,
+          "skipped": 1,
+          "success": 12
+        },
+        {
+          "failure": 2,
+          "success": 12
+        },
+        {
+          "success": 15
+        }
+      ],
+      "excluded_invalid_skipped": 1,
+      "head_sha": "1665d78e1149456dedaeb5afbc1a1a9915444799",
+      "job_counts": [
+        15,
+        14,
+        15
+      ],
+      "measured_job_seconds": 16345,
+      "pr": 457,
+      "pr_observation": {
+        "created_at": "2027-01-02T08:34:23Z",
+        "head_sha": "b30fc0acf4f0a954d095884e4d6ec99e0a8642d7",
+        "merge_commit_sha": "1665d78e1149456dedaeb5afbc1a1a9915444799",
+        "merged_at": "2027-01-02T08:53:48Z",
+        "open_to_merge_seconds": 1165,
+        "tag": "v0.3.17",
+        "tag_object": "aca7f6ca817b32b8e1652767ebd9f3dfc64fc1d5"
+      },
+      "run_id": 53274867769,
+      "windows": {
+        "attempts": [
+          {
+            "attempt": 1,
+            "conclusion": "failure",
+            "seconds": 779
+          },
+          {
+            "attempt": 2,
+            "conclusion": "failure",
+            "seconds": 169
+          },
+          {
+            "attempt": 3,
+            "conclusion": "success",
+            "seconds": 639
+          }
+        ],
+        "between_windows_seconds": 1248,
+        "ci_acceptance": "NOT_VERIFIED",
+        "head_sha": "1665d78e1149456dedaeb5afbc1a1a9915444799",
+        "reported_elapsed_seconds": 2835,
+        "retry_window_seconds": 808,
+        "run_id": 53274867769,
+        "source_authenticity": "NOT_VERIFIED",
+        "status": "SUPPLIED_RUN_WINDOWS"
+      }
+    },
+    {
+      "attempt_metadata": [
+        {
+          "conclusion": "success",
+          "head_sha": "4148c47755a0f3a9b5c7973411bc6afa23404756",
+          "id": 53281143236,
+          "run_attempt": 1,
+          "run_started_at": "2027-01-02T09:54:29Z",
+          "status": "completed",
+          "updated_at": "2027-01-02T10:08:22Z"
+        }
+      ],
+      "attempt_snapshots": [
+        {
+          "jobs": [
+            {
+              "completed_at": "2027-01-02T10:02:43Z",
+              "conclusion": "success",
+              "head_sha": "4148c47755a0f3a9b5c7973411bc6afa23404756",
+              "id": 165003929292,
+              "name": "skillspector_checks",
+              "run_attempt": 1,
+              "run_id": 53281143236,
+              "started_at": "2027-01-02T09:54:31Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T10:03:41Z",
+              "conclusion": "success",
+              "head_sha": "4148c47755a0f3a9b5c7973411bc6afa23404756",
+              "id": 165003929480,
+              "name": "catalog_checks",
+              "run_attempt": 1,
+              "run_id": 53281143236,
+              "started_at": "2027-01-02T09:54:31Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T09:57:59Z",
+              "conclusion": "success",
+              "head_sha": "4148c47755a0f3a9b5c7973411bc6afa23404756",
+              "id": 165003929491,
+              "name": "integrated_nvidia_shard_1",
+              "run_attempt": 1,
+              "run_id": 53281143236,
+              "started_at": "2027-01-02T09:54:31Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T09:58:55Z",
+              "conclusion": "success",
+              "head_sha": "4148c47755a0f3a9b5c7973411bc6afa23404756",
+              "id": 165003929495,
+              "name": "windows_skill_checks",
+              "run_attempt": 1,
+              "run_id": 53281143236,
+              "started_at": "2027-01-02T09:54:31Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T10:00:40Z",
+              "conclusion": "success",
+              "head_sha": "4148c47755a0f3a9b5c7973411bc6afa23404756",
+              "id": 165003929512,
+              "name": "windows_unit_checks",
+              "run_attempt": 1,
+              "run_id": 53281143236,
+              "started_at": "2027-01-02T09:54:31Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T09:54:53Z",
+              "conclusion": "success",
+              "head_sha": "4148c47755a0f3a9b5c7973411bc6afa23404756",
+              "id": 165003929522,
+              "name": "history_ref_snapshot",
+              "run_attempt": 1,
+              "run_id": 53281143236,
+              "started_at": "2027-01-02T09:54:44Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T10:02:03Z",
+              "conclusion": "success",
+              "head_sha": "4148c47755a0f3a9b5c7973411bc6afa23404756",
+              "id": 165003929536,
+              "name": "integrated_nvidia_shard_0",
+              "run_attempt": 1,
+              "run_id": 53281143236,
+              "started_at": "2027-01-02T09:54:31Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T10:01:02Z",
+              "conclusion": "success",
+              "head_sha": "4148c47755a0f3a9b5c7973411bc6afa23404756",
+              "id": 165003929548,
+              "name": "source_secret_checks",
+              "run_attempt": 1,
+              "run_id": 53281143236,
+              "started_at": "2027-01-02T09:54:31Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T10:04:09Z",
+              "conclusion": "success",
+              "head_sha": "4148c47755a0f3a9b5c7973411bc6afa23404756",
+              "id": 165004051712,
+              "name": "history_shard_1",
+              "run_attempt": 1,
+              "run_id": 53281143236,
+              "started_at": "2027-01-02T09:55:13Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T10:07:37Z",
+              "conclusion": "success",
+              "head_sha": "4148c47755a0f3a9b5c7973411bc6afa23404756",
+              "id": 165004051745,
+              "name": "history_shard_2",
+              "run_attempt": 1,
+              "run_id": 53281143236,
+              "started_at": "2027-01-02T09:54:55Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T10:02:34Z",
+              "conclusion": "success",
+              "head_sha": "4148c47755a0f3a9b5c7973411bc6afa23404756",
+              "id": 165004051795,
+              "name": "history_shard_0",
+              "run_attempt": 1,
+              "run_id": 53281143236,
+              "started_at": "2027-01-02T09:54:55Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T10:04:10Z",
+              "conclusion": "success",
+              "head_sha": "4148c47755a0f3a9b5c7973411bc6afa23404756",
+              "id": 165004051822,
+              "name": "history_shard_3",
+              "run_attempt": 1,
+              "run_id": 53281143236,
+              "started_at": "2027-01-02T09:55:10Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T10:07:58Z",
+              "conclusion": "success",
+              "head_sha": "4148c47755a0f3a9b5c7973411bc6afa23404756",
+              "id": 165008218603,
+              "name": "history_checks",
+              "run_attempt": 1,
+              "run_id": 53281143236,
+              "started_at": "2027-01-02T10:07:47Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T10:08:04Z",
+              "conclusion": "success",
+              "head_sha": "4148c47755a0f3a9b5c7973411bc6afa23404756",
+              "id": 165008335805,
+              "name": "validate",
+              "run_attempt": 1,
+              "run_id": 53281143236,
+              "started_at": "2027-01-02T10:08:00Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T10:08:21Z",
+              "conclusion": "success",
+              "head_sha": "4148c47755a0f3a9b5c7973411bc6afa23404756",
+              "id": 165008367157,
+              "name": "\u0421\u043e\u0437\u0434\u0430\u0442\u044c \u0430\u043d\u043d\u043e\u0442\u0438\u0440\u043e\u0432\u0430\u043d\u043d\u044b\u0439 \u0442\u0435\u0433 \u043f\u0440\u043e\u0432\u0435\u0440\u0435\u043d\u043d\u043e\u0439 \u0432\u0435\u0440\u0441\u0438\u0438",
+              "run_attempt": 1,
+              "run_id": 53281143236,
+              "started_at": "2027-01-02T10:08:06Z",
+              "status": "completed"
+            }
+          ],
+          "total_count": 15
+        }
+      ],
+      "attempt_wall_seconds": [
+        830
+      ],
+      "conclusions": [
+        {
+          "success": 15
+        }
+      ],
+      "excluded_invalid_skipped": 0,
+      "head_sha": "4148c47755a0f3a9b5c7973411bc6afa23404756",
+      "job_counts": [
+        15
+      ],
+      "measured_job_seconds": 5062,
+      "pr": 458,
+      "pr_observation": {
+        "created_at": "2027-01-02T08:55:38Z",
+        "head_sha": "7db4bcb96c76e66541343f8a88206f5579aef426",
+        "merge_commit_sha": "4148c47755a0f3a9b5c7973411bc6afa23404756",
+        "merged_at": "2027-01-02T09:54:27Z",
+        "open_to_merge_seconds": 3529,
+        "tag": "v0.3.18",
+        "tag_object": "796f66bd3502de3603eb3cc720dc34dbf765e367"
+      },
+      "run_id": 53281143236,
+      "windows": {
+        "attempts": [
+          {
+            "attempt": 1,
+            "conclusion": "success",
+            "seconds": 833
+          }
+        ],
+        "between_windows_seconds": 0,
+        "ci_acceptance": "NOT_VERIFIED",
+        "head_sha": "4148c47755a0f3a9b5c7973411bc6afa23404756",
+        "reported_elapsed_seconds": 833,
+        "retry_window_seconds": 0,
+        "run_id": 53281143236,
+        "source_authenticity": "NOT_VERIFIED",
+        "status": "SUPPLIED_RUN_WINDOWS"
+      }
+    },
+    {
+      "attempt_metadata": [
+        {
+          "conclusion": "failure",
+          "head_sha": "8cce71edf10ae9375c4fced670b6740190acb6fe",
+          "id": 53284775580,
+          "run_attempt": 1,
+          "run_started_at": "2027-01-02T10:29:13Z",
+          "status": "completed",
+          "updated_at": "2027-01-02T10:42:29Z"
+        },
+        {
+          "conclusion": "success",
+          "head_sha": "8cce71edf10ae9375c4fced670b6740190acb6fe",
+          "id": 53284775580,
+          "run_attempt": 2,
+          "run_started_at": "2027-01-02T10:43:49Z",
+          "status": "completed",
+          "updated_at": "2027-01-02T10:52:55Z"
+        }
+      ],
+      "attempt_snapshots": [
+        {
+          "jobs": [
+            {
+              "completed_at": "2027-01-02T10:41:06Z",
+              "conclusion": "success",
+              "head_sha": "8cce71edf10ae9375c4fced670b6740190acb6fe",
+              "id": 165015518103,
+              "name": "source_secret_checks",
+              "run_attempt": 1,
+              "run_id": 53284775580,
+              "started_at": "2027-01-02T10:29:16Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T10:37:44Z",
+              "conclusion": "success",
+              "head_sha": "8cce71edf10ae9375c4fced670b6740190acb6fe",
+              "id": 165015518267,
+              "name": "skillspector_checks",
+              "run_attempt": 1,
+              "run_id": 53284775580,
+              "started_at": "2027-01-02T10:29:15Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T10:32:53Z",
+              "conclusion": "failure",
+              "head_sha": "8cce71edf10ae9375c4fced670b6740190acb6fe",
+              "id": 165015518288,
+              "name": "windows_skill_checks",
+              "run_attempt": 1,
+              "run_id": 53284775580,
+              "started_at": "2027-01-02T10:29:16Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T10:32:52Z",
+              "conclusion": "failure",
+              "head_sha": "8cce71edf10ae9375c4fced670b6740190acb6fe",
+              "id": 165015518292,
+              "name": "catalog_checks",
+              "run_attempt": 1,
+              "run_id": 53284775580,
+              "started_at": "2027-01-02T10:29:15Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T10:36:59Z",
+              "conclusion": "success",
+              "head_sha": "8cce71edf10ae9375c4fced670b6740190acb6fe",
+              "id": 165015518323,
+              "name": "integrated_nvidia_shard_0",
+              "run_attempt": 1,
+              "run_id": 53284775580,
+              "started_at": "2027-01-02T10:29:15Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T10:35:25Z",
+              "conclusion": "success",
+              "head_sha": "8cce71edf10ae9375c4fced670b6740190acb6fe",
+              "id": 165015518334,
+              "name": "integrated_nvidia_shard_1",
+              "run_attempt": 1,
+              "run_id": 53284775580,
+              "started_at": "2027-01-02T10:29:15Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T10:29:22Z",
+              "conclusion": "success",
+              "head_sha": "8cce71edf10ae9375c4fced670b6740190acb6fe",
+              "id": 165015518407,
+              "name": "history_ref_snapshot",
+              "run_attempt": 1,
+              "run_id": 53284775580,
+              "started_at": "2027-01-02T10:29:16Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T10:36:38Z",
+              "conclusion": "success",
+              "head_sha": "8cce71edf10ae9375c4fced670b6740190acb6fe",
+              "id": 165015518495,
+              "name": "windows_unit_checks",
+              "run_attempt": 1,
+              "run_id": 53284775580,
+              "started_at": "2027-01-02T10:29:15Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T10:42:00Z",
+              "conclusion": "success",
+              "head_sha": "8cce71edf10ae9375c4fced670b6740190acb6fe",
+              "id": 165015567093,
+              "name": "history_shard_2",
+              "run_attempt": 1,
+              "run_id": 53284775580,
+              "started_at": "2027-01-02T10:29:25Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T10:42:01Z",
+              "conclusion": "success",
+              "head_sha": "8cce71edf10ae9375c4fced670b6740190acb6fe",
+              "id": 165015567094,
+              "name": "history_shard_1",
+              "run_attempt": 1,
+              "run_id": 53284775580,
+              "started_at": "2027-01-02T10:29:25Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T10:40:16Z",
+              "conclusion": "success",
+              "head_sha": "8cce71edf10ae9375c4fced670b6740190acb6fe",
+              "id": 165015567112,
+              "name": "history_shard_0",
+              "run_attempt": 1,
+              "run_id": 53284775580,
+              "started_at": "2027-01-02T10:29:24Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T10:39:27Z",
+              "conclusion": "success",
+              "head_sha": "8cce71edf10ae9375c4fced670b6740190acb6fe",
+              "id": 165015567180,
+              "name": "history_shard_3",
+              "run_attempt": 1,
+              "run_id": 53284775580,
+              "started_at": "2027-01-02T10:29:24Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T10:42:24Z",
+              "conclusion": "success",
+              "head_sha": "8cce71edf10ae9375c4fced670b6740190acb6fe",
+              "id": 165019855643,
+              "name": "history_checks",
+              "run_attempt": 1,
+              "run_id": 53284775580,
+              "started_at": "2027-01-02T10:42:14Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T10:42:29Z",
+              "conclusion": "failure",
+              "head_sha": "8cce71edf10ae9375c4fced670b6740190acb6fe",
+              "id": 165019980394,
+              "name": "validate",
+              "run_attempt": 1,
+              "run_id": 53284775580,
+              "started_at": "2027-01-02T10:42:26Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T10:42:29Z",
+              "conclusion": "skipped",
+              "head_sha": "8cce71edf10ae9375c4fced670b6740190acb6fe",
+              "id": 165020005671,
+              "name": "\u0421\u043e\u0437\u0434\u0430\u0442\u044c \u0430\u043d\u043d\u043e\u0442\u0438\u0440\u043e\u0432\u0430\u043d\u043d\u044b\u0439 \u0442\u0435\u0433 \u043f\u0440\u043e\u0432\u0435\u0440\u0435\u043d\u043d\u043e\u0439 \u0432\u0435\u0440\u0441\u0438\u0438",
+              "run_attempt": 1,
+              "run_id": 53284775580,
+              "started_at": "2027-01-02T10:42:29Z",
+              "status": "completed"
+            }
+          ],
+          "total_count": 15
+        },
+        {
+          "jobs": [
+            {
+              "completed_at": "2027-01-02T10:49:16Z",
+              "conclusion": "success",
+              "head_sha": "8cce71edf10ae9375c4fced670b6740190acb6fe",
+              "id": 165020433520,
+              "name": "windows_skill_checks",
+              "run_attempt": 2,
+              "run_id": 53284775580,
+              "started_at": "2027-01-02T10:43:53Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T10:52:32Z",
+              "conclusion": "success",
+              "head_sha": "8cce71edf10ae9375c4fced670b6740190acb6fe",
+              "id": 165020433780,
+              "name": "catalog_checks",
+              "run_attempt": 2,
+              "run_id": 53284775580,
+              "started_at": "2027-01-02T10:43:58Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T10:37:44Z",
+              "conclusion": "success",
+              "head_sha": "8cce71edf10ae9375c4fced670b6740190acb6fe",
+              "id": 165020434960,
+              "name": "skillspector_checks",
+              "run_attempt": 2,
+              "run_id": 53284775580,
+              "started_at": "2027-01-02T10:29:15Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T10:35:25Z",
+              "conclusion": "success",
+              "head_sha": "8cce71edf10ae9375c4fced670b6740190acb6fe",
+              "id": 165020435609,
+              "name": "integrated_nvidia_shard_1",
+              "run_attempt": 2,
+              "run_id": 53284775580,
+              "started_at": "2027-01-02T10:29:15Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T10:42:01Z",
+              "conclusion": "success",
+              "head_sha": "8cce71edf10ae9375c4fced670b6740190acb6fe",
+              "id": 165020436130,
+              "name": "history_shard_1",
+              "run_attempt": 2,
+              "run_id": 53284775580,
+              "started_at": "2027-01-02T10:29:25Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T10:42:00Z",
+              "conclusion": "success",
+              "head_sha": "8cce71edf10ae9375c4fced670b6740190acb6fe",
+              "id": 165020436165,
+              "name": "history_shard_2",
+              "run_attempt": 2,
+              "run_id": 53284775580,
+              "started_at": "2027-01-02T10:29:25Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T10:42:24Z",
+              "conclusion": "success",
+              "head_sha": "8cce71edf10ae9375c4fced670b6740190acb6fe",
+              "id": 165020436210,
+              "name": "history_checks",
+              "run_attempt": 2,
+              "run_id": 53284775580,
+              "started_at": "2027-01-02T10:42:14Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T10:39:27Z",
+              "conclusion": "success",
+              "head_sha": "8cce71edf10ae9375c4fced670b6740190acb6fe",
+              "id": 165020436214,
+              "name": "history_shard_3",
+              "run_attempt": 2,
+              "run_id": 53284775580,
+              "started_at": "2027-01-02T10:29:24Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T10:41:06Z",
+              "conclusion": "success",
+              "head_sha": "8cce71edf10ae9375c4fced670b6740190acb6fe",
+              "id": 165020436277,
+              "name": "source_secret_checks",
+              "run_attempt": 2,
+              "run_id": 53284775580,
+              "started_at": "2027-01-02T10:29:16Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T10:36:59Z",
+              "conclusion": "success",
+              "head_sha": "8cce71edf10ae9375c4fced670b6740190acb6fe",
+              "id": 165020465356,
+              "name": "integrated_nvidia_shard_0",
+              "run_attempt": 2,
+              "run_id": 53284775580,
+              "started_at": "2027-01-02T10:29:15Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T10:36:38Z",
+              "conclusion": "success",
+              "head_sha": "8cce71edf10ae9375c4fced670b6740190acb6fe",
+              "id": 165020482025,
+              "name": "windows_unit_checks",
+              "run_attempt": 2,
+              "run_id": 53284775580,
+              "started_at": "2027-01-02T10:29:15Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T10:29:22Z",
+              "conclusion": "success",
+              "head_sha": "8cce71edf10ae9375c4fced670b6740190acb6fe",
+              "id": 165020488113,
+              "name": "history_ref_snapshot",
+              "run_attempt": 2,
+              "run_id": 53284775580,
+              "started_at": "2027-01-02T10:29:16Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T10:40:16Z",
+              "conclusion": "success",
+              "head_sha": "8cce71edf10ae9375c4fced670b6740190acb6fe",
+              "id": 165020488728,
+              "name": "history_shard_0",
+              "run_attempt": 2,
+              "run_id": 53284775580,
+              "started_at": "2027-01-02T10:29:24Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T10:52:37Z",
+              "conclusion": "success",
+              "head_sha": "8cce71edf10ae9375c4fced670b6740190acb6fe",
+              "id": 165023233934,
+              "name": "validate",
+              "run_attempt": 2,
+              "run_id": 53284775580,
+              "started_at": "2027-01-02T10:52:34Z",
+              "status": "completed"
+            },
+            {
+              "completed_at": "2027-01-02T10:52:54Z",
+              "conclusion": "success",
+              "head_sha": "8cce71edf10ae9375c4fced670b6740190acb6fe",
+              "id": 165023259983,
+              "name": "\u0421\u043e\u0437\u0434\u0430\u0442\u044c \u0430\u043d\u043d\u043e\u0442\u0438\u0440\u043e\u0432\u0430\u043d\u043d\u044b\u0439 \u0442\u0435\u0433 \u043f\u0440\u043e\u0432\u0435\u0440\u0435\u043d\u043d\u043e\u0439 \u0432\u0435\u0440\u0441\u0438\u0438",
+              "run_attempt": 2,
+              "run_id": 53284775580,
+              "started_at": "2027-01-02T10:52:39Z",
+              "status": "completed"
+            }
+          ],
+          "total_count": 15
+        }
+      ],
+      "attempt_wall_seconds": [
+        794,
+        1419
+      ],
+      "conclusions": [
+        {
+          "failure": 3,
+          "skipped": 1,
+          "success": 11
+        },
+        {
+          "success": 15
+        }
+      ],
+      "excluded_invalid_skipped": 0,
+      "head_sha": "8cce71edf10ae9375c4fced670b6740190acb6fe",
+      "job_counts": [
+        15,
+        15
+      ],
+      "measured_job_seconds": 11848,
+      "pr": 459,
+      "pr_observation": {
+        "created_at": "2027-01-02T10:16:26Z",
+        "head_sha": "5828f11a695abebdcdb469d7c89ae99c3aed67e1",
+        "merge_commit_sha": "8cce71edf10ae9375c4fced670b6740190acb6fe",
+        "merged_at": "2027-01-02T10:29:10Z",
+        "open_to_merge_seconds": 764,
+        "tag": "v0.3.19",
+        "tag_object": "41baafe49de213311e3138dac0f4c1b5b19688d6"
+      },
+      "run_id": 53284775580,
+      "windows": {
+        "attempts": [
+          {
+            "attempt": 1,
+            "conclusion": "failure",
+            "seconds": 796
+          },
+          {
+            "attempt": 2,
+            "conclusion": "success",
+            "seconds": 546
+          }
+        ],
+        "between_windows_seconds": 80,
+        "ci_acceptance": "NOT_VERIFIED",
+        "head_sha": "8cce71edf10ae9375c4fced670b6740190acb6fe",
+        "reported_elapsed_seconds": 1422,
+        "retry_window_seconds": 546,
+        "run_id": 53284775580,
+        "source_authenticity": "NOT_VERIFIED",
+        "status": "SUPPLIED_RUN_WINDOWS"
+      }
+    }
+  ],
+  "schema_version": 1,
+  "scope": "THREE_SEQUENTIAL_MAIN_CI_RUNS",
+  "source_authenticity": "NOT_VERIFIED",
+  "tool_blob": "5e9ec078faa57e8f158162b76fd649941ef88fbd"
+}
