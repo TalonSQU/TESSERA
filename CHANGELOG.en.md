@@ -2,6 +2,11 @@
 
 [Русский — оригинал](CHANGELOG.md) | [**English — translation**](CHANGELOG.en.md)
 
+## 0.3.22
+
+- Added Codex discovery checks for installed user skills.
+- Bound the observation to catalog and tool Git objects.
+
 ## 0.3.21
 
 - Recorded measurements of three consecutive CI cycles.

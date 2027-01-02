@@ -1,0 +1,81 @@
+{
+  "catalog_git_blob": "696f53e9c50361400a82317919fa09c855b8478b",
+  "catalog_source_commit": "745809fd8268d0e578df579bdd2e658b7996a471",
+  "codex_sha256": "f3dac3f8d92a671a1e2b832c4a2ccaec2969b1a2be80a6262e89187419126ac8",
+  "desktop_activation": "NOT_VERIFIED",
+  "force_reload": {
+    "found": [
+      "capability-discovery",
+      "commercial-readiness",
+      "customer-value-assessment",
+      "deep-research",
+      "design-direction",
+      "flow-parity",
+      "integration-operations",
+      "microversion-release",
+      "naming-studio",
+      "photo-collage-print",
+      "project-audit",
+      "project-bootstrap",
+      "project-cleanup",
+      "real-asset-composer",
+      "repository-workflow",
+      "tessera"
+    ],
+    "missing": []
+  },
+  "fresh_process": {
+    "found": [
+      "capability-discovery",
+      "commercial-readiness",
+      "customer-value-assessment",
+      "deep-research",
+      "design-direction",
+      "flow-parity",
+      "integration-operations",
+      "microversion-release",
+      "naming-studio",
+      "photo-collage-print",
+      "project-audit",
+      "project-bootstrap",
+      "project-cleanup",
+      "real-asset-composer",
+      "repository-workflow",
+      "tessera"
+    ],
+    "missing": []
+  },
+  "initial": {
+    "found": [
+      "capability-discovery",
+      "commercial-readiness",
+      "customer-value-assessment",
+      "deep-research",
+      "design-direction",
+      "flow-parity",
+      "integration-operations",
+      "microversion-release",
+      "naming-studio",
+      "photo-collage-print",
+      "project-audit",
+      "project-bootstrap",
+      "project-cleanup",
+      "real-asset-composer",
+      "repository-workflow",
+      "tessera"
+    ],
+    "missing": []
+  },
+  "limitation": "Discovery of user-scope names and paths only. Existing skill content and release provenance were not compared.",
+  "model_requests": false,
+  "os_isolation": "NOT_VERIFIED",
+  "platform": "WINDOWS",
+  "probe_git_blob": "3d5a304887089fd86cd2dda427455e2f27669bfd",
+  "probe_sha256": "2609a80d19922b1961aa3ed37089a37dbfe5697062cc6e7e086e0f0231b3c355",
+  "production_apply": false,
+  "recorded_at": "2027-01-02T11:59:02.880224+00:00",
+  "release_byte_equivalence": "NOT_VERIFIED",
+  "schema_version": 1,
+  "scope": "USER_AGENTS_SKILLS_OBSERVATION",
+  "skill_execution": "NOT_VERIFIED"
+}
