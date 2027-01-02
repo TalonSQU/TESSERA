@@ -1,0 +1,11 @@
+{
+  "browser": "Chrome headless",
+  "browser_sha256": "15462c6d9bfd83f047f47944637c605a0493e0dd973007d936a36678d6c001d4",
+  "marker": "Local State",
+  "os_isolation": "NOT_VERIFIED",
+  "process_observed_running": true,
+  "production_recovery": "NOT_VERIFIED",
+  "result": "BROWSER_PROFILE_PROTECTED",
+  "source_commit": "1665d78e1149456dedaeb5afbc1a1a9915444799",
+  "working_profile_used": false
+}

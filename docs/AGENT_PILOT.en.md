@@ -360,3 +360,36 @@ observation bytes for one declared criterion. The [input](audits/self-use-releas
 and [scope](audits/self-use-release-e293970/scope.json) are recorded separately.
 The incorrect-pin negative control was rejected. Client activation, scope
 completeness and enforcement remain NOT_VERIFIED.
+
+## Project Audit and Project Cleanup self-use
+
+On main 1665d78e1149456dedaeb5afbc1a1a9915444799, ran two read-only Project
+Audit helpers and the Project Cleanup inventory. The bounded traversal counted
+1681 entries and 1479 regular files, excluding 62 subtrees. Git observations
+found a clean tree at both observation points. Cleanup counted 1683 entries
+and 181530996 logical bytes. Deletion was not authorized and reclaimable
+space is unknown.
+
+The [observation](audits/self-use-audit-cleanup-1665d78/observation.json),
+[input](audits/self-use-audit-cleanup-1665d78/review.json),
+[scope](audits/self-use-audit-cleanup-1665d78/scope.json),
+[bytes](audits/self-use-audit-cleanup-1665d78/bundle.json) and
+[receipt](audits/self-use-audit-cleanup-1665d78/result.json) record three
+declared uses and byte verification. Content completeness, source authenticity,
+client activation and enforcement remain NOT_VERIFIED. Raw output containing
+paths is retained locally. The cleanup snapshot is not atomic.
+
+At the same source, Chrome headless ran with a separate temporary profile.
+While the process was running, the workspace check rejected the directory
+with BROWSER_PROFILE_PROTECTED based on its Local State marker. The
+[observation](audits/browser-profile-acceptance-1665d78.json) includes the
+executable SHA-256. The working profile was unused. OS isolation and
+production data recovery remain NOT_VERIFIED.
+
+## Microversion Release self-use before 0.3.19
+
+On main 4148c47755a0f3a9b5c7973411bc6afa23404756, calculated 0.3.19 and
+checked the type and commit of annotated v0.3.18. The [receipt](audits/self-use-release-4148c47/result.json)
+verified the bytes of the [observation](audits/self-use-release-4148c47/observation.json)
+for the declared criterion. The release_tag check refused a nonzero PATCH
+by its contract. Client activation and scope completeness remain NOT_VERIFIED.

@@ -2,6 +2,12 @@
 
 [Русский — оригинал](CHANGELOG.md) | [**English — translation**](CHANGELOG.en.md)
 
+## 0.3.19
+
+- Recorded Project Audit and Project Cleanup use on TESSERA.
+- Added byte and scope checks for the self-use receipt.
+- Recorded protection of a running temporary Chrome profile.
+
 ## 0.3.18
 
 - Recorded the paired published-ZIP pilot on Windows.
