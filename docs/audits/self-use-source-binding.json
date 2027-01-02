@@ -1,0 +1,32 @@
+{
+  "observations": [
+    {
+      "observation": "self-use-audit-cleanup-1665d78/observation.json",
+      "observation_sha256": "c12df2268f76e8ec3687534bc193d022d6062771a6acb333ecc5608830e76593",
+      "result": {
+        "execution": "NOT_VERIFIED",
+        "matched_blobs": 5,
+        "native_activation": "NOT_VERIFIED",
+        "source_authenticity": "NOT_VERIFIED",
+        "source_commit": "1665d78e1149456dedaeb5afbc1a1a9915444799",
+        "status": "GIT_BLOBS_MATCH"
+      }
+    },
+    {
+      "observation": "self-use-release-4148c47/observation.json",
+      "observation_sha256": "fa69f1ee785335b91815c8e18f60b3991648bf258e8ce4dcd186e7e342948112",
+      "result": {
+        "execution": "NOT_VERIFIED",
+        "matched_blobs": 3,
+        "native_activation": "NOT_VERIFIED",
+        "source_authenticity": "NOT_VERIFIED",
+        "source_commit": "4148c47755a0f3a9b5c7973411bc6afa23404756",
+        "status": "GIT_BLOBS_MATCH"
+      }
+    }
+  ],
+  "pin_origin": "LOCAL_REVIEW_NOT_INDEPENDENT",
+  "remote_authentication": "NOT_VERIFIED",
+  "schema_version": 1,
+  "tool_blob": "20e0a2e6d92168fbe24b1e7cad1719e0ddfd0d75"
+}
