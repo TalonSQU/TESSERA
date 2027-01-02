@@ -276,3 +276,18 @@ The rebuild SHA-256 matched the [verified ZIP](audits/release-0.3.2-attestation.
 399.292 ms for standalone and 125.975 ms for the local plugin. Bytes matched
 for 15 skills. This is one CLI on one machine. GitHub marketplace, Desktop
 and production UP02 remain NOT_VERIFIED.
+
+## Installed user-scope observation
+
+With explicit `--allow-user-scope`, `tools/check_codex_installed_discovery.py`
+requests `skills/list` from Codex CLI after checking an independently verified
+SHA-256. Pass `--codex <absolute-executable> --codex-sha256 <verified-sha256>`.
+The tool checks names and exact user `.agents/skills` paths on the first read,
+forced reload and a fresh process. `CODEX_HOME` and application data are
+temporary, while discovery uses the user's home. This provides no OS isolation.
+The tool requests no installation or skill execution.
+
+The [Windows observation](audits/codex-user-discovery-745809f.json) recorded
+16 of 16 names in all three checks. Existing copy contents and release
+equivalence were not compared. Desktop activation, skill execution and
+production migration remain NOT_VERIFIED.
