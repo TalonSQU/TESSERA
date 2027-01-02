@@ -2,6 +2,11 @@
 
 [Русский — оригинал](CHANGELOG.md) | [**English — translation**](CHANGELOG.en.md)
 
+## 0.3.20
+
+- Added Git object comparison for pinned self-use observations.
+- Checked two snapshots and negative cases.
+
 ## 0.3.19
 
 - Recorded Project Audit and Project Cleanup use on TESSERA.

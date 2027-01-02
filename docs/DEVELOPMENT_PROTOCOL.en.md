@@ -111,3 +111,16 @@ Run `python -B tools/sync_documentation.py` before acceptance. CI checks the sou
 The check does not validate translation meaning, anchors, external URLs, live GitHub state or release evidence. Review current claims against the implementation and exact CI/tag/Release evidence. Update historical records only when correcting factual errors. Record release evidence after independent verification and retain the distinction between source version, tag and published Release.
 
 For a file-by-file inventory run `python -B tools/audit_documentation.py --revision HEAD`. CI prints an advisory summary. Review flagged claims against their sources. The synchronization check also checks security policy projections, skill source versions and changelog headings. See [audit scope](DOCUMENTATION_AUDIT.en.md).
+
+
+### Self-use Git object comparison
+
+After checking receipt bytes, use `tools/check_self_use_source.py` with
+`--repo`, `--observation`, `--expected-sha256` and `--expected-commit`.
+Obtain expected values from a separately verified source. The observation
+must contain `source_commit` and `source_blobs` mapping relative skill paths
+to Git blob IDs. The check compares the tree, type, size and object bytes
+at the local commit. The total budget is 120 seconds and each Git command
+is limited to 15 seconds. Repository provenance, code execution and client
+activation remain unverified. The [pilot](audits/self-use-source-binding.json)
+checked eight objects at two sources with locally computed pins.
