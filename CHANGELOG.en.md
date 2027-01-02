@@ -2,6 +2,11 @@
 
 [Русский — оригинал](CHANGELOG.md) | [**English — translation**](CHANGELOG.en.md)
 
+## 0.3.21
+
+- Recorded measurements of three consecutive CI cycles.
+- Added consistency checks for snapshots and limitations.
+
 ## 0.3.20
 
 - Added Git object comparison for pinned self-use observations.
